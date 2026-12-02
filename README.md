@@ -1,104 +1,113 @@
-# Stock Mind — Marketplace & Revenue Management
+# Stock Mind
 
-منصة تجارة إلكترونية متعددة البائعين لإدارة المنتجات والمخزون والطلبات والاشتراكات والتقارير المالية. يجمع المشروع بين واجهة Stock Mind، وتطبيق ASP.NET Core MVC، وقاعدة SQL Server.
+### Multi-vendor marketplace and revenue management platform
 
 [![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
 [![ASP.NET Core MVC](https://img.shields.io/badge/ASP.NET_Core-MVC-512BD4)](https://learn.microsoft.com/aspnet/core/)
 [![SQL Server](https://img.shields.io/badge/Database-SQL_Server-CC2927?logo=microsoftsqlserver&logoColor=white)](https://www.microsoft.com/sql-server)
 
-## المحتويات
+Stock Mind is a multi-vendor commerce platform for browsing and purchasing products, managing seller storefronts, reviewing listings, tracking orders, and monitoring marketplace revenue. The application combines an ASP.NET Core MVC experience with a SQL Server-backed commerce and accounting system.
 
-- [نظرة عامة](#نظرة-عامة)
-- [الميزات](#الميزات)
-- [الأدوار والصلاحيات](#الأدوار-والصلاحيات)
-- [التقنيات وبنية المشروع](#التقنيات-وبنية-المشروع)
-- [متطلبات التشغيل](#متطلبات-التشغيل)
-- [التثبيت والتشغيل](#التثبيت-والتشغيل)
-- [إعداد قاعدة البيانات](#إعداد-قاعدة-البيانات)
-- [إنشاء حساب مدير](#إنشاء-حساب-مدير)
-- [مسارات التطبيق](#مسارات-التطبيق)
-- [الأمان وملاحظات النشر](#الأمان-وملاحظات-النشر)
+## Contents
 
-## نظرة عامة
+- [Platform overview](#platform-overview)
+- [Features](#features)
+- [Roles and access](#roles-and-access)
+- [Technology stack](#technology-stack)
+- [Project structure](#project-structure)
+- [Requirements](#requirements)
+- [Getting started](#getting-started)
+- [Database setup](#database-setup)
+- [Administrator account](#administrator-account)
+- [Application routes](#application-routes)
+- [Security and deployment notes](#security-and-deployment-notes)
 
-يتيح Stock Mind للمشترين تصفح منتجات المتاجر وطلبها، وللبائعين إدارة مخزونهم وطلبات البيع وأدوات التحليل، وللإدارة مراجعة المتاجر والمنتجات ومتابعة النشاط المالي والتواصل مع البائعين.
+## Platform overview
 
-تُخزّن بيانات الحسابات والمنتجات والمخزون والسلال والطلبات والشحنات والمدفوعات والاشتراكات والمراسلات والتقارير في SQL Server. تعتمد صفحات التطبيق التشغيلية على MVC وRazor، بينما تتوفر نسخة معاينة للواجهة تعمل من دون اتصال بقاعدة البيانات.
+Stock Mind supports three core workflows:
 
-## الميزات
+1. **Buyers** discover approved products, manage a multi-item cart, place orders, and follow delivery updates.
+2. **Sellers** manage their stores, inventory, listings, orders, analysis tools, subscriptions, and financial statements.
+3. **Administrators** review stores and products, manage platform activity, oversee revenue, and communicate with sellers.
 
-### السوق والشراء
+Operational data—including accounts, products, inventory, carts, orders, shipments, payments, subscriptions, messages, commissions, and statements—is stored in SQL Server. MVC pages are rendered with Razor. A separate static preview mode is available for reviewing the interface without connecting to a database.
 
-- تصفح المنتجات حسب الفئة، مع البحث والفرز والفلاتر وعرض تفاصيل المنتج.
-- إظهار المنتجات المنشورة والمعتمدة فقط؛ المنتجات الجديدة تنتظر موافقة الإدارة.
-- سلة مشتريات متعددة العناصر مع تعديل الكميات، وحساب الإجمالي والعمولة قبل التأكيد.
-- إتمام الطلب وتسجيل عناصره وأسعاره ومعلومات التسليم وحالة الشحن.
-- متابعة الطلب وتحديثات التوصيل وإرسال التقييم بعد اكتمال التجربة.
-- صفحة للمفضلة ولوحة للمشتري.
+## Features
 
-### مركز البائع
+### Marketplace and checkout
 
-- إنشاء المتجر وإدارة الملف التعريفي والمنتجات والصور والكميات والأسعار.
-- إبقاء المنتج في حالة انتظار إلى أن تراجعه الإدارة وتوافق على نشره.
-- إدارة القوائم والمخزون والطلبات والمبيعات والمنتجات الفائضة.
-- أدوات مساعدة لتقييم قرار الشراء وتقديم توصيات للمخزون والفائض. تعتمد التوصيات على بيانات المتجر وقواعد تحليلية داخلية.
-- خطط اشتراك لأدوات البائع، مع متابعة الدفع والموافقة الإدارية.
-- كشوف مالية شهرية تعرض المبيعات والعمولة وحصة البائع والتسويات.
-- مراسلات بين البائع والإدارة مع حالات متابعة للرسائل.
+- Browse products by category, search listings, apply filters, sort results, and view product details.
+- Display approved and active listings in the marketplace. Newly submitted products remain pending until approved by an administrator.
+- Add multiple products to the cart, adjust quantities, remove items, and review totals before checkout.
+- Save order items and their prices, delivery details, payment records, and shipment status.
+- Track order progress and submit feedback after delivery.
+- Maintain a buyer dashboard and favorites list.
 
-### لوحة الإدارة والإيرادات
+### Seller workspace
 
-- إدارة الحسابات والمتاجر، ومراجعة طلبات المتاجر والمنتجات قبل عرضها في السوق.
-- متابعة الطلبات وحالات التسليم والمدفوعات.
-- تقارير حسب الفترة الزمنية وحالة الطلب، مع تنزيل CSV.
-- دفتر حركة للعمولات وكشوف شهرية للبائعين وسجلات التسوية والتعديلات.
-- عرض إيرادات اشتراكات أدوات البائع إلى جانب مبيعات السوق.
-- صندوق رسائل الدعم ومحادثات الإدارة مع البائعين.
+- Create a storefront and manage store details, product listings, photos, prices, and quantities.
+- Submit products for review; listings become visible in the marketplace only after administrative approval.
+- Manage inventory, surplus listings, incoming orders, and sales activity.
+- Use purchase evaluation and surplus recommendation tools based on store inputs and internal analysis rules.
+- Review subscription plans and payment status for seller tools.
+- View monthly statements with product sales, marketplace commission, seller earnings, and settlements.
+- Exchange support and account messages with administrators.
 
-تُحتسب عمولة السوق في الخادم وفق المعدل المسجل في النظام، وتُسجّل الإيرادات والتسويات في قاعدة البيانات. الدفع للطلبات في النسخة الحالية عند الاستلام، أما دفعات الاشتراك فتُعالج عبر تدفق الدفع اليدوي والمراجعة الإدارية؛ لا توجد بوابة بطاقات دفع مفعّلة ضمن هذا المستودع.
+### Administration and revenue reporting
 
-## الأدوار والصلاحيات
+- Manage user accounts and seller stores.
+- Review and approve stores and product listings before publication.
+- Review orders, delivery progress, and payment records.
+- Filter reports by date range and order status, and export report data as CSV.
+- Review commission ledger entries, monthly seller statements, settlements, and adjustments.
+- Report marketplace sales and seller subscription revenue.
+- Manage support messages and seller communications.
 
-| الدور | الوصول الرئيسي |
+Marketplace commission is calculated on the server and recorded in the accounting ledger. Orders currently use cash on delivery. Seller subscription payments follow a manual review workflow; this repository does not include a production card-payment provider.
+
+## Roles and access
+
+| Role | Primary access |
 | --- | --- |
-| زائر | تصفح الصفحات العامة والسوق والمنتجات المنشورة |
-| مشتري | إدارة السلة والطلبات والملف الشخصي والتقييمات |
-| بائع | إدارة المتجر والقوائم والطلبات والأدوات والاشتراكات والتقارير المالية الخاصة به |
-| مدير | إدارة المستخدمين والبائعين والمنتجات والطلبات والتقارير والمراسلات |
+| Visitor | Public pages, categories, and approved marketplace listings |
+| Buyer | Cart, checkout, orders, profile, and feedback |
+| Seller | Store workspace, listings, inventory, orders, analysis tools, subscriptions, finance, and seller communications |
+| Administrator | User and store management, product approvals, orders, reports, and communications |
 
-تُتحقق الصلاحيات على الخادم في كل طلب. يمكن تصفح السوق قبل تسجيل الدخول؛ يتطلب تأكيد الشراء حسابًا. لا تمنح صفحة الواجهة صلاحية بحد ذاتها، كما لا يظهر المنتج في السوق لمجرد أن البائع أرسله.
+Authorization is enforced on the server for protected requests. Visitors can browse the marketplace, while confirming a purchase requires an account. Submitting a product does not publish it; the listing must pass administrative review first.
 
-## التقنيات وبنية المشروع
+## Technology stack
 
-- **ASP.NET Core MVC وRazor** لبناء الصفحات ومسارات التطبيق.
-- **.NET 10** مع nullable reference types وimplicit usings.
-- **Entity Framework Core 10 وSQL Server** للتخزين والاستعلامات.
-- **HTML وCSS وJavaScript** لواجهات السوق والإدارة والبائع.
-- مصادقة ملفات تعريف الارتباط مع قراءة الدور وحالة الحساب من قاعدة البيانات.
+- **.NET 10** and **ASP.NET Core MVC** for application hosting and request handling.
+- **Razor Views** for server-rendered application pages.
+- **Entity Framework Core 10** with the **SQL Server** provider for database access.
+- **HTML, CSS, and JavaScript** for marketplace, seller, and administration interfaces.
+- Cookie authentication with role and account state checked against the database.
+
+## Project structure
 
 ```text
-Controllers/       منطق الصفحات وتدفقات السوق والإدارة والبائع
-Data/              DbContext وخدمات العمولة والتقويم المالي والصيانة
-Models/            نماذج العرض والنماذج المرتبطة بقاعدة البيانات
-Migrations/        مخطط EF Core ولقطات النموذج
-Views/              صفحات Razor
-wwwroot/            ملفات CSS وJavaScript العامة للتطبيق
-PreviewAssets/      ملفات واجهة المعاينة الثابتة
-Database/           سكربتات إعداد الكتالوج والتسجيل والطلبات والاشتراكات
-docs/proposals/     سكربت المخطط الإضافي للتقارير المالية والمراسلات
+Controllers/       MVC controllers and marketplace, seller, and admin workflows
+Data/              EF Core context, accounting services, and maintenance jobs
+Models/            View models, forms, and database entities
+Migrations/        EF Core migrations and model snapshot
+Views/             Razor pages and shared layouts/components
+wwwroot/           Application CSS, JavaScript, and public assets
+PreviewAssets/     Static interface preview pages and their assets
+Database/          SQL setup scripts and database restore utility
+docs/proposals/    Additive revenue and messaging schema script
 ```
 
-## متطلبات التشغيل
+## Requirements
 
-- Windows أو بيئة تدعم ASP.NET Core.
 - .NET 10 SDK.
-- SQL Server مع صلاحية اتصال وقراءة وكتابة لقاعدة التطبيق.
-- أداة `sqlcmd` عند استعادة نسخة قاعدة البيانات أو تطبيق سكربتات SQL.
-- Visual Studio 2022 بإصدار يدعم .NET 10 اختياريًا للتطوير عبر الواجهة.
+- SQL Server with permission to access and update the application database.
+- `sqlcmd` for restoring a database backup or applying SQL setup scripts.
+- Visual Studio 2022 with .NET 10 support is optional for IDE-based development.
 
-## التثبيت والتشغيل
+## Getting started
 
-استنسخ المستودع وافتح مجلده:
+Clone the repository and restore/build the project:
 
 ```powershell
 git clone https://github.com/taimaafreahat4/MasterPeace_mvc.git
@@ -108,69 +117,69 @@ dotnet restore .\StockMind.csproj
 dotnet build .\StockMind.csproj
 ```
 
-### معاينة الواجهة من دون قاعدة بيانات
+### Preview the interface without a database
 
-يشغّل هذا الملف نسخة المعاينة المبنية من صفحات الواجهة والملفات الثابتة على `http://localhost:5297`:
+The preview profile serves the static interface at `http://localhost:5297`. It is intended for visual review; it does not persist marketplace or administration actions to a database.
 
 ```powershell
 dotnet run --project .\StockMind.csproj --launch-profile "Preview (no database)"
 ```
 
-كما يمكن تشغيل `Open StockMind Preview.cmd` من مستكشف الملفات. وضع المعاينة مخصص لاستعراض الواجهة؛ لا يحفظ عمليات الشراء أو الإدارة في قاعدة بيانات.
+Alternatively, run `Open StockMind Preview.cmd` from File Explorer.
 
-### تشغيل التطبيق المتصل بقاعدة البيانات
+### Run the database-backed MVC application
 
-أضف سلسلة الاتصال إلى User Secrets المحلية. لا تضع كلمات المرور أو بيانات الاتصال الخاصة في `appsettings.json` أو في Git:
+Set the local connection string with .NET User Secrets. Do not commit database credentials or private connection settings to Git:
 
 ```powershell
 dotnet user-secrets set "ConnectionStrings:StockMind" "Server=localhost;Database=StockMindMVC;Integrated Security=True;Encrypt=True;TrustServerCertificate=True"
 ```
 
-بعد إعداد قاعدة البيانات، شغّل MVC مع إيقاف وضع المعاينة:
+After completing the [database setup](#database-setup), start MVC with preview mode disabled:
 
 ```powershell
 dotnet run --project .\StockMind.csproj --no-launch-profile -- --urls http://localhost:5299 --SitePreview=false
 ```
 
-افتح `http://localhost:5299`. غيّر `Server` و`Database` وإعدادات المصادقة بما يناسب بيئتك. يستخدم المثال مصادقة Windows لقاعدة SQL Server محلية؛ استخدم إعدادًا مناسبًا وآمنًا عند النشر.
+Open `http://localhost:5299`. Update the server, database, and authentication settings for your environment. The example uses Windows Authentication for a local SQL Server instance; production deployments should use an appropriately scoped database identity and secure connection settings.
 
-> ملفات `appsettings.json` و`appsettings.Development.json` وإعدادات المستخدم محلية ومستثناة من Git. وفّر `ConnectionStrings:StockMind` عبر User Secrets في التطوير أو متغيرات بيئة/مخزن أسرار في النشر.
+> `appsettings.json`, `appsettings.Development.json`, and developer-specific project settings are local configuration files and are excluded from Git. Use User Secrets for local development and a protected environment variable or secret manager for deployment.
 
-## إعداد قاعدة البيانات
+## Database setup
 
-### استعادة قاعدة المشروع
+### Restore the project database
 
-وفّر ملف النسخة الاحتياطية المعتمد محليًا؛ لا يتضمن المستودع ملف `.bak`. يتطلب السكربت SQL Server محليًا و`sqlcmd` وصلاحية استعادة قاعدة. ينشئ قاعدة باسم `StockMindMVC`، ثم يطبق سكربتات الإعداد من `01` إلى `08`:
+The repository does not include a `.bak` file. Provide an authorized backup file that SQL Server can read. The restore script creates a new database named `StockMindMVC`, then applies setup scripts `01` through `08` in order. It requires `sqlcmd` and sufficient SQL Server permissions.
 
 ```powershell
 .\Database\Restore-StockMind.ps1 -BackupPath 'C:\path\to\StockMindDB.bak'
 ```
 
-يمكن تحديد خادم مختلف:
+To target a named SQL Server instance:
 
 ```powershell
 .\Database\Restore-StockMind.ps1 -BackupPath 'C:\path\to\StockMindDB.bak' -Server 'localhost\SQLEXPRESS'
 ```
 
-### قاعدة موجودة مسبقًا
+### Update an existing database
 
-استخدم سكربتات `Database/` المناسبة للإصدار الذي تستعيده. سكربت الاستعادة أعلاه يطبقها تلقائيًا على قاعدة جديدة مستعادة من النسخة الاحتياطية. لتجهيز قاعدة موجودة يدويًا، راجع ملفات SQL بحسب ترتيبها، وتحقق من قاعدة الهدف قبل تشغيل كل سكربت.
+For a database restored outside the script, review and apply the relevant SQL files in `Database/` for that database version. The restore script applies these setup scripts automatically when restoring a new database from the supported backup.
 
-يتطلب مخطط كشوف الإيرادات والمراسلات السكربت الإضافي التالي بعد تجهيز الجداول الأساسية:
+The additive schema for revenue statements, marketplace commission entries, settlement records, and seller messaging is separate. Apply it after the core database and seller profile tables are available:
 
 ```powershell
 sqlcmd -S localhost -E -C -b -d StockMindMVC -i .\docs\proposals\2026-12-revenue-messaging-schema.sql
 ```
 
-تحقق من اسم قاعدة البيانات والخادم قبل التنفيذ. السكربت يضيف جداول دفتر العمولات والكشوف والتسويات ومحادثات البائعين؛ لا تشغّله على قاعدة غير مقصودة.
+Confirm the server and database name before running the command. The script adds schema objects; apply it only to the intended Stock Mind database.
 
-### مخطط قاعدة البيانات
+### Data model
 
-يتضمن `StockMindDb` مجموعات البيانات الخاصة بالمستخدمين والأدوار، والمتاجر والمنتجات، والسلال والمفضلة، والطلبات والعناصر والشحنات والمدفوعات، والاشتراكات، والعمولات والكشوف المالية، ورسائل التواصل والتقييمات. توجد نماذج EF Core وسجل migrations في `Migrations/`، كما توجد سكربتات توافق لقواعد البيانات المستعادة في `Database/`.
+`StockMindDb` maps the platform's users and roles, seller stores, products, inventory, carts, favorites, orders and order items, shipments, payments, subscriptions, commission ledger, monthly statements, settlement records, and communications. EF Core migrations and a model snapshot are included in `Migrations/`. SQL scripts in `Database/` support setup of existing restored databases.
 
-## إنشاء حساب مدير
+## Administrator account
 
-التسجيل العام مخصص لحسابات المشتري والبائع. أنشئ حساب المدير من بيئة موثوقة لديها اتصال بقاعدة البيانات. أدخل كلمة مرور جديدة محليًا؛ لا تستخدم بيانات دخول ثابتة أو تضعها في هذا الملف:
+Public registration is for buyer and seller accounts. Provision an administrator from a trusted development or operations environment connected to the database. Supply a new password locally; never store credentials in this README or in the repository.
 
 ```powershell
 $securePassword = Read-Host 'New administrator password' -AsSecureString
@@ -179,7 +188,7 @@ dotnet run --project .\StockMind.csproj --no-launch-profile -- provision admin a
 Remove-Item Env:\STOCKMIND_PROVISION_PASSWORD
 ```
 
-لاستخدام حساب موجود مع الاحتفاظ بدوره الحالي، أعد تعيين كلمة المرور من بيئة موثوقة:
+To reset the password for an existing account while preserving its database role:
 
 ```powershell
 $securePassword = Read-Host 'New account password' -AsSecureString
@@ -188,38 +197,38 @@ dotnet run --project .\StockMind.csproj --no-launch-profile -- reset-password ex
 Remove-Item Env:\STOCKMIND_PROVISION_PASSWORD
 ```
 
-استبدل عناوين البريد في الأوامر بعناوين تملكها. تأكد من حذف متغير البيئة بعد الانتهاء، ولا تشارك حسابات الإدارة أو كلمات المرور في المستودع.
+Replace the example email addresses with addresses you control. Clear the temporary environment variable when the command completes. Do not share administrator credentials or commit them to the repository.
 
-## مسارات التطبيق
+## Application routes
 
-| المسار | الصفحة |
+| Route | Page |
 | --- | --- |
-| `/` | الصفحة الرئيسية |
-| `/Market` | السوق والتصنيفات والمنتجات المعتمدة |
-| `/Account/Login` | تسجيل الدخول |
-| `/Account/Register` | إنشاء حساب مشتري أو بائع |
-| `/Cart` | سلة المشتريات |
-| `/Orders` | الطلبات وتفاصيلها |
-| `/Buyer` | لوحة المشتري |
-| `/Seller` | لوحة البائع |
-| `/Seller/Plans` | خطط واشتراكات البائع |
-| `/SellerFinance` | الكشوف المالية للبائع |
-| `/SellerCommunication` | مراسلات البائع مع الإدارة |
-| `/Admin` | لوحة الإدارة |
-| `/StoreReports` | تقارير الإيرادات للإدارة |
-| `/AdminCommunication` | صندوق رسائل الإدارة |
+| `/` | Home page |
+| `/Market` | Marketplace and product categories |
+| `/Account/Login` | Sign in |
+| `/Account/Register` | Buyer or seller registration |
+| `/Cart` | Shopping cart |
+| `/Orders` | Orders and order details |
+| `/Buyer` | Buyer dashboard |
+| `/Seller` | Seller dashboard |
+| `/Seller/Plans` | Seller subscriptions |
+| `/SellerFinance` | Seller financial statements |
+| `/SellerCommunication` | Seller messages to administration |
+| `/Admin` | Administration workspace |
+| `/StoreReports` | Administration revenue reports |
+| `/AdminCommunication` | Administration message inbox |
 
-تُطبق قيود الدخول على المسارات الخاصة؛ قد يتطلب المسار تسجيل الدخول أو دورًا بعينه.
+Protected routes may require authentication and a specific role.
 
-## الأمان وملاحظات النشر
+## Security and deployment notes
 
-- لا ترفع ملفات الإعداد المحلية أو بيانات دخول أو نسخ قواعد بيانات إلى Git.
-- اضبط سلسلة الاتصال من User Secrets محليًا أو من مدير أسرار/متغير بيئة في الخادم.
-- فعّل HTTPS واستخدم حساب SQL محدود الصلاحيات عند النشر.
-- راجع سكربت قاعدة البيانات واسم الهدف قبل التطبيق، واحتفظ بنسخة احتياطية قبل أي تغيير على بيئة قائمة.
-- تدفقات الدفع والاشتراك الحالية تجريبية/يدوية؛ لا تعتبرها تكاملًا مع مزود دفع إلكتروني.
-- أدوات التحليل تعطي تقديرات من بيانات النظام وقواعده، ولا تمثل اتصالًا بمصدر سوق لحظي.
+- Keep local settings, passwords, database backups, and private connection strings out of Git.
+- Store connection strings in User Secrets locally and in a protected secret manager or environment variables in deployed environments.
+- Use HTTPS and a least-privilege SQL Server identity in production.
+- Verify the target database and retain a backup before applying schema changes to an existing environment.
+- Payment and subscription flows are manual or development-oriented; no production payment gateway is configured here.
+- Analysis tools provide estimates based on application data and internal rules. They do not connect to a live external market-data service.
 
-## المستودع
+## Repository
 
-المصدر: [taimaafreahat4/MasterPeace_mvc](https://github.com/taimaafreahat4/MasterPeace_mvc) — الفرع الأساسي `main`.
+GitHub: [taimaafreahat4/MasterPeace_mvc](https://github.com/taimaafreahat4/MasterPeace_mvc) · default branch: `main`.

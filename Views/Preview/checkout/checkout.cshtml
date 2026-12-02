@@ -1,0 +1,118 @@
+@using StockMind.Data
+@using StockMind.Models.Database
+@model StockMind.Models.ShippingForm
+@{
+    Layout = null;
+    var items = ViewBag.Items as IReadOnlyList<CartItem> ?? Array.Empty<CartItem>();
+    var subtotal = items.Sum(item => Commerce.Price(item.Listing) * item.Quantity);
+    var error = ViewData.ModelState.Values.SelectMany(value => value.Errors).FirstOrDefault()?.ErrorMessage;
+    string Asset(string relative, string path) => Model is null ? relative : Url.Content("~/github-assets/" + path);
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#061735">
+  <title>Stock Mind | Secure checkout</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="@Asset("../components/navbar.css?v=navbar-links-glow-1", "components/navbar.css?v=navbar-links-glow-1")">
+  <link rel="stylesheet" href="@Asset("../components/footer.css?v=brand-1", "components/footer.css?v=brand-1")">
+  <link rel="stylesheet" href="@Asset("checkout.css", "checkout/checkout.css")">
+  <link rel="stylesheet" href="@Asset("checkout-polish.css?v=readability-1", "checkout/checkout-polish.css?v=readability-1")">
+    <link rel="stylesheet" href="@Asset("../responsive.css?v=site-responsive-2", "responsive.css?v=site-responsive-2")">
+</head>
+<body>
+  <div id="navbar-container">@if (Model is not null) { @await Html.PartialAsync("~/Views/Preview/components/navbar.cshtml") }</div>
+  <main class="checkout-page">
+    <a href="../cart/cart.html" class="back-to-cart"><span aria-hidden="true">←</span> Back to cart</a>
+    <div class="breadcrumb"><a href="../home/index.html">Home</a><span>›</span><a href="../cart/cart.html">Cart</a><span>›</span><strong>Checkout</strong></div>
+    <header class="page-heading">
+      <div><p class="eyebrow">ORDER DETAILS</p><h1>Checkout</h1><p class="subheading">Delivery information and payment method</p></div>
+      <div class="secure-label"><span aria-hidden="true">✓</span><span><strong>Protected checkout</strong><small>Demo transaction · no live card charge</small></span></div>
+    </header>
+
+    <ol class="checkout-progress" aria-label="Checkout steps">
+      <li class="is-complete"><span>✓</span><div><strong>Cart</strong><small>Items selected</small></div></li>
+      <li class="is-active"><span>2</span><div><strong>Delivery &amp; payment</strong><small>Enter your details</small></div></li>
+      <li><span>3</span><div><strong>Confirmation</strong><small>Review your order</small></div></li>
+    </ol>
+
+    <div class="checkout-layout">
+      <form id="checkoutForm" class="checkout-form delivery-card" action="@(Model is null ? null : Url.Action("Checkout", "Cart"))"
+            method="@(Model is null ? null : "post")" novalidate="@(Model is null)">
+        @if (Model is not null) { @Html.AntiForgeryToken() }
+        <section class="checkout-panel">
+          <div class="panel-heading"><span class="step">01</span><div><h2>Delivery information</h2><p>We’ll use these details for this order.</p></div></div>
+          <div class="form-grid">
+            <label class="full">Full name<input id="fullName" name="@(Model is null ? "fullName" : "Name")" value="@Model?.Name" autocomplete="name" required minlength="2" maxlength="90" placeholder="Enter your full name"></label>
+            <label>Email address<input id="email" name="email" value="@ViewBag.BuyerEmail" readonly="@(Model is not null)" type="email" autocomplete="email" required maxlength="160" placeholder="you@@example.com"></label>
+            <label>Phone number<input id="phone" name="phone" value="@Model?.Phone" autocomplete="tel" type="tel" required inputmode="tel" maxlength="22" placeholder="+962 7X XXX XXXX" aria-describedby="phoneHint"><small class="field-hint" id="phoneHint">Use 8–15 digits, including your country code.</small></label>
+            <label class="full">Delivery address<input id="address" name="address" value="@Model?.Address" autocomplete="street-address" required minlength="6" maxlength="180" placeholder="Street, building, floor or apartment"></label>
+            <label>City<input id="city" name="city" value="@Model?.City" autocomplete="address-level2" required minlength="2" maxlength="70" placeholder="City"></label>
+            <label>Country<select id="country" name="country" autocomplete="country-name" required><option value="">Choose a country</option><option value="Jordan" selected="@(Model?.Country == "Jordan")">Jordan</option><option value="Saudi Arabia" selected="@(Model?.Country == "Saudi Arabia")">Saudi Arabia</option><option value="United Arab Emirates" selected="@(Model?.Country == "United Arab Emirates")">United Arab Emirates</option><option value="Other" selected="@(Model?.Country == "Other")">Other</option></select></label>
+            <label class="full">Delivery notes <span class="optional">Optional</span><textarea id="notes" name="@(Model is null ? "notes" : "DeliveryNotes")" rows="2" maxlength="300" placeholder="Gate code or helpful delivery instructions">@Model?.DeliveryNotes</textarea></label>
+          </div>
+        </section>
+
+        <section class="checkout-panel">
+          <div class="panel-heading"><span class="step">02</span><div><h2>Payment method</h2><p>Choose how you’d like to complete this demo order.</p></div></div>
+          <div class="payment-options">
+            <label class="payment-option"><input type="radio" name="paymentMethod" value="card" checked="@(Model is null)" disabled="@(Model is not null)"><span class="payment-icon" aria-hidden="true">▤</span><span class="payment-copy"><strong>Credit or debit card</strong><small>Card form demo · no charge will be made</small></span><span class="payment-mark" aria-hidden="true">✓</span></label>
+            <div id="cardFields" class="card-fields" hidden="@(Model is not null)">
+              <label class="full">Name on card<input id="cardName" autocomplete="cc-name" minlength="2" maxlength="90" placeholder="Name as shown on card"></label>
+              <label class="full">Card number<input id="cardNumber" inputmode="numeric" autocomplete="cc-number" maxlength="23" placeholder="1234 5678 9012 3456"></label>
+              <div class="form-grid two">
+                <label>Expiry date<input id="cardExpiry" autocomplete="cc-exp" inputmode="numeric" maxlength="5" placeholder="MM/YY"></label>
+                <label>Security code<input id="cardCvv" autocomplete="cc-csc" inputmode="numeric" maxlength="4" placeholder="CVV"></label>
+              </div>
+            </div>
+            <label class="payment-option"><input type="radio" name="paymentMethod" value="paypal" disabled="@(Model is not null)"><span class="payment-icon paypal" aria-hidden="true">P</span><span class="payment-copy"><strong>PayPal</strong><small>Demo selection · not connected to PayPal</small></span><span class="payment-mark" aria-hidden="true">✓</span></label>
+            <label class="payment-option"><input type="radio" name="paymentMethod" value="cod" checked="@(Model is not null)"><span class="payment-icon" aria-hidden="true">▰</span><span class="payment-copy"><strong>Cash on delivery</strong><small>Payment handled outside this demo checkout</small></span><span class="payment-mark" aria-hidden="true">✓</span></label>
+          </div>
+          <p class="demo-note"><strong>Demo checkout:</strong> never enter a real card. Card fields are validated for the flow but are not saved or sent to a payment provider.</p>
+          <label class="checkout-consent"><input id="orderConsent" type="checkbox" required><span>I understand this is a demo order and no payment will be taken through this website.</span></label>
+          <p id="formError" class="form-error" role="alert" aria-live="assertive">@error</p>
+        </section>
+        <button class="place-order-button" type="submit">Place demo order <span aria-hidden="true">→</span></button>
+        <p class="fine-print">@(Model is null ? "Your delivery details are stored in this browser." : "Your delivery details are saved with your order.")</p>
+      </form>
+
+      <aside class="order-summary summary-card" aria-label="Order summary">
+        <div class="summary-heading"><div><p class="eyebrow">YOUR PURCHASE</p><h2>Order summary</h2></div><span class="summary-icon" aria-hidden="true">▤</span></div>
+        <div id="summaryItems" class="summary-items">
+    @foreach (var item in items)
+    {
+        <div class="summary-line">
+            <span>@item.Listing.Product.ProductName × @item.Quantity</span>
+            <strong>JOD @((Commerce.Price(item.Listing) * item.Quantity).ToString("0.00"))</strong>
+        </div>
+    }
+</div>
+        <div id="emptyCartMessage" class="empty-cart" hidden><p>Your cart is empty.</p><a href="../category/category.html" class="continue-shopping">Browse products</a></div>
+        <div class="summary-line"><span>Items</span><strong id="itemCount">@items.Sum(item => item.Quantity) units</strong></div>
+        <div class="summary-line"><span>Subtotal</span><strong id="subtotal">JOD @subtotal.ToString("0.00")</strong></div>
+        <div class="summary-line"><span>Delivery</span><strong id="shipping">Confirmed by seller</strong></div>
+        <div class="summary-line"><span>Delivery</span><strong>Confirmed by seller</strong></div>
+        <div class="summary-total"><span>Estimated total</span><strong id="total">JOD @subtotal.ToString("0.00")</strong></div>
+        <p class="summary-footnote">Delivery charges, if any, are confirmed by the seller before fulfillment.</p>
+        <div class="summary-assurance"><span aria-hidden="true">✓</span> You’ll receive an in-site order update after checkout.</div>
+      </aside>
+    </div>
+  </main>
+  <div id="footer-container"></div>
+  @if (Model is not null) { @await Html.PartialAsync("~/Views/Shared/_GitHubSession.cshtml") }
+<script src="@Asset("../components/navbar.js?v=cart-unified-nav-1", "components/navbar.js?v=cart-unified-nav-1")"></script>
+  @if (Model is null)
+  {
+    <script src="@Asset("../components/load-navbar.js", "components/load-navbar.js")"></script>
+    <script>loadStockMindNavbar("navbar-container", "../components/");</script>
+  }
+  else { <script>initStockMindNavbar();</script> }
+  <script src="@Asset("../components/site-validation.js", "components/site-validation.js")"></script>
+  @if (Model is null) { <script src="@Asset("checkout.js?v=cart-account-1", "checkout/checkout.js?v=cart-account-1")"></script> }
+  <script>fetch("../components/footer.html?v=brand-1").then(r=>r.ok?r.text():"").then(html=>{if(html)document.getElementById("footer-container").innerHTML=html;}).catch(()=>{});</script>
+</body>
+</html>

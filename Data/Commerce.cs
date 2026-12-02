@@ -19,8 +19,8 @@ internal static class Commerce
     public static decimal Price(Listing listing) => listing.SellingMethod == "whole_lot"
         ? listing.LotPrice!.Value : listing.UnitPrice!.Value;
 
-    public const int FeePercent = 5;
-    public static decimal ServiceFee(decimal subtotal) => Math.Round(subtotal * FeePercent / 100m, 2, MidpointRounding.AwayFromZero);
+    // Marketplace commission is accrued to the seller ledger; it is not a buyer checkout fee.
+    public static decimal ServiceFee(decimal subtotal) => 0m;
 
     public static int Minimum(Listing listing) => listing.SellingMethod == "whole_lot" ? 1 : listing.MinOrderQuantity;
 

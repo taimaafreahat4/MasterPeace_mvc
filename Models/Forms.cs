@@ -51,7 +51,8 @@ public sealed class ProfileForm
 
 public sealed class FeedbackForm
 {
-    [Required, StringLength(2000)] public string Message { get; set; } = "";
+    [Required, StringLength(40), RegularExpression("selling-experience|buying-experience|suggestion|issue|experience|other")] public string Category { get; set; } = "";
+    [Required, StringLength(1000, MinimumLength = 10)] public string Message { get; set; } = "";
     [Range(1, 5)] public byte Rating { get; set; } = 5;
     [EmailAddress, StringLength(255)] public string? Email { get; set; }
     [StringLength(150)] public string? Name { get; set; }

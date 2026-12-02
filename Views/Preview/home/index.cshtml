@@ -1,0 +1,805 @@
+@model StockMind.Models.LandingViewModel
+@{
+    Layout = null;
+    string Asset(string relative, string path) => Model is null ? relative : Url.Content("~/github-assets/" + path);
+    string CategoryLink(string slug, params string[] names)
+    {
+        if (Model is null)
+            return "../category/category.html?category=" + slug;
+
+        var category = names.Select(Model.Category).FirstOrDefault(item => item is not null);
+        return category is null
+            ? Url.Action("Index", "Market", new { categoryName = names[0] })!
+            : Url.Action("Index", "Market", new { category = category.Id })!;
+    }
+}
+<!DOCTYPE html>
+<html lang="en" class="stockmind-home">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Stock Mind | Smarter Inventory</title>
+
+    <!-- Google Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@@400;500;600;700;800&display=swap"
+        rel="stylesheet"
+    >
+
+    <!-- Font Awesome -->
+    <link
+        rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
+    >
+    <link rel="stylesheet" href="@Asset("../components/navbar.css?v=navbar-links-glow-1", "components/navbar.css?v=navbar-links-glow-1")">
+    <link rel="stylesheet" href="@Asset("../components/footer.css", "components/footer.css")">
+    <!-- Main CSS -->
+    <link rel="stylesheet" href="@Asset("style.css?v=warehouse-exit-1", "home/style.css?v=warehouse-exit-1")">
+    <link rel="stylesheet" href="@Asset("intelligence/inventory-intelligence.css?v=floor-panels-1", "home/intelligence/inventory-intelligence.css?v=floor-panels-1")">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@@500;600;700&display=swap">
+    <link rel="stylesheet" href="@Asset("../responsive.css?v=site-responsive-2", "responsive.css?v=site-responsive-2")">
+</head>
+
+<body>
+
+<div id="navbar-container">@if (Model is not null) { @await Html.PartialAsync("~/Views/Preview/components/navbar.cshtml") }</div>
+@if (Model is not null && User.Identity?.IsAuthenticated == true)
+{
+    <form id="stockmind-db-logout" action="@Url.Action("Logout", "Account")" method="post" hidden>
+        @Html.AntiForgeryToken()
+    </form>
+}
+    <!-- Public cinematic homepage hero. The fixed navbar remains above this pinned scene. -->
+    <section class="stock-intel" id="stock-intel-track" aria-label="Stock Mind inventory intelligence" data-start="../login/login.html" data-market="../category/category.html">
+    <span id="home"></span>
+    <div id="stock-intel-app">
+        <div id="stock-intel-stage"></div>
+        <section class="intel-floor-panel intel-floor-panel--ground" data-floor-panel="ground" aria-labelledby="intel-ground-panel-title" aria-hidden="true">
+            <header>
+                <p>Ground floor · Inventory</p>
+                <h2 id="intel-ground-panel-title">Where stock gets stuck</h2>
+            </header>
+            <ul class="intel-floor-grid">
+                <li><h3>Unsold inventory</h3><p>Products stay on the shelves longer than expected.</p></li>
+                <li><h3>Storage costs</h3><p>Slow-moving stock uses space you could put to better use.</p></li>
+                <li><h3>Locked capital</h3><p>Money stays tied up in products that haven’t sold.</p></li>
+                <li><h3>Uncertain demand</h3><p>Limited sales data makes the next order harder to plan.</p></li>
+            </ul>
+        </section>
+        <section class="intel-floor-panel intel-floor-panel--upper" data-floor-panel="upper" aria-labelledby="intel-upper-panel-title" aria-hidden="true">
+            <header>
+                <p>Upper floor · Seller tools</p>
+                <h2 id="intel-upper-panel-title">Plan purchases and move surplus</h2>
+            </header>
+            <ul class="intel-floor-grid">
+                <li><h3>Before You Buy</h3><p>Review cost, expected margin, and store context before ordering.</p></li>
+                <li><h3>AI Recommendations</h3><p>Review a surplus lot and see suggested next steps.</p></li>
+                <li><h3>Demand Forecast</h3><p>Estimate future demand from recent recorded sales.</p></li>
+                <li><h3>Surplus listings</h3><p>Offer stock by quantity or as a complete lot.</p></li>
+            </ul>
+        </section>
+        <div class="intel-tools">
+            <a href="#categories" class="intel-skip">Skip to categories &#8595;</a>
+        </div>
+        <div class="copy" id="stock-intel-copy" aria-live="polite">
+            <p class="eye" id="stock-intel-ce">StockMind / Inventory Intelligence</p>
+            <h1 id="stock-intel-ch">Smarter inventory.<br><em>Stronger business.</em></h1>
+            <p class="sub" id="stock-intel-cs">Predict demand. Manage smarter. Turn surplus into opportunity.</p>
+            <div class="cta" id="stock-intel-cc"><a href="../category/category.html">Explore Marketplace</a></div>
+        </div>
+        <div class="intel-hud">
+            <nav class="intel-chapters" aria-label="Warehouse journey">
+                <button type="button" data-p="0" aria-current="step"><small>Start</small>Overview</button>
+                <button type="button" data-p=".12"><small>01</small>Receiving</button>
+                <button type="button" data-p=".35"><small>02</small>Inventory</button>
+                <button type="button" data-p=".65"><small>03</small>Forecasting</button>
+                <button type="button" data-p=".825"><small>04</small>Stock insights</button>
+                <button type="button" data-p=".92"><small>05</small>Marketplace</button>
+            </nav>
+            <div class="intel-progress" aria-hidden="true"><i></i></div>
+        </div>
+        <p class="hint" id="stock-intel-hint">Scroll to enter the warehouse</p>
+    </div>
+</section>
+    <!-- =========================
+         CATEGORIES
+    ========================== -->
+
+    <section class="categories-section" id="categories">
+
+        <div class="container">
+
+            <div class="center-heading">
+
+                <div class="section-label">
+                    BROWSE BY CATEGORY
+                </div>
+
+                <h2 class="section-title">
+                    Explore Our Categories
+                </h2>
+
+                <p class="section-subtitle">
+                    Find the right products, discover new opportunities,
+                    and manage your inventory smarter with AI.
+                </p>
+
+            </div>
+
+
+            <div class="categories-grid" id="categoriesGrid">
+
+<!-- Clothing -->
+<a class="category-card" href="@CategoryLink("clothing", "Clothing")">
+    <img
+        class="category-image"
+        src="@Asset("../Images/clothes/G74258s.webp", "Images/clothes/G74258s.webp")"
+        alt="Clothing"
+    >
+
+    <div class="category-info">
+
+        <div class="category-icon">
+            <i class="fa-solid fa-shirt"></i>
+        </div>
+
+        <div class="category-name">
+            Clothing
+        </div>
+
+
+        <div class="category-arrow">
+            <i class="fa-solid fa-arrow-right"></i>
+        </div>
+
+    </div>
+
+</a>
+
+                <!-- Shoes -->
+
+                <a class="category-card" href="@CategoryLink("shoes", "Shoes", "Footwear")">
+
+                    <img
+                        class="category-image"
+                        src="https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=700&q=80"
+                        alt="Shoes"
+                    >
+
+                    <div class="category-info">
+
+                        <div class="category-icon">
+                            <i class="fa-solid fa-shoe-prints"></i>
+                        </div>
+
+                        <div class="category-name">
+                            Shoes
+                        </div>
+
+
+                        <div class="category-arrow">
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </div>
+
+                    </div>
+
+                </a>
+
+
+                <!-- Cosmetics -->
+
+                <a class="category-card" href="@CategoryLink("cosmetics", "Cosmetics", "Beauty & Personal Care")">
+
+                    <img
+                        class="category-image"
+                        src="https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=700&q=80"
+                        alt="Cosmetics"
+                    >
+
+                    <div class="category-info">
+
+                        <div class="category-icon">
+                            <i class="fa-regular fa-heart"></i>
+                        </div>
+
+                        <div class="category-name">
+                            Cosmetics
+                        </div>
+
+
+                        <div class="category-arrow">
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </div>
+
+                    </div>
+
+                </a>
+
+
+                <!-- Electronics -->
+
+                <a class="category-card" href="@CategoryLink("electronics", "Electronics")">
+
+                    <img
+                        class="category-image"
+                        src="https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=700&q=80"
+                        alt="Electronics"
+                    >
+
+                    <div class="category-info">
+
+                        <div class="category-icon">
+                            <i class="fa-solid fa-laptop"></i>
+                        </div>
+
+                        <div class="category-name">
+                            Electronics
+                        </div>
+
+
+                        <div class="category-arrow">
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </div>
+
+                    </div>
+
+                </a>
+
+
+                <!-- Home & Kitchen -->
+
+                <a class="category-card" href="@CategoryLink("home", "Home & Kitchen", "Home", "Home & Living")">
+
+                    <img
+                        class="category-image"
+                        src="https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=700&q=80"
+                        alt="Home and Kitchen"
+                    >
+
+                    <div class="category-info">
+
+                        <div class="category-icon">
+                            <i class="fa-solid fa-house"></i>
+                        </div>
+
+                        <div class="category-name">
+                            Home & Kitchen
+                        </div>
+
+
+                        <div class="category-arrow">
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </div>
+
+                    </div>
+
+                </a>
+
+
+                <!-- Accessories -->
+
+                <a class="category-card" href="@CategoryLink("bags", "Bags")">
+
+                    <img
+                        class="category-image"
+                        src="https://images.unsplash.com/photo-1551488831-00ddcb6c6bd3?auto=format&fit=crop&w=700&q=80"
+                        alt="Accessories"
+                    >
+
+                    <div class="category-info">
+
+                        <div class="category-icon">
+                            <i class="fa-solid fa-gem"></i>
+                        </div>
+
+                        <div class="category-name">
+                            Accessories
+                        </div>
+
+
+                        <div class="category-arrow">
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </div>
+
+                    </div>
+
+                </a>
+
+
+                <!-- Sports -->
+
+                <a class="category-card" href="@CategoryLink("sports", "Sports")">
+
+                    <img
+                        class="category-image"
+                        src="https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=700&q=80"
+                        alt="Sports"
+                    >
+
+                    <div class="category-info">
+
+                        <div class="category-icon">
+                            <i class="fa-solid fa-dumbbell"></i>
+                        </div>
+
+                        <div class="category-name">
+                            Sports
+                        </div>
+
+
+                        <div class="category-arrow">
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </div>
+
+                    </div>
+
+                </a>
+
+
+                <!-- Others -->
+
+                <a class="category-card" href="@CategoryLink("other", "Other")">
+
+                    <img
+                        class="category-image"
+                        src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=700&q=80"
+                        alt="Others"
+                    >
+
+                    <div class="category-info">
+
+                        <div class="category-icon">
+                            <i class="fa-solid fa-table-cells"></i>
+                        </div>
+
+                        <div class="category-name">
+                            Others
+                        </div>
+
+
+                        <div class="category-arrow">
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </div>
+
+                    </div>
+
+                </a>
+
+            </div>
+
+        </div>
+
+    </section>
+
+<!-- =========================
+     ABOUT STOCKMIND
+     (استبدل السكشن القديم كامل بهاد الكود)
+========================== -->
+<section class="am-section" id="about">
+
+    <div class="am-wrap">
+
+        <!-- ========== TOP: TEXT + CART ========== -->
+        <div class="am-top">
+
+            <!-- LEFT -->
+            <div class="am-content">
+
+                <span class="am-pill am-reveal" style="--d:0s">
+                    <i class="fa-solid fa-cube"></i>
+                    ABOUT STOCKMIND
+                </span>
+
+                <h2 class="am-title am-reveal" style="--d:.08s">
+                    Smarter Inventory
+                    <span>for a Stronger Tomorrow</span>
+                </h2>
+
+                <p class="am-text am-reveal" style="--d:.16s">
+                    StockMind is an AI-powered platform designed to help merchants
+                    and businesses avoid overstocking, reduce dead stock, and
+                    maximize profits. With data-driven insights, we make inventory
+                    smarter, faster, and easier.
+                </p>
+
+                <div class="am-stats am-reveal" style="--d:.24s">
+
+                    <div class="am-stat">
+                        <div class="am-stat-icon"><i class="fa-solid fa-user-group"></i></div>
+                        <div>
+                            <strong>Stock</strong>
+                            <small>Inventory visibility</small>
+                        </div>
+                    </div>
+
+                    <div class="am-stat">
+                        <div class="am-stat-icon"><i class="fa-solid fa-cube"></i></div>
+                        <div>
+                            <strong>Market</strong>
+                            <small>Seller-to-buyer connection</small>
+                        </div>
+                    </div>
+
+                    <div class="am-stat">
+                        <div class="am-stat-icon"><i class="fa-solid fa-bullseye"></i></div>
+                        <div>
+                            <strong>Insights</strong>
+                            <small>Evidence-led decisions</small>
+                        </div>
+                    </div>
+
+                </div>
+
+                <a href="about.html" class="am-btn am-reveal" style="--d:.32s">
+                    Learn More About Us
+                    <i class="fa-solid fa-arrow-right"></i>
+                </a>
+
+            </div>
+
+
+            <!-- RIGHT: نفس أنميشن السلة -->
+            <div class="am-visual am-reveal" style="--d:.2s">
+
+                <span class="am-spark s1">✦</span>
+                <span class="am-spark s2">✦</span>
+                <span class="am-spark s3">✦</span>
+
+                <div class="about-image">
+                    <img src="@Asset("images/inventory-animation.svg", "home/images/inventory-animation.svg")" alt="Inventory Animation">
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- ========== FEATURE CARDS ========== -->
+        <div class="am-features">
+
+            <article class="am-card am-reveal" style="--d:.05s">
+                <div class="am-card-icon"><i class="fa-solid fa-arrow-trend-up"></i></div>
+                <h4>AI Demand Prediction</h4>
+                <p>Know what will sell before you buy.</p>
+                <div class="am-art">
+                    <i class="fa-solid fa-chart-column am-art-main"></i>
+                </div>
+            </article>
+
+            <article class="am-card am-reveal" style="--d:.15s">
+                <div class="am-card-icon"><i class="fa-solid fa-location-dot"></i></div>
+                <h4>Location &amp; Time Analysis</h4>
+                <p>Understand market trends and seasonal demand.</p>
+                <div class="am-art">
+                    <i class="fa-solid fa-map-location-dot am-art-main"></i>
+                </div>
+            </article>
+
+            <article class="am-card am-reveal" style="--d:.25s">
+                <div class="am-card-icon"><i class="fa-solid fa-user-group"></i></div>
+                <h4>Customer Insights</h4>
+                <p>Analyze audience behavior and preferences.</p>
+                <div class="am-art">
+                    <i class="fa-solid fa-user-tie am-art-main"></i>
+                </div>
+            </article>
+
+            <article class="am-card am-reveal" style="--d:.35s">
+                <div class="am-card-icon"><i class="fa-solid fa-star"></i></div>
+                <h4>Smart Recommendations</h4>
+                <p>Get the right products at the right time.</p>
+                <div class="am-art">
+                    <i class="fa-solid fa-box-open am-art-main"></i>
+                </div>
+            </article>
+
+        </div>
+
+    </div>
+
+</section>
+    <!-- =========================
+         HOW STOCKMIND WORKS
+    ========================== -->
+<section class="steps-section" id="steps">
+
+    <div class="steps-header">
+        <span>SIMPLE STEPS</span>
+        <h2>
+            How <b>StockMind</b> Works
+        </h2>
+        <p>
+            From prediction to action — everything you need in one platform.
+        </p>
+    </div>
+
+
+    <div class="steps-container">
+
+
+        <div class="step-card">
+            <div class="number">01</div>
+
+            <div class="step-icon">
+                <i class="fa-solid fa-chart-line"></i>
+            </div>
+
+            <h3>Predict Demand</h3>
+
+            <p>
+                Our AI analyzes location, season,
+                customers and past data to predict
+                what will sell.
+            </p>
+        </div>
+
+
+
+        <div class="arrow">
+            →
+        </div>
+
+
+        <div class="step-card">
+            <div class="number">02</div>
+
+            <div class="step-icon">
+                <i class="fa-solid fa-cart-shopping"></i>
+            </div>
+
+            <h3>Get Recommendations</h3>
+
+            <p>
+                Receive smart suggestions on
+                what to buy, how much to buy,
+                and when.
+            </p>
+        </div>
+
+
+
+        <div class="arrow">
+            →
+        </div>
+
+
+
+        <div class="step-card">
+            <div class="number">03</div>
+
+            <div class="step-icon">
+                <i class="fa-solid fa-boxes-stacked"></i>
+            </div>
+
+            <h3>Manage Existing Stock</h3>
+
+            <p>
+                Find products at risk of becoming
+                dead stock and get solutions.
+            </p>
+        </div>
+
+
+
+        <div class="arrow">
+            →
+        </div>
+
+
+
+        <div class="step-card">
+            <div class="number">04</div>
+
+            <div class="step-icon">
+                <i class="fa-solid fa-chart-column"></i>
+            </div>
+
+            <h3>Grow Your Business</h3>
+
+            <p>
+                Make better decisions,
+                reduce losses and increase profits.
+            </p>
+
+        </div>
+
+
+    </div>       
+
+</section>   <!-- ✅ أضف هاد السطر: نهاية steps-section -->
+
+<section class="testimonials" id="testimonials">
+
+    <div class="testimonial-bg"></div>
+    <div class="testimonial-bg bg2"></div>
+
+    <div class="container">
+
+        <div class="center-heading">
+            <div class="section-label">WHAT OUR USERS SAY</div>
+
+            <h2 class="section-title">
+                What merchants <span>say</span>
+            </h2>
+
+            <p class="section-subtitle">
+                Merchant and customer feedback appears here after review and approval.
+            </p>
+        </div>
+
+        <div class="t-stage" id="tStage">
+
+            <div class="t-arc"><span></span><span></span><span></span></div>
+
+            <!-- الكاردات بتنبني من testimonials.js -->
+            <div class="t-track" id="tTrack"></div>
+
+            <button class="t-arrow t-prev" id="tPrev" aria-label="Previous">
+                <i class="fa-solid fa-chevron-left"></i>
+            </button>
+            <button class="t-arrow t-next" id="tNext" aria-label="Next">
+                <i class="fa-solid fa-chevron-right"></i>
+            </button>
+
+        </div>
+
+        <div class="t-dots" id="tDots"></div>
+
+    </div>
+</section>
+
+    <!-- =========================
+         AUTH MODAL
+    ========================== -->
+
+    <div class="modal-overlay" id="modalOverlay">
+
+        <div class="modal">
+
+            <button
+                class="close-modal"
+                onclick="closeModal()"
+            >
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+
+
+            <h2 id="modalTitle">
+                Welcome Back
+            </h2>
+
+            <p id="modalDescription">
+                Login to your StockMind account.
+            </p>
+
+
+            <form id="authForm">
+
+                <input
+                    type="text"
+                    id="nameField"
+                    placeholder="Full Name"
+                >
+
+                <input
+                    type="email"
+                    id="emailField"
+                    placeholder="Email Address"
+                    required
+                >
+
+                <input
+                    type="password"
+                    id="passwordField"
+                    placeholder="Password"
+                    required
+                >
+
+                <button
+                    class="modal-submit"
+                    type="submit"
+                >
+                    Login
+                </button>
+
+            </form>
+
+        </div>
+
+    </div>
+    <!-- =========================
+         TOAST
+    ========================== -->
+
+    <div class="toast" id="toast"></div>
+    <!-- Main JavaScript -->
+@if (Model is not null)
+{
+    <script>
+        var NAVBAR_SRC = new URL("/components/navbar.js", location.origin).href;
+        window.stockMindDatabaseHome = {
+            user: @Json.Serialize(ViewData["GitHubNavbarUser"]),
+            reviews: @Json.Serialize(Model.Feedback.Select(review => new
+            {
+                id = review.FeedbackId.ToString(),
+                name = review.DisplayName ?? "Stock Mind member",
+                role = "Merchant feedback",
+                text = review.Message,
+                rating = review.Rating ?? 0,
+                category = review.Category ?? "",
+                tag = ""
+            }))
+        };
+    </script>
+}
+<script src="@Asset("../components/navbar.js?v=notification-inbox-1", "components/navbar.js?v=notification-inbox-1")"></script>
+
+<script>
+async function loadStockMindNavbar() {
+    if (window.stockMindDatabaseHome) {
+        initStockMindNavbar();
+        return;
+    }
+    try {
+        const response = await fetch(
+            "../components/navbar.html",
+            { cache: "no-store" }
+        );
+
+        if (!response.ok) {
+            throw new Error("Navbar failed");
+        }
+
+        const html = await response.text();
+
+        document.getElementById("navbar-container").innerHTML = html;
+
+        initStockMindNavbar();
+
+    } catch (error) {
+        console.error(error);
+    }
+}
+
+loadStockMindNavbar();
+</script>
+
+<script src="@Asset("../components/site-validation.js", "components/site-validation.js")"></script>
+<script src="@Asset("script.js?v=category-links-1", "home/script.js?v=category-links-1")"></script>
+<script defer src="@Asset("intelligence/three.min.js", "home/intelligence/three.min.js")"></script>
+<script defer src="@Asset("intelligence/inventory-intelligence.js?v=floor-panels-1", "home/intelligence/inventory-intelligence.js?v=floor-panels-1")"></script>
+
+<!-- FOOTER COMPONENT -->
+<div id="footer-container">@if (Model is not null) { @await Html.PartialAsync("~/Views/Preview/components/footer.cshtml") }</div>
+
+<script>
+    if (!window.stockMindDatabaseHome) fetch("../components/footer.html")
+        .then(response => {
+            if (!response.ok) {
+                throw new Error("Footer file not found");
+            }
+            return response.text();
+        })
+        .then(html => {
+            document.getElementById("footer-container").innerHTML = html;
+        })
+        .catch(error => {
+            console.error("Footer failed to load:", error);
+        });
+</script>
+
+<script>
+    function startSelling() {
+        localStorage.setItem("requestedRole", "seller");
+        window.location.href = "../login/login.html";
+    }
+</script>
+<script src="@Asset("testimonials.js", "home/testimonials.js")"></script>
+
+
+</body>
+</html>

@@ -1,19 +1,4 @@
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-<header class="stock-nav">
-    <nav class="stock-nav-inner" aria-label="Main navigation">
-        <a class="stock-logo" asp-controller="Home" asp-action="Index">
-            <img src="~/components/logo.png" alt="">
-            <span>Stock <strong>Mind</strong></span>
-        </a>
-        <div class="stock-nav-links">
-            <a asp-controller="Home" asp-action="Index">Home</a>
-            <a asp-controller="Market" asp-action="Index">Categories</a>
-            <a asp-controller="Home" asp-action="Index" asp-fragment="about">About</a>
-            <a asp-controller="Home" asp-action="Index" asp-fragment="contact">Contact us</a>
-        </div>
-        <div class="stock-nav-actions">@await Component.InvokeAsync("StockAccount")</div>
-    </nav>
-</header>
-
-
-
+@await Html.PartialAsync("~/Views/Shared/_GitHubSession.cshtml")
+@await Html.PartialAsync("~/Views/Preview/components/navbar.cshtml")
+<script src="/github-assets/components/navbar.js?v=unified-navbar-3-cart-route"></script>
+<script>initStockMindNavbar();</script>

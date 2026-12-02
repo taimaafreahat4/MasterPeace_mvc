@@ -74,9 +74,9 @@
         <div id="emptyCartMessage" class="empty-cart" hidden><p>Your cart is empty.</p><a href="/Market" class="continue-shopping">Browse products</a></div>
         <div class="summary-line"><span>Items</span><strong id="itemCount">@items.Sum(item => item.Quantity * Commerce.UnitsPerPurchase(item.Listing)) units</strong></div>
         <div class="summary-line"><span>Subtotal</span><strong id="subtotal">JOD @subtotal.ToString("N2")</strong></div>
-        <div class="summary-line"><span>Marketplace service fee (@Commerce.FeePercent%)</span><strong id="shipping">JOD @Commerce.ServiceFee(subtotal).ToString("N2")</strong></div>
+        <div class="summary-line"><span>Delivery</span><strong id="shipping">Confirmed by seller</strong></div>
         <div class="summary-line"><span>Delivery</span><strong>Confirmed by seller</strong></div>
-        <div class="summary-total"><span>Estimated total</span><strong id="total">JOD @((subtotal + Commerce.ServiceFee(subtotal)).ToString("N2"))</strong></div>
+        <div class="summary-total"><span>Estimated total</span><strong id="total">JOD @subtotal.ToString("N2")</strong></div>
         <p class="summary-footnote">Delivery charges, if any, are confirmed by the seller before fulfillment.</p>
         <div class="summary-assurance"><span aria-hidden="true">✓</span> You’ll receive an in-site order update after checkout.</div>
       </aside>

@@ -25,14 +25,17 @@ internal sealed class DatabaseIdentity(StockMindDb db) : CookieAuthenticationEve
         if (long.TryParse(ticket?.FindFirstValue(ClaimTypes.NameIdentifier), out var id))
         {
             var current = await db.Users.AsNoTracking().Where(u => u.UserId == id && u.AccountStatus == "active")
-                .Select(u => new { u.PasswordHash, u.Role.RoleName })
+                .Select(u => new { u.PasswordHash, u.Role.RoleName, u.FullName, u.Email })
                 .SingleOrDefaultAsync(context.HttpContext.RequestAborted);
 
             if (current is not null && current.RoleName is "buyer" or "seller" or "admin"
                 && ticket!.FindFirstValue(PasswordRevision) == Fingerprint(current.PasswordHash))
             {
                 // The role is available to authorization for this request and is never written to the cookie.
-                var claims = ticket.Claims.Where(c => c.Type != ClaimTypes.Role).Append(new Claim(ClaimTypes.Role, current.RoleName));
+                var claims = ticket.Claims.Where(c => c.Type != ClaimTypes.Role && c.Type != ClaimTypes.Name && c.Type != ClaimTypes.Email)
+                    .Append(new Claim(ClaimTypes.Role, current.RoleName))
+                    .Append(new Claim(ClaimTypes.Name, current.FullName))
+                    .Append(new Claim(ClaimTypes.Email, current.Email));
                 context.ReplacePrincipal(new ClaimsPrincipal(new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme)));
                 return;
             }

@@ -76,6 +76,16 @@ public partial class StockMindDb : DbContext
 
     public virtual DbSet<UserPreference> UserPreferences { get; set; }
 
+    public DbSet<MarketplaceCommissionEntry> MarketplaceCommissionEntries { get; set; }
+
+    public DbSet<MonthlyFinancialStatement> MonthlyFinancialStatements { get; set; }
+
+    public DbSet<SettlementReceipt> SettlementReceipts { get; set; }
+
+    public DbSet<SellerConversation> SellerConversations { get; set; }
+
+    public DbSet<SellerConversationMessage> SellerConversationMessages { get; set; }
+
     public virtual DbSet<VwHomeFeedback> VwHomeFeedbacks { get; set; }
 
     public virtual DbSet<VwPublicListing> VwPublicListings { get; set; }

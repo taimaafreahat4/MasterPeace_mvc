@@ -17,14 +17,14 @@ public sealed class AccountController(StockMindDb db, IPasswordHasher<User> hash
     public IActionResult Login(string? returnUrl, string? role)
     {
         ViewBag.ReturnUrl = returnUrl;
-        return View(new AccountForm { RequestedRole = role is "buyer" or "seller" or "admin" ? role : null });
+        return LoginView(new AccountForm { RequestedRole = role is "buyer" or "seller" or "admin" ? role : null });
     }
 
     [HttpPost, EnableRateLimiting("account")]
     public async Task<IActionResult> Login(AccountForm form, string? returnUrl)
     {
         ViewBag.ReturnUrl = returnUrl;
-        if (!ModelState.IsValid) return View(form);
+        if (!ModelState.IsValid) return LoginView(form);
         var email = form.Email.Trim().ToLowerInvariant();
         var member = await db.Users.Include(u => u.Role).SingleOrDefaultAsync(u => u.Email == email);
         if (member is null || member.AccountStatus != "active"
@@ -32,33 +32,41 @@ public sealed class AccountController(StockMindDb db, IPasswordHasher<User> hash
             || hasher.VerifyHashedPassword(member, member.PasswordHash, form.Password) == PasswordVerificationResult.Failed)
         {
             ModelState.AddModelError("", "The email or password is invalid.");
-            return View(form);
+            return LoginView(form);
         }
 
-        if (!string.IsNullOrEmpty(form.RequestedRole) && member.Role.RoleName != form.RequestedRole)
+        if (member.Role.RoleName != "admin" && !string.IsNullOrEmpty(form.RequestedRole)
+            && member.Role.RoleName != form.RequestedRole)
         {
             ModelState.AddModelError(nameof(form.RequestedRole), "This account does not have access to the selected role.");
-            return View(form);
+            return LoginView(form);
         }
 
+        if (member.Role.RoleName is "buyer" or "seller")
+            await CartController.ImportGuestCartAsync(db, HttpContext.Session, member.UserId, member.Role.RoleName == "seller");
         await SignIn(member);
         return Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl) : RedirectToAction("Index",
             member.Role.RoleName switch { "admin" => "Admin", "seller" => "Seller", _ => "Buyer" });
     }
 
-    public IActionResult Register(bool seller = false) => View(new RegisterForm { Seller = seller });
+    public IActionResult Register(bool seller = false, string? role = null, string? returnUrl = null)
+    {
+        ViewBag.ReturnUrl = returnUrl;
+        return RegistrationView(new RegisterForm { Seller = seller || role == "seller" });
+    }
 
     [HttpPost, EnableRateLimiting("account"), RequestSizeLimit(2_200_000)]
-    public async Task<IActionResult> Register(RegisterForm form, CancellationToken cancellationToken)
+    public async Task<IActionResult> Register(RegisterForm form, string? returnUrl, CancellationToken cancellationToken)
     {
-        if (!ModelState.IsValid) return View(form);
+        ViewBag.ReturnUrl = returnUrl;
+        if (!ModelState.IsValid) return RegistrationView(form);
         var email = form.Email.Trim().ToLowerInvariant();
-        var username = form.Username.ToLowerInvariant();
+        var username = await RegistrationUsername(email, form.Username, cancellationToken);
         if (await db.Users.AnyAsync(u => u.Email == email, cancellationToken)
             || await db.RegistrationProfiles.AnyAsync(p => p.Username == username, cancellationToken))
         {
             ModelState.AddModelError("", "The email or username is already registered.");
-            return View(form);
+            return RegistrationView(form);
         }
 
         byte[]? photo = null;
@@ -75,7 +83,7 @@ public sealed class AccountController(StockMindDb db, IPasswordHasher<User> hash
             if (photoType is null)
             {
                 ModelState.AddModelError(nameof(form.Photo), "Choose a PNG or JPEG photo up to 2 MB.");
-                return View(form);
+                return RegistrationView(form);
             }
         }
 
@@ -99,10 +107,34 @@ public sealed class AccountController(StockMindDb db, IPasswordHasher<User> hash
         catch (DbUpdateException e) when (e.InnerException is Microsoft.Data.SqlClient.SqlException { Number: 2601 or 2627 })
         {
             ModelState.AddModelError("", "The email or username is already registered.");
-            return View(form);
+            return RegistrationView(form);
         }
+        await CartController.ImportGuestCartAsync(db, HttpContext.Session, member.UserId, form.Seller);
         await SignIn(member);
+        if (Url.IsLocalUrl(returnUrl)) return LocalRedirect(returnUrl);
         return RedirectToAction("Index", form.Seller ? "Seller" : "Buyer");
+    }
+
+    private ViewResult LoginView(AccountForm model) => View("~/Views/Preview/login/login.cshtml", model);
+
+    private ViewResult RegistrationView(RegisterForm model) => View("~/Views/Preview/login/signup.cshtml", model);
+
+    private async Task<string> RegistrationUsername(string email, string? requested, CancellationToken cancellationToken)
+    {
+        var source = string.IsNullOrWhiteSpace(requested) ? email.Split('@')[0] : requested.Trim();
+        var baseName = new string(source.ToLowerInvariant().Where(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '_' or '-').ToArray());
+        baseName = baseName.Trim('.', '_', '-');
+        if (baseName.Length < 3) baseName = "seller";
+        baseName = baseName[..Math.Min(baseName.Length, 32)];
+
+        var candidate = baseName;
+        var suffix = 2;
+        while (await db.RegistrationProfiles.AnyAsync(p => p.Username == candidate, cancellationToken))
+        {
+            var ending = suffix++.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            candidate = baseName[..Math.Min(baseName.Length, 40 - ending.Length)] + ending;
+        }
+        return candidate;
     }
 
     [Authorize]
@@ -176,9 +208,3 @@ public sealed class AccountController(StockMindDb db, IPasswordHasher<User> hash
         Console.WriteLine("Account created.");
     }
 }
-
-
-
-
-
-

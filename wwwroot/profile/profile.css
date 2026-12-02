@@ -574,3 +574,78 @@ button,
         transition-duration: 0.01ms !important;
     }
 }
+
+.profile-page.profile-page--account {
+    max-width: 1100px;
+    margin-inline: auto;
+    padding: clamp(24px, 4vw, 48px) clamp(14px, 3vw, 28px) 36px;
+}
+
+.profile-page--account .profile-page-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px 20px;
+    margin-bottom: 18px;
+}
+
+.profile-page--account .profile-page-heading h1 {
+    margin: 0;
+    color: var(--navy);
+    font-size: clamp(1.65rem, 3vw, 2.15rem);
+}
+
+.profile-page--account .profile-settings-link {
+    padding: 8px 12px;
+    border: 1px solid var(--purple-border);
+    border-radius: 10px;
+    background: var(--white);
+    color: var(--purple);
+    font-size: .9rem;
+    font-weight: 650;
+    text-decoration: none;
+}
+
+.profile-page--account .profile-settings-link:hover {
+    background: var(--purple-light);
+}
+
+/* The running MVC form and the updated profile header share the same layout. */
+.profile-page:has(#profileForm) {
+    max-width: 1100px;
+    margin-inline: auto;
+    padding: clamp(24px, 4vw, 48px) clamp(14px, 3vw, 28px) 36px;
+}
+
+.profile-page:has(#profileForm) .profile-card {
+    padding: clamp(18px, 4vw, 34px);
+}
+
+.profile-card:has(#profileForm) > a[href="/Settings"] {
+    display: inline-block;
+    margin-bottom: 18px;
+    padding: 8px 12px;
+    border: 1px solid var(--purple-border);
+    border-radius: 10px;
+    background: var(--purple-light);
+    color: var(--purple);
+    font-size: .9rem;
+    font-weight: 650;
+    text-decoration: none;
+}
+
+.profile-card #profileForm .form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 22px;
+}
+
+.profile-card #profileForm .form-field {
+    min-width: 0;
+}
+
+@media (max-width: 620px) {
+    .profile-card #profileForm .form-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

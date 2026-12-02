@@ -1,0 +1,25 @@
+@using System.Security.Claims
+@using Microsoft.EntityFrameworkCore
+@using StockMind.Controllers
+@inject StockMind.Data.StockMindDb Db
+@{
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var role = User.FindFirstValue(ClaimTypes.Role);
+    var userId = long.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var parsedId) ? parsedId : 0;
+    var user = signedIn
+        ? new { name = User.Identity?.Name, email = User.FindFirstValue(ClaimTypes.Email), role }
+        : null;
+    var cartCount = (role is "buyer" or "seller") && userId > 0
+        ? await Db.CartItems.CountAsync(item => item.Cart.UserId == userId)
+        : CartController.GuestCartCount(Context.Session);
+}
+<script>
+    var NAVBAR_SRC = new URL("/github-assets/components/navbar.js", location.origin).href;
+    window.stockMindDatabaseHome = { user: @Json.Serialize(user), cartCount: @Json.Serialize(cartCount) };
+</script>
+@if (signedIn)
+{
+    <form id="stockmind-db-logout" action="@Url.Action("Logout", "Account")" method="post" hidden>
+        @Html.AntiForgeryToken()
+    </form>
+}

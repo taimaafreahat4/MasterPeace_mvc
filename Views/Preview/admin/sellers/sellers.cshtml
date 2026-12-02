@@ -1,0 +1,554 @@
+@using StockMind.Models.Database
+@model IReadOnlyList<SellerProfile>
+@{
+    Layout = null;
+    string Asset(string relative, string path) => Model is null ? relative : Url.Content("~/github-assets/" + path);
+}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Stock Mind | Sellers</title>
+
+<link rel="stylesheet" href="@Asset("sellers.css", "admin/sellers/sellers.css")">
+
+<link rel="stylesheet" href="@Asset("../components/sidebar.css?v=rail-1", "admin/components/sidebar.css?v=rail-1")">
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="@Asset("../../responsive.css?v=site-responsive-2", "responsive.css?v=site-responsive-2")">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="@Asset("../components/admin-theme.css", "admin/components/admin-theme.css")">
+</head>
+
+
+<body class="admin-theme">
+
+
+<div id="sidebar">@if (Model is not null) { @await Html.PartialAsync("~/Views/Shared/_OriginalAdminSidebar.cshtml") }</div>
+
+
+
+<main class="content">
+
+
+
+<header class="page-header">
+
+
+<div>
+
+<span class="admin-page-eyebrow">SELLER MANAGEMENT</span>
+<h1>
+Seller Management
+</h1>
+
+<p>
+Manage sellers, stores and approvals
+</p>
+
+
+</div>
+
+
+
+<div class="admin-profile"><span class="admin-avatar" aria-hidden="true">SM</span><span>Administrator</span></div>
+
+
+</header>
+
+
+
+
+
+
+
+<section class="controls">
+
+
+<input 
+type="text"
+id="searchInput" data-workspace-search
+placeholder="Search sellers..."
+>
+
+
+<select id="filterSelect" data-workspace-filter>
+
+
+<option value="all">
+All Sellers
+</option>
+
+
+<option value="approved">
+Approved
+</option>
+
+
+<option value="pending">
+Pending
+</option>
+
+
+<option value="suspended">
+Suspended
+</option>
+
+
+
+</select>
+
+
+
+</section>
+
+
+
+
+
+
+
+<section class="stats">
+
+
+<div class="stat-card">
+
+
+<div class="icon">
+    <i class="bi bi-shop" aria-hidden="true"></i>
+
+</div>
+
+
+<div>
+
+<h2>
+@(Model is null ? "2450" : Model.Count.ToString("N0"))
+</h2>
+
+<p>
+Total Sellers
+</p>
+
+<span>
++12%
+</span>
+
+
+</div>
+
+
+</div>
+
+
+
+
+
+
+<div class="stat-card">
+
+
+<div class="icon">
+    <i class="bi bi-patch-check" aria-hidden="true"></i>
+
+</div>
+
+
+<div>
+
+<h2>
+@(Model is null ? "2100" : Model.Count(row => row.VerificationStatus == "approved").ToString("N0"))
+</h2>
+
+<p>
+Verified Sellers
+</p>
+
+<span>
++8%
+</span>
+
+
+</div>
+
+
+</div>
+
+
+
+
+
+
+<div class="stat-card">
+
+
+<div class="icon">
+    <i class="bi bi-clock" aria-hidden="true"></i>
+
+</div>
+
+
+<div>
+
+<h2>
+@(Model is null ? "280" : Model.Count(row => row.VerificationStatus == "pending").ToString("N0"))
+</h2>
+
+<p>
+Pending Approval
+</p>
+
+<span>
+Needs Review
+</span>
+
+
+</div>
+
+
+</div>
+
+
+
+
+
+
+<div class="stat-card">
+
+
+<div class="icon">
+    <i class="bi bi-slash-circle" aria-hidden="true"></i>
+</div>
+
+
+<div>
+
+<h2>
+@(Model is null ? "70" : Model.Count(row => row.VerificationStatus == "rejected").ToString("N0"))
+</h2>
+
+<p>
+Suspended
+</p>
+
+<span class="red">
+-3%
+</span>
+
+
+</div>
+
+
+</div>
+
+
+
+</section>
+
+
+
+
+
+
+
+
+
+<section class="table-container">
+
+
+<div class="table-header">
+
+
+<h2>
+All Sellers
+</h2>
+
+
+<button>
++ Add Seller
+</button>
+
+
+</div>
+
+
+
+
+
+<table>
+
+
+<thead>
+
+<tr>
+
+<th>
+Store
+</th>
+
+
+<th>
+Owner
+</th>
+
+
+<th>
+Email
+</th>
+
+
+<th>
+Products
+</th>
+
+
+<th>
+Sales
+</th>
+
+
+<th>
+Status
+</th>
+
+
+<th>
+Actions
+</th>
+
+
+</tr>
+
+</thead>
+
+
+
+
+
+<tbody id="sellerTable" data-workspace-rows>
+@if (Model is not null) {
+@foreach (var seller in Model)
+{
+    <tr data-filter="@seller.VerificationStatus">
+        <td><div class="seller-info"><div class="avatar">@(seller.StoreName.FirstOrDefault())</div>@seller.StoreName</div></td>
+        <td>@seller.User.FullName</td><td>@seller.User.Email</td><td>@seller.Products.Count</td>
+        <td>JOD @seller.OrderItems.Where(item => item.Order.OrderStatus != "cancelled").Sum(item => item.LineTotal).ToString("N2")</td>
+        <td><span class="badge @seller.VerificationStatus">@seller.VerificationStatus</span></td>
+        <td><form action="@Url.Action("Verify", "Admin", new { id = seller.SellerId })" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="returnToSellers" value="true">
+            <button name="approve" value="true">Approve</button><button name="approve" value="false">Reject</button>
+        </form></td>
+    </tr>
+}
+} else {
+
+
+
+
+<tr>
+
+
+<td>
+
+<div class="seller-info">
+
+<div class="avatar">
+B
+</div>
+
+Beauty Store
+
+</div>
+
+</td>
+
+
+<td>
+Sara Ahmed
+</td>
+
+
+<td>
+sara@@gmail.com
+</td>
+
+
+<td>
+120
+</td>
+
+
+<td>
+5400 JOD
+</td>
+
+
+<td>
+
+<span class="status approved">
+Approved
+</span>
+
+</td>
+
+
+<td>
+
+
+<button class="view">
+<i class="bi bi-eye" aria-hidden="true"></i>
+</button>
+
+
+<button class="suspend">
+<i class="bi bi-slash-circle" aria-hidden="true"></i>
+</button>
+
+
+<button class="delete">
+<i class="bi bi-trash3" aria-hidden="true"></i>
+</button>
+
+
+</td>
+
+
+</tr>
+
+
+
+
+
+
+
+<tr>
+
+
+<td>
+
+<div class="seller-info">
+
+<div class="avatar">
+T
+</div>
+
+Tech Hub
+
+</div>
+
+</td>
+
+
+<td>
+Ahmad Ali
+</td>
+
+
+<td>
+ahmad@@gmail.com
+</td>
+
+
+<td>
+80
+</td>
+
+
+<td>
+3200 JOD
+</td>
+
+
+<td>
+
+<span class="status pending">
+Pending
+</span>
+
+
+</td>
+
+
+<td>
+
+
+<button class="view">
+<i class="bi bi-eye" aria-hidden="true"></i>
+</button>
+
+
+<button class="approve">
+<i class="bi bi-check2-circle" aria-hidden="true"></i>
+</button>
+
+
+<button class="delete">
+<i class="bi bi-trash3" aria-hidden="true"></i>
+</button>
+
+
+</td>
+
+
+</tr>
+
+
+
+
+}
+</tbody>
+
+
+</table>
+
+
+
+</section>
+
+
+
+
+
+</main>
+
+
+
+
+@if (Model is null) {
+<script src="sellers.js"></script>
+
+<script>
+
+fetch("../components/sidebar.html?v=rail-1")
+
+.then(response => response.text())
+
+.then(data => {
+
+    document.getElementById("sidebar").innerHTML = data;
+    document.dispatchEvent(new Event("adminSidebarReady"));
+
+
+
+
+});
+
+</script>
+
+
+
+<script src="../components/sidebar.js?v=rail-2"></script>
+
+
+
+
+<script src="../../components/site-validation.js"></script>
+} else { <script src="/admin/components/mvc-table-filter.js"></script> }
+</body>
+</html>

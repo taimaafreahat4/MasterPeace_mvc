@@ -1,0 +1,168 @@
+@using StockMind.Models.Database
+@model IReadOnlyList<Product>
+@{
+    Layout = null;
+    var feedback = ViewBag.Feedback as IReadOnlyList<SiteFeedback> ?? Array.Empty<SiteFeedback>();
+    var reviews = ViewBag.Reviews as IReadOnlyList<Review> ?? Array.Empty<Review>();
+    string Asset(string relative, string path) => Model is null ? relative : Url.Content("~/github-assets/" + path);
+}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#071735">
+  <title>Moderation Center | Stock Mind Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="@Asset("../components/sidebar.css?v=rail-1", "admin/components/sidebar.css?v=rail-1")">
+  <link rel="stylesheet" href="@Asset("products.css", "admin/products/products.css")">
+  <link rel="stylesheet" href="@Asset("../../responsive.css?v=site-responsive-2", "responsive.css?v=site-responsive-2")">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="@Asset("../components/admin-theme.css", "admin/components/admin-theme.css")">
+</head>
+<body class="moderation-page admin-theme">
+  <div id="sidebar">@if (Model is not null) { @await Html.PartialAsync("~/Views/Shared/_OriginalAdminSidebar.cshtml") }</div>
+  <main class="content moderation-content">
+    <header class="page-header">
+      <div>
+        <span class="admin-page-eyebrow">TRUST &amp; QUALITY CONTROL</span>
+        <h1>Moderation center</h1>
+        <p>Review seller products and customer feedback before they become public.</p>
+      </div>
+      <div class="admin-profile"><span class="admin-avatar">SM</span><span>Administrator</span></div>
+    </header>
+
+    <section class="moderation-stats" aria-label="Moderation totals">
+      <article class="moderation-stat"><span class="stat-icon pending-icon"><i class="bi bi-hourglass-split" aria-hidden="true"></i></span><div><span>Products waiting</span><strong id="pendingProductsCount">@(ViewBag.PendingProducts ?? 0)</strong></div></article>
+      <article class="moderation-stat"><span class="stat-icon approved-icon"><i class="bi bi-check2-circle" aria-hidden="true"></i></span><div><span>Approved products</span><strong id="approvedProductsCount">@(ViewBag.ApprovedProducts ?? 0)</strong></div></article>
+      <article class="moderation-stat"><span class="stat-icon feedback-icon"><i class="bi bi-chat-square-heart" aria-hidden="true"></i></span><div><span>Feedback waiting</span><strong id="pendingFeedbackCount">@(ViewBag.PendingFeedback ?? 0)</strong></div></article>
+      <article class="moderation-stat"><span class="stat-icon public-icon"><i class="bi bi-chat-left-quote" aria-hidden="true"></i></span><div><span>Public feedback</span><strong id="publicFeedbackCount">@(ViewBag.PublicFeedback ?? 0)</strong></div></article>
+    </section>
+
+    <section class="moderation-workspace">
+      <div class="moderation-toolbar">
+        <div>
+          <span class="toolbar-eyebrow">REVIEW QUEUE</span>
+          <h2>Submitted for approval</h2>
+          <p>Pending items stay private until you approve them.</p>
+        </div>
+        <div class="moderation-tabs" role="tablist" aria-label="Moderation type">
+          <button type="button" class="moderation-tab is-active" role="tab" aria-selected="true" data-panel="products-panel">Products <span id="productsTabCount">@(ViewBag.PendingProducts ?? 0)</span></button>
+          <button type="button" class="moderation-tab" role="tab" aria-selected="false" data-panel="feedback-panel" id="feedbackTab">Feedback <span id="feedbackTabCount">@(ViewBag.PendingFeedback ?? 0)</span></button>
+        </div>
+      </div>
+
+      <section class="moderation-panel is-active" id="products-panel" role="tabpanel">
+        <div class="queue-controls">
+          <label class="queue-search"><span class="sr-only">Search products</span><span aria-hidden="true"><i class="bi bi-search"></i></span><input id="productSearch" type="search" placeholder="Search product, seller, category…"></label>
+          <label class="queue-filter"><span class="sr-only">Filter product approval status</span><select id="productStatusFilter"><option value="pending_review">Waiting for review</option><option value="all">All products</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></label>
+        </div>
+        <div class="table-wrap">
+          <table class="moderation-table">
+            <thead><tr><th>Product</th><th>Seller / Store</th><th>Category</th><th>Offer</th><th>Submitted</th><th>Review status</th><th>Decision</th></tr></thead>
+            <tbody id="productsTable">
+@foreach (var product in Model ?? Array.Empty<Product>())
+{
+    var listing = product.Listings.MaxBy(item => item.ListingId);
+    <tr data-approval="@product.ApprovalStatus">
+        <td>@product.ProductName</td><td>@product.Seller.StoreName</td><td>@product.Category.CategoryName</td>
+        <td>@listing?.SellingMethod</td><td>@product.SubmittedAt?.ToString("yyyy-MM-dd")</td><td>@product.ApprovalStatus</td>
+        <td>
+            <form action="@Url.Action("Moderate", "Admin", new { id = product.ProductId })" method="post">
+                @Html.AntiForgeryToken()
+                <label>Reason for rejection<input name="reason" maxlength="1000"></label>
+                <button name="approve" value="true">Approve</button>
+                <button name="approve" value="false">Reject</button>
+            </form>
+        </td>
+    </tr>
+}
+</tbody>
+          </table>
+          <div class="queue-empty" id="productsEmpty" hidden><span>✓</span><strong>Nothing to review here</strong><p>New seller submissions will appear in this queue.</p></div>
+        </div>
+      </section>
+
+      <section class="moderation-panel" id="feedback-panel" role="tabpanel" hidden>
+        <div class="queue-controls">
+          <label class="queue-search"><span class="sr-only">Search feedback</span><span aria-hidden="true">⌕</span><input id="feedbackSearch" type="search" placeholder="Search feedback, author, topic…"></label>
+          <label class="queue-filter"><span class="sr-only">Filter feedback status</span><select id="feedbackStatusFilter"><option value="pending_review">Waiting for review</option><option value="all">All feedback</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></label>
+        </div>
+        <div class="feedback-queue" id="feedbackList">
+@foreach (var entry in feedback.Select(row => (Id: row.FeedbackId, Name: row.DisplayName, Message: row.Message, Status: row.ApprovalStatus, Review: false))
+    .Concat(reviews.Select(row => (Id: row.ReviewId, Name: (string?)row.OrderItem.ProductNameSnapshot, Message: row.Comment ?? "", Status: row.ApprovalStatus, Review: true))))
+{
+    <article class="feedback-card" data-approval="@entry.Status">
+        <strong>@(entry.Name ?? "Stock Mind member")</strong><p>@entry.Message</p><span>@entry.Status</span>
+        <form action="@Url.Action("ModerateFeedback", "Admin", new { id = entry.Id })" method="post">
+            @Html.AntiForgeryToken()
+            <input name="review" type="hidden" value="@entry.Review.ToString().ToLowerInvariant()">
+            <input name="fromProducts" type="hidden" value="true">
+            <button name="approve" value="true">Approve</button>
+            <button name="approve" value="false">Reject</button>
+        </form>
+    </article>
+}
+</div>
+        <div class="queue-empty" id="feedbackEmpty" hidden><span><i class="bi bi-chat-square-heart" aria-hidden="true"></i></span><strong>No feedback to review</strong><p>Order and website feedback will appear here when submitted.</p></div>
+      </section>
+    </section>
+    <p class="moderation-storage-note" hidden="@(Model is not null)"><span aria-hidden="true"><i class="bi bi-info-circle"></i></span> This version stores approvals in this browser. Use the same browser profile for the admin, seller, and buyer flows.</p>
+  </main>
+
+  
+@if (Model is null) {
+  <script>
+    fetch("../components/sidebar.html?v=rail-1").then(response => response.text()).then(html => {
+      document.getElementById("sidebar").innerHTML = html;
+      
+      document.dispatchEvent(new Event("adminSidebarReady"));
+    }).catch(() => {});
+  </script>
+  <script src="../components/sidebar.js?v=rail-2"></script>
+  <script src="../../seller/stockmind_seller_center/seller-data.js?v=approved-demo-1"></script>
+  <script src="products.js?v=approval-default-1"></script>
+}
+else
+{
+<script>
+    const tabs = [...document.querySelectorAll(".moderation-tab")];
+    function selectTab(name) {
+        for (const tab of tabs) {
+            const selected = tab.dataset.panel === name;
+            tab.classList.toggle("is-active", selected);
+            tab.setAttribute("aria-selected", String(selected));
+            const panel = document.getElementById(tab.dataset.panel);
+            panel.hidden = !selected;
+            panel.classList.toggle("is-active", selected);
+        }
+    }
+    for (const tab of tabs) tab.addEventListener("click", () => selectTab(tab.dataset.panel));
+    selectTab(location.hash === "#feedback" ? "feedback-panel" : "products-panel");
+    function bindQueue(searchId, filterId, listId, emptyId) {
+        const search = document.getElementById(searchId);
+        const filter = document.getElementById(filterId);
+        const rows = Array.from(document.getElementById(listId).children);
+        function apply() {
+            const query = search.value.trim().toLowerCase();
+            const status = filter.value === "pending_review" ? "pending" : filter.value;
+            for (const row of rows) {
+                row.hidden = !row.textContent.toLowerCase().includes(query)
+                    || (status !== "all" && row.dataset.approval !== status);
+            }
+            document.getElementById(emptyId).hidden = rows.some(row => !row.hidden);
+        }
+        search.addEventListener("input", apply);
+        filter.addEventListener("change", apply);
+        apply();
+    }
+    bindQueue("productSearch", "productStatusFilter", "productsTable", "productsEmpty");
+    bindQueue("feedbackSearch", "feedbackStatusFilter", "feedbackList", "feedbackEmpty");
+</script>
+}
+</body>
+</html>

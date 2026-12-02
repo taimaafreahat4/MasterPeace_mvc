@@ -8,7 +8,7 @@
   <title>AI Tools | Stock Mind</title>
   <link rel="stylesheet" href="/seller/stockmind_seller_center/seller-shared.css">
   <link rel="stylesheet" href="/seller/stockmind_seller_center/seller-tabs.css">
-  <link rel="stylesheet" href="/seller/stockmind_seller_center/ai-tools.css">
+  <link rel="stylesheet" href="/seller/stockmind_seller_center/ai-tools.css?v=seller-single-tool-responsive-1">
   <link rel="stylesheet" href="/seller/stockmind_seller_center/subscription-access.css?v=freemium-2">
   <link rel="stylesheet" href="/css/stock-brand.css">
   <link rel="stylesheet" href="/components/footer.css">
@@ -26,14 +26,6 @@
     </header>
 
     <section class="ai-tools-grid" aria-label="Stock Mind AI tools">
-      <article class="ai-tool-card ai-tool-card--buy">
-        <div class="ai-tool-card__top"><span class="ai-tool-icon" aria-hidden="true">◈</span><span class="ai-tool-label">BUY WITH CONFIDENCE</span></div>
-        <h2>Before You Buy</h2>
-        <p>Enter a product, its cost, expected selling price, quantity, and store context to review the purchase before committing your budget.</p>
-        <div class="ai-tool-meta"><span>Available tools</span><strong id="buy-allowance">@(ViewBag.PremiumActive == true ? "Premium active" : "Available")</strong></div>
-        <a class="ai-tool-button" href="/Purchase">Open Before You Buy <span aria-hidden="true">→</span></a>
-      </article>
-
       <article class="ai-tool-card ai-tool-card--recommend">
         <div class="ai-tool-card__top"><span class="ai-tool-icon" aria-hidden="true">✧</span><span class="ai-tool-label">SELL SURPLUS SMARTER</span></div>
         <h2>AI Recommendations</h2>
@@ -43,10 +35,6 @@
       </article>
     </section>
 
-    <section class="ai-tools-premium">
-      <div><span class="ai-tools-eyebrow">WHEN YOUR STORE IS READY</span><h2>Keep analyzing with Premium</h2><p>View available plans and your subscription history.</p></div>
-      <a href="/Seller/Plans">Compare Premium plans <span aria-hidden="true">→</span></a>
-    </section>
     <p class="ai-tools-footnote">Recommendations use your current inventory and delivered sales.</p>
   </main>
   <partial name="_StockFooter" />

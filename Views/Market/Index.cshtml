@@ -4,6 +4,7 @@
     var selected = (string?)ViewBag.CategoryName;
     var favorites = (HashSet<long>)ViewBag.Favorites;
     var returnUrl = $"{Context.Request.Path}{Context.Request.QueryString}";
+    var cartReturnUrl = $"{returnUrl}#marketplace-products";
 }
 <!DOCTYPE html>
 
@@ -25,6 +26,7 @@
     <link rel="stylesheet" href="/components/footer.css">
 
     <link rel="stylesheet" href="/responsive.css?v=site-responsive-2">
+    <link rel="stylesheet" href="/category/market-cart.css?v=market-cart-1">
 </head>
 
 <body>
@@ -124,7 +126,7 @@
     </section>
 
 
-<section class="products-section">
+<section class="products-section" id="marketplace-products">
     <form class="storefront-filters" method="get" asp-action="Index">
         <label class="storefront-search">Search
             <input name="q" type="search" value="@ViewBag.Query" placeholder="Product or store">
@@ -167,7 +169,7 @@
             <div class="product-image">
                 <a asp-action="Details" asp-route-id="@listing.ListingId" aria-label="View @listing.Product.ProductName"><partial name="_Photo" model="listing.Product" /></a>
                 @if (ViewBag.Trends == true) { <span class="stock-trend-label">✦ Trends</span> }
-                @if (User.IsInRole("buyer"))
+                @if (!User.IsInRole("admin"))
                 {
                     var saved = favorites.Contains(listing.ListingId);
                     <form asp-action="Favorite" asp-route-id="@listing.ListingId" method="post">
@@ -176,8 +178,9 @@
                     </form>
                     @if (Commerce.InStock(listing, Commerce.Minimum(listing)))
                     {
-                        <form asp-controller="Cart" asp-action="Set" asp-route-id="@listing.ListingId" method="post">
+                        <form asp-controller="Cart" asp-action="Set" asp-route-id="@listing.ListingId" method="post" data-cart-add-form data-product-name="@listing.Product.ProductName">
                             <input type="hidden" name="quantity" value="@Commerce.Minimum(listing)">
+                            <input type="hidden" name="returnUrl" value="@cartReturnUrl">
                             <button class="product-cart-button add-to-cart-text" name="add" value="true">Add to Cart</button>
                         </form>
                     }
@@ -195,7 +198,9 @@
     </div>
 </section>
 </main>
+<div id="marketCartToast" class="market-cart-toast" role="status" aria-live="polite"></div>
 <partial name="_StockFooter" />
+<script src="/category/market-cart.js" defer></script>
 </body>
 </html>
 

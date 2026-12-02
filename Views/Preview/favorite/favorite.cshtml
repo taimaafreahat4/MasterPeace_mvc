@@ -1,0 +1,149 @@
+@using StockMind.Data
+@using StockMind.Models.Database
+@model IReadOnlyList<Listing>
+@{
+    Layout = null;
+    string Asset(string relative, string path) => Model is null ? relative : Url.Content("~/github-assets/" + path);
+}
+<!DOCTYPE html>
+<html>
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Favorites | Stock Mind</title>
+
+<link rel="stylesheet" href="@Asset("favorite.css", "favorite/favorite.css")">
+<link rel="stylesheet" href="@Asset("../components/navbar.css?v=navbar-links-glow-1", "components/navbar.css?v=navbar-links-glow-1")">
+<link rel="stylesheet" href="@Asset("../components/footer.css", "components/footer.css")">
+
+    <link rel="stylesheet" href="@Asset("../responsive.css?v=card-actions-1", "responsive.css?v=card-actions-1")">
+</head>
+
+
+<body>
+
+<div id="navbar"></div>
+
+<!-- NAVBAR موجود عندك -->
+
+
+
+<main class="favorite-page">
+
+
+<section class="favorite-header">
+
+<h1>
+My Favorites ❤️
+</h1>
+
+<p>
+Products you saved for later.
+</p>
+
+</section>
+
+
+
+
+<section id="favoriteContainer" class="favorite-container">
+@if (Model?.Count == 0)
+{
+    <div class="empty"><h2>No favorite products yet ❤️</h2><p>Save products you love and they will appear here.</p></div>
+}
+@foreach (var listing in Model ?? Array.Empty<Listing>())
+{
+    var image = StockMind.Models.ProductPresentation.Image(listing.Product);
+    <article class="favorite-card">
+        <form action="@Url.Action("Favorite", "Market")" method="post">
+            @Html.AntiForgeryToken()
+            <input name="id" type="hidden" value="@listing.ListingId">
+            <input name="remove" type="hidden" value="true">
+            <button class="remove-btn" type="submit" aria-label="Remove from favorites">❤️</button>
+        </form>
+        <img src="@image" alt="">
+        <h2>@listing.Product.ProductName</h2>
+        <div class="price">JOD @Commerce.Price(listing).ToString("0.00")</div>
+        <div class="card-buttons product-card-actions">
+            <form action="@Url.Action("Set", "Cart")" method="post">
+                @Html.AntiForgeryToken()
+                <input name="id" type="hidden" value="@listing.ListingId">
+                <input name="quantity" type="hidden" value="@Commerce.Minimum(listing)">
+                <input name="add" type="hidden" value="true">
+                <button class="cart-btn" type="submit">Add to Cart</button>
+            </form>
+            <a class="details-btn" href="@Url.Action("Details", "Market", new { id = listing.ListingId })">View Details</a>
+        </div>
+    </article>
+}
+
+
+</section>
+
+
+
+</main>
+
+
+<div id="footer-container"></div>
+
+<script>
+
+fetch("../components/navbar.html")
+
+.then(res=>res.text())
+
+.then(html=>{
+
+document.getElementById("navbar").innerHTML=html;
+
+
+
+const menu =
+document.getElementById("mobileMenu");
+
+
+const nav =
+document.getElementById("navInner");
+
+
+
+if(menu && nav){
+
+menu.onclick=()=>{
+
+nav.classList.toggle("mobile-open");
+
+}
+
+}
+
+
+
+});
+
+
+
+fetch("../components/footer.html")
+
+.then(res=>res.text())
+
+.then(html=>{
+
+document.getElementById("footer-container").innerHTML=html;
+
+});
+
+
+
+</script>
+
+@if (Model is not null) { @await Html.PartialAsync("~/Views/Shared/_GitHubSession.cshtml") }
+<script src="@Asset("../components/navbar.js?v=subscription-notification-1", "components/navbar.js?v=subscription-notification-1")"></script>
+<script src="@Asset("../components/site-validation.js", "components/site-validation.js")"></script>
+@if (Model is null) { <script src="@Asset("favorite.js?v=card-actions-1", "favorite/favorite.js?v=card-actions-1")"></script> }
+
+</body>
+</html>

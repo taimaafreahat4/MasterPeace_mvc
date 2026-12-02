@@ -1,0 +1,59 @@
+@model StockMind.Models.StoreReportsDetail
+@{
+  ViewData["Title"] = Model.Store.StoreName + " report";
+  var peak = Math.Max(1m, Model.MonthlyRevenue.Select(x => x.Sales).DefaultIfEmpty().Max());
+}
+<header class="report-detail-hero">
+ <div><span class="admin-page-eyebrow">STORE REPORT</span><h1>@Model.Store.StoreName</h1><p>@Model.Store.User.FullName · @Model.Store.User.Email · @Model.Store.VerificationStatus</p></div>
+ <div class="report-detail-actions"><a class="report-button report-button-light" asp-action="Index">All stores</a><button class="report-button" type="button" onclick="window.print()">Print report</button><a class="report-button report-button-light" asp-action="Export" asp-route-from="@Model.Filters.From.ToString("yyyy-MM-dd")" asp-route-to="@Model.Filters.To.ToString("yyyy-MM-dd")">Export CSV</a></div>
+</header>
+<form class="controls report-filters" method="get">
+ <input type="hidden" name="id" value="@Model.Store.SellerId">
+ <label>From <input type="date" name="from" value="@Model.Filters.From.ToString("yyyy-MM-dd")"></label>
+ <label>To <input type="date" name="to" value="@Model.Filters.To.ToString("yyyy-MM-dd")"></label>
+ <label>Order status <select name="orderStatus"><option value="">All paid orders</option>@foreach (var status in new[] { "processing", "shipped", "delivered", "cancelled" }) { <option value="@status" selected="@(Model.Filters.OrderStatus == status)">@status</option> }</select></label>
+ <button class="report-button" type="submit">Apply filters</button>
+</form>
+<div class="report-facts"><span>Seller since <strong>@Model.Store.CreatedAt.ToString("yyyy-MM-dd")</strong></span><span>City <strong>@(Model.Store.City ?? "—")</strong></span><span>Country <strong>@(Model.Store.Country ?? "—")</strong></span><span>AI subscription <strong>verified receipts only</strong></span></div>
+<section class="report-summary">
+ <article><span>Net paid product sales</span><strong>JOD @Model.NetSales.ToString("N2")</strong></article>
+ <article><span>Platform commission · 30%</span><strong>JOD @Model.Commission.ToString("N2")</strong></article>
+ <article><span>Seller share · 70%</span><strong>JOD @Model.SellerEarnings.ToString("N2")</strong></article>
+ <article><span>Commission outstanding</span><strong>JOD @Model.OutstandingCommission.ToString("N2")</strong></article>
+ <article><span>AI subscription revenue</span><strong>JOD @Model.AiSubscriptionRevenue.ToString("N2")</strong></article>
+ <article><span>Current available inventory</span><strong>@Model.AvailableUnits.ToString("N0") units</strong></article>
+ <article><span>Paid orders · period</span><strong>@Model.PaidOrderCount</strong></article>
+ <article><span>Current listed products</span><strong>@Model.ProductCount</strong></article>
+</section>
+<section class="report-panel">
+ <div class="report-panel-heading"><div><span class="toolbar-eyebrow">ACTUAL LEDGER ACTIVITY</span><h2>Sales and commissions by month</h2></div><span class="report-caption">Historical values use order-item sale-time snapshots.</span></div>
+ @if (Model.MonthlyRevenue.Count == 0) { <p class="report-empty">No eligible sales in this date range.</p> }
+ else { <div class="report-chart" role="img" aria-label="Monthly store sales and commission">
+  @foreach (var point in Model.MonthlyRevenue) { var height = Math.Max(4, (double)(point.Sales / peak * 100));
+   <div class="report-chart-column" title="@point.Label: JOD @point.Sales.ToString("N2") sales, JOD @point.Commission.ToString("N2") commission">
+    <div class="report-bar" style="height:@height.ToString("0", System.Globalization.CultureInfo.InvariantCulture)%"><i style="height:@(point.Sales == 0 ? 0 : (point.Commission / point.Sales * 100).ToString("0", System.Globalization.CultureInfo.InvariantCulture))%"></i></div><small>@point.Label</small>
+   </div>
+  }
+ </div><div class="report-legend"><span><i class="legend-sales"></i>Net product sales</span><span><i class="legend-commission"></i>Commission portion</span><span>AI subscriptions: JOD @Model.MonthlyRevenue.Sum(x => x.SubscriptionRevenue).ToString("N2")</span></div> }
+</section>
+<section class="table-container report-table-container report-nested">
+ <div class="table-header"><div><h2>Product performance</h2><p>Sale values use the captured order line, not today's listing price.</p></div></div>
+ <div class="table-wrap"><table><thead><tr><th>Product</th><th>Category</th><th>Available now</th><th>Units sold</th><th>Gross sales</th><th>Commission</th><th>Seller share</th></tr></thead><tbody>
+ @foreach (var product in Model.Products) { <tr><td><div class="report-detail-head">@if (!string.IsNullOrEmpty(product.ImageUrl)) { <img src="@product.ImageUrl" alt=""> }<strong>@product.Name</strong></div></td><td>@product.Category</td><td>@product.Available</td><td>@product.Sold</td><td>JOD @product.GrossSales.ToString("N2")</td><td>JOD @product.Commission.ToString("N2")</td><td>JOD @product.SellerEarnings.ToString("N2")</td></tr> }
+ </tbody></table></div>
+ @if (Model.Products.Count == 0) { <p class="report-empty">No eligible product sales in this date range.</p> }
+</section>
+<section class="table-container report-table-container report-nested">
+ <div class="table-header"><div><h2>Order history</h2><p>Only this store's lines appear, including for multi-store orders.</p></div></div>
+ <div class="table-wrap"><table><thead><tr><th>Order</th><th>Paid date</th><th>Buyer</th><th>Status</th><th>Products</th><th>Units</th><th>Product sales</th><th>Commission</th><th>Seller share</th></tr></thead><tbody>
+ @foreach (var order in Model.Orders) { <tr><td><a class="report-link" asp-controller="Orders" asp-action="Details" asp-route-id="@order.OrderId">@order.OrderNumber</a></td><td>@order.PaidAt.ToString("yyyy-MM-dd HH:mm")</td><td>@order.Buyer</td><td>@order.OrderStatus</td><td>@order.Products</td><td>@order.Quantity</td><td>JOD @order.GrossSales.ToString("N2")</td><td>JOD @order.Commission.ToString("N2")</td><td>JOD @order.SellerEarnings.ToString("N2")</td></tr> }
+ </tbody></table></div>
+ @if (Model.Orders.Count == 0) { <p class="report-empty">No paid store orders match these filters.</p> }
+</section>
+<section class="table-container report-table-container report-nested">
+ <div class="table-header"><div><h2>Monthly statements</h2><p>Outstanding amounts are commission owed to Stock Mind. A record is not a claim that money was transferred.</p></div></div>
+ <div class="table-wrap"><table><thead><tr><th>Month</th><th>Net sales</th><th>Commission 30%</th><th>Seller earnings 70%</th><th>Collected</th><th>Outstanding</th><th>Status</th><th>Statement</th></tr></thead><tbody>
+ @foreach (var statement in Model.Statements) { <tr><td>@statement.StatementMonth.ToString("MMMM yyyy")</td><td>JOD @statement.NetProductSales.ToString("N2")</td><td>JOD @statement.CommissionAmount.ToString("N2")</td><td>JOD @statement.SellerEarnings.ToString("N2")</td><td>JOD @statement.SettledAmount.ToString("N2")</td><td>JOD @statement.OutstandingAmount.ToString("N2")</td><td>@statement.StatementStatus</td><td><a class="report-link" asp-action="Statement" asp-route-id="@statement.StatementId">Open breakdown</a></td></tr> }
+ </tbody></table></div>
+ @if (Model.Statements.Count == 0) { <p class="report-empty">Monthly statements are being created from verified payments.</p> }
+</section>

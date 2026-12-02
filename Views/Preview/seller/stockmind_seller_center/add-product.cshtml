@@ -1,0 +1,384 @@
+@{ Layout = null; }
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#061735">
+
+    <title>Stock Mind | Add New Product</title>
+
+    <!-- Add product styles -->
+    <link rel="stylesheet" href="seller.css">
+    <link rel="stylesheet" href="seller-tabs.css">
+
+    <!-- Shared Stock Mind navbar and footer -->
+    <link rel="stylesheet" href="../../components/navbar.css?v=navbar-links-glow-1">
+    <link rel="stylesheet" href="../../components/footer.css">
+    <link rel="stylesheet" href="../../responsive.css?v=site-responsive-2">
+</head>
+
+<body data-seller-page="marketplace">
+
+    <!-- Main Stock Mind navbar -->
+    <div id="navbar-container"></div>
+
+    <!-- Seller navigation curtain -->
+    <div id="seller-tabs-mount"></div>
+
+    <main class="seller-page">
+
+        <!-- Page heading -->
+        <section class="seller-heading">
+
+            <span class="eyebrow">SELLER CENTER</span>
+
+            <h1>Add New Product</h1>
+
+            <p>
+                List your product and reach buyers across the
+                Stock Mind marketplace.
+            </p>
+
+            <div class="seller-navigation">
+                <a href="subscription.html?returnTo=ai-tools.html"
+                   class="seller-nav-button ai-nav-button">
+
+                    <span class="seller-nav-icon">✦</span>
+
+                    <span>
+                        <strong>AI Tools</strong>
+                        <small>Buying analysis and surplus recommendations</small>
+                    </span>
+
+                    <span class="seller-nav-arrow">→</span>
+                </a>
+            </div>
+
+        </section>
+
+        <!-- Three-step progress -->
+        <div class="wizard">
+
+            <div class="steps">
+
+                <div class="step active" data-step="1">
+                    <div class="step-number">1</div>
+                    <div class="step-copy">
+                        <strong>Details</strong>
+                        <small>Product information</small>
+                    </div>
+                </div>
+
+                <div class="step" data-step="2">
+                    <div class="step-number">2</div>
+                    <div class="step-copy">
+                        <strong>Photos</strong>
+                        <small>Upload images</small>
+                    </div>
+                </div>
+
+                <div class="step" data-step="3">
+                    <div class="step-number">3</div>
+                    <div class="step-copy">
+                        <strong>Review</strong>
+                        <small>Publish listing</small>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- STEP 1: Product details -->
+        <section class="wizard-panel" data-panel="1">
+
+            <div class="panel-heading">
+                <span class="panel-kicker">PRODUCT DETAILS</span>
+                <h2>Tell us about your product</h2>
+                <p>Enter accurate information about your item.</p>
+            </div>
+
+            <div class="details-grid">
+
+                <div class="field">
+                    <label for="productName">Product name</label>
+                    <input
+                        type="text"
+                        id="productName"
+                        placeholder="Example: iPhone 15 Pro"
+                        required>
+                </div>
+
+                <div class="field">
+                    <label for="category">Category</label>
+                    <select id="category" required>
+                        <option value="">Select category</option>
+                        <option>Clothes</option>
+                        <option>Shoes</option>
+                        <option>Books</option>
+                        <option>Toys &amp; Baby</option>
+                        <option>Electronics</option>
+                        <option>Cosmetics</option>
+                        <option>Home &amp; Living</option>
+                        <option>Bags &amp; Accessories</option>
+                        <option>Sports</option>
+                        <option>Grocery</option>
+                        <option>Other</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="condition">Condition</label>
+                    <select id="condition">
+                        <option>New</option>
+                        <option>Like New</option>
+                        <option>Used</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="quantity">Quantity</label>
+                    <input
+                        type="number"
+                        id="quantity"
+                        min="1"
+                        value="1"
+                        required>
+                </div>
+
+                <div class="field">
+                    <label for="sellingMethod">Selling method</label>
+                    <select id="sellingMethod" required>
+                        <option value="regular">Sell by quantity</option>
+                        <option value="whole_lot">Sell the whole lot</option>
+                    </select>
+                    <small id="sellingMethodHint">Buyers can choose a quantity, based on your minimum order.</small>
+                </div>
+
+                <div class="field">
+                    <label for="price" id="priceLabel">Price per unit (JOD)</label>
+                    <input
+                        type="number"
+                        id="price"
+                        min="0.01"
+                        step="0.01"
+                        placeholder="3.00"
+                        required>
+                </div>
+
+                <div class="field">
+                    <label for="location">Stock location</label>
+                    <input
+                        type="text"
+                        id="location"
+                        value="Amman, Jordan"
+                        minlength="3"
+                        maxlength="100"
+                        required>
+                </div>
+
+                <div class="field full-width">
+                    <label for="description">Description</label>
+                    <textarea
+                        id="description"
+                        placeholder="Describe your product..."></textarea>
+                </div>
+
+            </div>
+
+            <div class="wizard-actions">
+                <button
+                    class="btn btn-primary"
+                    id="detailsNextButton"
+                    type="button">
+                    Continue to photos →
+                </button>
+            </div>
+
+        </section>
+
+        <!-- STEP 2: Product photos -->
+        <section class="wizard-panel" data-panel="2" hidden>
+
+            <div class="panel-heading">
+                <span class="panel-kicker">PRODUCT PHOTOS</span>
+                <h2>Upload product images</h2>
+                <p>Add clear photos to attract buyers.</p>
+            </div>
+
+            <div class="upload-area">
+
+                <div class="upload-symbol">📷</div>
+
+                <h3>Choose product photos</h3>
+
+                <p>
+                    Upload up to 10 images.
+                    The first image is used as the listing cover.
+                </p>
+
+                <input
+                    type="file"
+                    id="productImages"
+                    accept="image/*"
+                    multiple>
+
+                <label
+                    for="productImages"
+                    class="btn btn-primary choose-files">
+                    Choose Photos
+                </label>
+
+                <div class="photo-count" id="photoCount">
+                    0 / 10
+                </div>
+
+            </div>
+
+            <div class="image-preview" id="imagePreview"></div>
+
+            <div class="wizard-actions">
+
+                <button
+                    type="button"
+                    class="btn btn-secondary"
+                    id="backToDetails">
+                    ← Back
+                </button>
+
+                <button
+                    type="button"
+                    class="btn btn-primary"
+                    id="photosNextButton">
+                    Review listing →
+                </button>
+
+            </div>
+
+        </section>
+
+        <!-- STEP 3: Review listing -->
+        <section class="wizard-panel" data-panel="3" hidden>
+
+            <div class="panel-heading">
+                <span class="panel-kicker">REVIEW LISTING</span>
+                <h2>Check your product</h2>
+                <p>Make sure everything is correct before publishing.</p>
+            </div>
+
+            <div class="review-card">
+
+                <div class="review-gallery">
+
+                    <div class="review-main-image">
+                        <img
+                            id="reviewMainImage"
+                            src=""
+                            alt="Product preview">
+                    </div>
+
+                    <div
+                        class="review-thumbnails"
+                        id="reviewThumbnails">
+                    </div>
+
+                </div>
+
+                <div class="review-information">
+
+                    <span
+                        class="review-category"
+                        id="reviewCategory">
+                        CATEGORY
+                    </span>
+
+                    <h3 id="reviewName">Product name</h3>
+
+                    <div class="review-price" id="reviewPrice">
+                        JOD 0.00
+                    </div>
+
+                    <div class="review-status">
+                        <span>●</span>
+                        <span id="reviewQuantity">0 units available</span>
+                        <span>|</span>
+                        <span id="reviewCondition">New</span>
+                    </div>
+
+                    <div class="review-description-block">
+                        <h4>Description</h4>
+                        <p id="reviewDescription"></p>
+                    </div>
+
+                    <p class="sm-muted" id="reviewLocation"></p>
+
+                </div>
+
+            </div>
+
+            <div class="wizard-actions">
+
+                <button
+                    type="button"
+                    class="btn btn-secondary"
+                    id="backToPhotos">
+                    ← Back
+                </button>
+
+                <button
+                    type="button"
+                    class="btn btn-primary"
+                    id="publishButton">
+                    Publish Listing 🚀
+                </button>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Shared footer -->
+    <div id="footer"></div>
+
+    <!-- Load the existing shared navbar -->
+    <script src="../../components/navbar.js?v=subscription-notification-1"></script>
+    <script src="../../components/load-navbar.js"></script>
+
+    <script>
+        if (typeof loadStockMindNavbar === "function") {
+            loadStockMindNavbar(
+                "navbar-container",
+                "../../components/"
+            );
+        }
+    </script>
+
+    <!-- Seller navigation and product logic -->
+    <script src="seller-tabs.js?v=2"></script>
+    <script src="seller-data.js?v=approved-demo-1"></script>
+    <script src="../../components/site-validation.js"></script>
+    <script src="seller.js"></script>
+
+    <!-- Load the existing shared footer -->
+    <script>
+        fetch("../../components/footer.html")
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error("Could not load footer");
+                }
+
+                return response.text();
+            })
+            .then(html => {
+                document.getElementById("footer").innerHTML = html;
+            })
+            .catch(error => {
+                console.error("Footer loading failed:", error);
+            });
+    </script>
+
+</body>
+</html>

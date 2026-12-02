@@ -8,7 +8,7 @@ using StockMind.Models.Database;
 namespace StockMind.Controllers;
 
 [Authorize(Roles = "seller")]
-public sealed partial class SellerController(StockMindDb db, IWebHostEnvironment environment) : StockController
+public sealed partial class SellerController(StockMindDb db, IWebHostEnvironment environment, BusinessCalendar calendar) : StockController
 {
     private IQueryable<Product> Products => db.Products.Where(p => p.Seller.UserId == UserId)
         .Include(p => p.Inventory).Include(p => p.Listings).Include(p => p.Category);
@@ -19,7 +19,21 @@ public sealed partial class SellerController(StockMindDb db, IWebHostEnvironment
             .Where(l => l.Product.Seller.UserId == UserId && l.Product.Status != "archived" && l.Status != "archived")
             .OrderByDescending(l => l.ListingId).ToListAsync();
         var active = await Commerce.Available(db).Where(l => l.Product.Seller.UserId == UserId && l.ListingQuantity > 0).ToListAsync();
-        return View(new SellerDashboard(active, listings));
+        var sellerId = await db.SellerProfiles.Where(s => s.UserId == UserId).Select(s => s.SellerId).SingleAsync();
+        var month = calendar.MonthStart(DateTime.UtcNow);
+        var entries = db.MarketplaceCommissionEntries.AsNoTracking().Where(x => x.SellerId == sellerId);
+        var financeEntries = await entries.Select(x => new { x.OrderId, x.Quantity, x.GrossProductSales,
+            x.NetProductSales, x.CommissionAmount, x.SellerEarnings, x.SettlementMonth }).ToListAsync();
+        var statements = await db.MonthlyFinancialStatements.AsNoTracking().Where(x => x.SellerId == sellerId)
+            .OrderByDescending(x => x.StatementMonth).Take(24).ToListAsync();
+        var current = financeEntries.Where(x => x.SettlementMonth == month).ToList();
+        var finance = new SellerFinancialDashboard(financeEntries.Sum(x => x.Quantity),
+            financeEntries.Where(x => x.OrderId != null).Select(x => x.OrderId!.Value).Distinct().Count(),
+            financeEntries.Sum(x => x.GrossProductSales), financeEntries.Sum(x => x.NetProductSales),
+            financeEntries.Sum(x => x.CommissionAmount), financeEntries.Sum(x => x.SellerEarnings),
+            current.Sum(x => x.NetProductSales), current.Sum(x => x.CommissionAmount), current.Sum(x => x.SellerEarnings),
+            statements.Where(x => x.StatementMonth <= month).Sum(x => x.OutstandingAmount), statements);
+        return View("~/Views/Preview/seller/stockmind_seller_center/dashboard.cshtml", new SellerDashboard(active, listings, finance));
     }
 
     public async Task<IActionResult> Listings(string? q, int? category, string? offer, bool add = false, long? edit = null)
@@ -202,13 +216,13 @@ public sealed partial class SellerController(StockMindDb db, IWebHostEnvironment
         return Notice("product-archived", "Seller", nameof(Listings));
     }
 
-    public async Task<IActionResult> Sales() => View(await db.OrderItems.Include(i => i.Order)
+    public async Task<IActionResult> Sales() => View("~/Views/Preview/seller/stockmind_seller_center/seller-orders.cshtml", await db.OrderItems.Include(i => i.Order)
         .Where(i => i.Seller.UserId == UserId).OrderByDescending(i => i.Order.CreatedAt).Take(100).ToListAsync());
 
     public async Task<IActionResult> StoreProfile()
     {
         var seller = await db.SellerProfiles.SingleAsync(s => s.UserId == UserId);
-        return View(new StoreProfileForm
+        return View("~/Views/Preview/seller/stockmind_seller_center/store-profile.cshtml", new StoreProfileForm
         {
             StoreName = seller.StoreName, BusinessCategory = seller.BusinessCategory ?? "",
             LocationDetails = seller.LocationDetails ?? "", City = seller.City ?? "",
@@ -221,7 +235,7 @@ public sealed partial class SellerController(StockMindDb db, IWebHostEnvironment
     [HttpPost]
     public async Task<IActionResult> StoreProfile(StoreProfileForm form)
     {
-        if (!ModelState.IsValid) return View(form);
+        if (!ModelState.IsValid) return View("~/Views/Preview/seller/stockmind_seller_center/store-profile.cshtml", form);
         var seller = await db.SellerProfiles.SingleAsync(s => s.UserId == UserId);
         seller.StoreName = form.StoreName.Trim();
         seller.BusinessCategory = form.BusinessCategory;

@@ -1,0 +1,627 @@
+@using StockMind.Models.Database
+@model IReadOnlyList<Order>
+@{
+    Layout = null;
+    string Asset(string relative, string path) => Model is null ? relative : Url.Content("~/github-assets/" + path);
+}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>
+Stock Mind | Orders Management
+</title>
+
+
+<link rel="stylesheet" href="@Asset("orders.css", "admin/orders/orders.css")">
+
+<link rel="stylesheet" href="@Asset("../components/sidebar.css?v=rail-1", "admin/components/sidebar.css?v=rail-1")">
+
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@@400;500;600;700;800&display=swap" rel="stylesheet">
+
+
+    <link rel="stylesheet" href="@Asset("../../responsive.css?v=site-responsive-2", "responsive.css?v=site-responsive-2")">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="@Asset("../components/admin-theme.css", "admin/components/admin-theme.css")">
+</head>
+
+
+<body class="admin-theme">
+
+
+<div id="sidebar">@if (Model is not null) { @await Html.PartialAsync("~/Views/Shared/_OriginalAdminSidebar.cshtml") }</div>
+
+
+
+
+<main class="content">
+
+
+
+<header class="page-header">
+
+
+<div>
+
+<span class="admin-page-eyebrow">ORDER OPERATIONS</span>
+<h1>
+Orders Management
+</h1>
+
+
+<p>
+Track and manage customer orders
+</p>
+
+
+</div>
+
+
+
+<div class="admin-profile"><span class="admin-avatar" aria-hidden="true">SM</span><span>Administrator</span></div>
+
+
+</header>
+
+
+
+
+
+
+
+
+
+<!-- FILTERS -->
+
+
+<section class="controls">
+
+
+<input 
+type="text"
+id="searchInput" data-workspace-search
+placeholder="Search orders..."
+>
+
+
+
+
+<select id="statusFilter" data-workspace-filter>
+
+
+<option value="all">
+All Orders
+</option>
+
+
+<option value="pending">
+Pending
+</option>
+
+
+<option value="processing">
+Processing
+</option>
+
+
+<option value="shipped">
+Shipped
+</option>
+
+
+<option value="completed">
+Delivered
+</option>
+
+
+<option value="cancelled">
+Cancelled
+</option>
+
+
+</select>
+
+
+</section>
+
+
+
+
+
+
+
+
+<!-- STAT CARDS -->
+
+
+<section class="stats">
+
+
+
+<div class="stat-card">
+
+
+<div class="icon">
+    <i class="bi bi-cart3" aria-hidden="true"></i>
+</div>
+
+
+<div>
+
+<h2>
+@(Model is null ? "3450" : Model.Count.ToString("N0"))
+</h2>
+
+
+<p>
+Total Orders
+</p>
+
+
+<span>
++15%
+</span>
+
+
+</div>
+
+
+</div>
+
+
+
+
+
+
+
+<div class="stat-card">
+
+
+<div class="icon">
+    <i class="bi bi-clock" aria-hidden="true"></i>
+
+</div>
+
+
+<div>
+
+<h2>
+@(Model is null ? "120" : Model.Count(row => row.OrderStatus == "pending").ToString("N0"))
+</h2>
+
+
+<p>
+Pending
+</p>
+
+
+<span>
+Need Action
+</span>
+
+
+</div>
+
+
+</div>
+
+
+
+
+
+
+
+<div class="stat-card">
+
+
+<div class="icon">
+    <i class="bi bi-truck" aria-hidden="true"></i>
+
+</div>
+
+
+<div>
+
+<h2>
+@(Model is null ? "230" : Model.Count(row => row.OrderStatus == "processing" || row.OrderStatus == "shipped").ToString("N0"))
+</h2>
+
+
+<p>
+Shipped
+</p>
+
+
+<span>
+On Delivery
+</span>
+
+
+</div>
+
+
+</div>
+
+
+
+
+
+
+
+<div class="stat-card">
+
+
+<div class="icon">
+    <i class="bi bi-check-circle" aria-hidden="true"></i>
+
+</div>
+
+
+<div>
+
+<h2>
+@(Model is null ? "980" : Model.Count(row => row.OrderStatus == "delivered").ToString("N0"))
+</h2>
+
+
+<p>
+Completed
+</p>
+
+
+<span>
++20%
+</span>
+
+
+</div>
+
+
+</div>
+
+
+
+
+</section>
+
+
+
+
+
+
+
+
+
+<!-- TABLE -->
+
+
+<section class="table-container">
+
+
+
+<div class="table-header">
+
+
+<h2>
+All Orders
+</h2>
+
+
+</div>
+
+
+
+
+
+
+<table>
+
+
+<thead>
+
+<tr>
+
+
+<th>
+Order ID
+</th>
+
+
+<th>
+Buyer
+</th>
+
+
+<th>
+Seller
+</th>
+
+
+<th>
+Amount
+</th>
+
+
+<th>
+Date
+</th>
+
+
+<th>
+Status
+</th>
+
+
+<th>
+Actions
+</th>
+
+
+</tr>
+
+
+</thead>
+
+
+
+
+
+
+<tbody id="ordersTable" data-workspace-rows>
+@if (Model is not null) {
+@foreach (var order in Model)
+{
+    <tr data-filter="@order.OrderStatus">
+        <td>@order.OrderNumber</td><td>@order.ShippingName</td>
+        <td>@string.Join(", ", order.OrderItems.Select(item => item.Seller.StoreName).Distinct())</td>
+        <td>JOD @order.GrandTotal.ToString("N2")</td><td>@order.CreatedAt.ToString("yyyy-MM-dd")</td>
+        <td><span class="badge @order.OrderStatus">@order.OrderStatus</span></td>
+        <td><a href="@Url.Action("Details", "Orders", new { id = order.OrderId })">View details</a></td>
+    </tr>
+}
+} else {
+
+
+
+
+
+
+<tr>
+
+
+<td>
+#SM1024
+</td>
+
+
+<td>
+Ahmad Ali
+</td>
+
+
+<td>
+Beauty Store
+</td>
+
+
+<td>
+120 JOD
+</td>
+
+
+<td>
+13 Oct 2026
+</td>
+
+
+<td>
+
+
+<select class="order-status">
+
+
+<option selected>
+Completed
+</option>
+
+
+<option>
+Processing
+</option>
+
+
+<option>
+Shipped
+</option>
+
+
+<option>
+Cancelled
+</option>
+
+
+</select>
+
+
+</td>
+
+
+<td>
+
+
+<button class="view">
+<i class="bi bi-eye" aria-hidden="true"></i>
+</button>
+
+
+<button class="delete">
+<i class="bi bi-trash3" aria-hidden="true"></i>
+</button>
+
+
+</td>
+
+
+
+</tr>
+
+
+
+
+
+
+
+<tr>
+
+
+<td>
+#SM1025
+</td>
+
+
+<td>
+Sara
+</td>
+
+
+<td>
+Tech Hub
+</td>
+
+
+<td>
+80 JOD
+</td>
+
+
+<td>
+13 Oct 2026
+</td>
+
+
+<td>
+
+
+<select class="order-status">
+
+
+<option selected>
+Pending
+</option>
+
+
+<option>
+Processing
+</option>
+
+
+<option>
+Shipped
+</option>
+
+
+<option>
+Completed
+</option>
+
+
+<option>
+Cancelled
+</option>
+
+
+</select>
+
+
+</td>
+
+
+<td>
+
+
+<button class="view">
+<i class="bi bi-eye" aria-hidden="true"></i>
+</button>
+
+
+<button class="delete">
+<i class="bi bi-trash3" aria-hidden="true"></i>
+</button>
+
+
+</td>
+
+
+
+</tr>
+
+
+
+
+
+
+
+}
+</tbody>
+
+
+</table>
+
+
+
+
+</section>
+
+
+
+
+
+
+</main>
+
+
+
+
+
+
+
+
+@if (Model is null) {
+<script src="../../components/navbar.js?v=subscription-notification-1"></script>
+<script src="orders.js"></script>
+
+
+<script>
+
+fetch("../components/sidebar.html?v=rail-1")
+
+.then(response => response.text())
+
+.then(data => {
+
+    document.getElementById("sidebar").innerHTML = data;
+    document.dispatchEvent(new Event("adminSidebarReady"));
+
+
+
+
+});
+
+</script>
+
+
+
+<script src="../components/sidebar.js?v=rail-2"></script>
+
+
+
+<script src="../../components/site-validation.js"></script>
+} else { <script src="/admin/components/mvc-table-filter.js"></script> }
+</body>
+
+</html>

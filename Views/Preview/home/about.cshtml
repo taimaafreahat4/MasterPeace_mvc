@@ -1,0 +1,111 @@
+@{
+    Layout = null;
+    var database = ViewData["DatabasePage"] is true;
+    string Asset(string relative, string path) => database ? Url.Content("~/github-assets/" + path) : relative;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#071735">
+  <meta name="description" content="Learn how Stock Mind helps merchants make clearer inventory decisions and connect surplus stock with new opportunities.">
+  <title>About Stock Mind | Smarter inventory decisions</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <link rel="stylesheet" href="@Asset("../components/navbar.css?v=navbar-links-glow-1", "components/navbar.css?v=navbar-links-glow-1")">
+  <link rel="stylesheet" href="@Asset("../components/footer.css", "components/footer.css")">
+  <link rel="stylesheet" href="@Asset("about.css?v=about-layout-2", "home/about.css?v=about-layout-2")">
+    <link rel="stylesheet" href="@Asset("../responsive.css?v=site-responsive-2", "responsive.css?v=site-responsive-2")">
+</head>
+<body>
+  <div id="navbar-container"></div>
+
+  <main class="about-page" id="main-content">
+    <section class="about-hero" aria-labelledby="about-title">
+      <div class="about-shell about-hero__layout">
+        <div>
+          <p class="about-eyebrow">About Stock Mind</p>
+          <h1 id="about-title">Know your stock. <em>Put surplus to work.</em></h1>
+          <p class="about-lead">Stock Mind helps merchants see what is in stock, plan what to buy next, and find buyers for surplus inventory.</p>
+          <div class="about-actions">
+            <a class="about-button about-button--primary" href="#how-it-works">See how it works <i class="fa-solid fa-arrow-down" aria-hidden="true"></i></a>
+            <a class="about-button" href="../category/category.html">Explore marketplace <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+          </div>
+        </div>
+        <figure class="about-hero__image">
+          <img src="@Asset("intelligence/warehouse-cinematic.jpg", "home/intelligence/warehouse-cinematic.jpg")" alt="A warehouse aisle with shelves of boxed inventory" fetchpriority="high" width="1672" height="941">
+        </figure>
+      </div>
+    </section>
+
+    <div class="about-jump">
+      <nav class="about-shell" aria-label="On this page">
+        <a href="#our-idea">Why Stock Mind</a>
+        <a href="#how-it-works">How it works</a>
+        <a href="#business-model">For sellers and buyers</a>
+      </nav>
+    </div>
+
+    <section class="about-section" id="our-idea" aria-labelledby="idea-title">
+      <div class="about-shell about-intro">
+        <h2 id="idea-title">See what’s moving and what’s sitting.</h2>
+        <div>
+          <p>When stock levels, costs, and sales live in different places, it can be hard to know which products to reorder or which ones are tying up cash.</p>
+          <p>Stock Mind brings those details together. You can review inventory, use sales data to evaluate demand, and list products you have available to sell.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="about-section about-workflow" id="how-it-works" aria-labelledby="workflow-title">
+      <div class="about-shell about-workflow__layout">
+        <header class="about-section-heading">
+          <h2 id="workflow-title">How Stock Mind works</h2>
+          <p>Start with your inventory and decide what to do with each product.</p>
+          <p class="about-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Demand estimates depend on the inventory and sales information you provide.</p>
+        </header>
+        <ol class="about-steps" role="list">
+          <li><span class="about-step-icon"><i class="fa-solid fa-boxes-stacked" aria-hidden="true"></i></span><h3>Review your stock</h3><p>Bring product quantities, costs, and sales into one seller workspace.</p></li>
+          <li><span class="about-step-icon"><i class="fa-solid fa-magnifying-glass-chart" aria-hidden="true"></i></span><h3>Spot slow-moving items</h3><p>Check which products need attention and review demand estimates when you have recent sales data.</p></li>
+          <li><span class="about-step-icon"><i class="fa-solid fa-lightbulb" aria-hidden="true"></i></span><h3>Choose your next step</h3><p>Use the available information to evaluate a purchase, review a price, or keep monitoring an item.</p></li>
+          <li><span class="about-step-icon"><i class="fa-solid fa-arrows-left-right" aria-hidden="true"></i></span><h3>List surplus stock</h3><p>Offer extra inventory by quantity or as a whole lot so buyers can choose what fits their needs.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="about-section" id="business-model" aria-labelledby="audience-title">
+      <div class="about-shell">
+        <header class="about-section-heading"><h2 id="audience-title">Use Stock Mind as a seller or buyer</h2></header>
+        <div class="about-paths">
+          <article class="about-path about-path--seller">
+            <i class="fa-solid fa-store" aria-hidden="true"></i>
+            <h3>For sellers</h3>
+            <p>Track your stock, evaluate purchases with seller analytics, and publish surplus listings.</p>
+            <a class="about-button about-button--primary" href="../login/login.html?role=seller">Open seller tools <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+          </article>
+          <article class="about-path">
+            <i class="fa-solid fa-basket-shopping" aria-hidden="true"></i>
+            <h3>For buyers</h3>
+            <p>Browse surplus from other businesses and buy the available quantity or the full lot.</p>
+            <a class="about-button" href="../category/category.html">Browse products <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+          </article>
+        </div>
+        <p class="about-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Premium seller analytics are available through subscription plans.</p>
+      </div>
+    </section>
+  </main>
+
+  <div id="footer-container"></div>
+  @if (database) { @await Html.PartialAsync("~/Views/Shared/_GitHubSession.cshtml") }
+<script src="@Asset("../components/navbar.js?v=nav-layout-1", "components/navbar.js?v=nav-layout-1")"></script>
+  <script src="@Asset("../components/load-navbar.js", "components/load-navbar.js")"></script>
+  <script>loadStockMindNavbar("navbar-container", "../components/");</script>
+  <script>
+    fetch("../components/footer.html").then(response => response.ok ? response.text() : "")
+      .then(html => { if (html) document.getElementById("footer-container").innerHTML = html; })
+      .catch(error => console.warn("Footer unavailable:", error));
+  </script>
+</body>
+</html>

@@ -8,7 +8,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Edit Profile | Stock Mind</title>
-    <link rel="stylesheet" href="/profile/profile.css">
+    <link rel="stylesheet" href="~/profile/profile.css" asp-append-version="true">
     <link rel="stylesheet" href="/css/stock-brand.css">
 <link rel="stylesheet" href="/components/footer.css">
 
@@ -18,8 +18,12 @@
 <body>
     <partial name="_StockNavigation" />
 
-    <main class="profile-page">
-        <section class="profile-card"><a href="/Settings">Account settings</a><form id="profileForm" asp-action="Edit" method="post" enctype="multipart/form-data">
+    <main class="profile-page profile-page--account">
+        <header class="profile-page-heading">
+            <h1>Edit profile</h1>
+            <a class="profile-settings-link" asp-controller="Settings" asp-action="Index">Account settings →</a>
+        </header>
+        <section class="profile-card" aria-label="Profile details"><form id="profileForm" asp-action="Edit" method="post" enctype="multipart/form-data">
 
             <!-- PROFILE PHOTO -->
             <div class="photo-section">

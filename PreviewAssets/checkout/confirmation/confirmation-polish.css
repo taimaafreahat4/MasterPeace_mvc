@@ -1,0 +1,122 @@
+.receipt-totals { margin: 12px 0 16px; }
+.receipt-totals > div { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 12px; padding: 12px 0; }
+.receipt-totals dd { margin: 0; }
+.receipt-totals dt { color: var(--receipt-muted); font-size: .9rem; }
+.receipt-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    color: #5627b2;
+    background: #f1eaff;
+    font-size: .8rem;
+    font-weight: 750;
+}
+.receipt-status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.receipt-status[data-state="delivered"] { color: #147151; background: #e3f7ef; }
+.receipt-status[data-state="cancelled"] { color: #a62744; background: #ffeaf0; }
+.receipt-totals .receipt-total { border-top: 1px solid #eef0f6; }
+.receipt-total dd { color: #5226ad; font-size: 1.28rem; font-weight: 800; }
+
+.receipt-track {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-height: 46px;
+    padding: 9px 16px;
+    border-radius: 11px;
+    color: #fff;
+    background: var(--receipt-purple);
+    font-size: .9rem;
+    font-weight: 750;
+    text-decoration: none;
+}
+.receipt-track:hover { color: #fff; background: #4e229f; }
+.receipt-track .bi-arrow-right { margin-inline-start: auto; }
+.receipt-note {
+    display: flex;
+    gap: 9px;
+    margin: 14px 0 0;
+    padding: 10px 12px;
+    border-radius: 9px;
+    color: var(--receipt-muted);
+    background: #f6f5fb;
+    font-size: .78rem;
+    line-height: 1.5;
+}
+.receipt-note i { color: var(--receipt-purple); }
+.confirmation-actions { display: flex; justify-content: flex-end; margin-top: 16px; }
+.confirmation-actions a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 42px;
+    color: #50309a;
+    font-size: .875rem;
+    font-weight: 700;
+    text-decoration: none;
+}
+.confirmation-actions a:hover { text-decoration: underline; }
+
+@media (max-width: 760px) {
+    .confirmation-page { width: calc(100% - 32px); padding-block: 98px 45px; }
+    .confirmation-hero { margin-bottom: 14px; border-radius: 18px; }
+    .confirmation-layout { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .receipt-summary { grid-row: 1; }
+}
+@media (max-width: 420px) {
+    .confirmation-page { width: calc(100% - 24px); }
+    .confirmation-heading { align-items: flex-start; }
+    .order-item { grid-template-columns: auto minmax(0, 1fr); gap: 5px 10px; }
+    .order-item img { grid-row: span 2; width: 46px; height: 46px; }
+    .receipt-price { grid-column: 2; text-align: start; }
+}
+.confirmation-body { background: radial-gradient(ellipse at 4% 12%, rgba(217, 202, 255, .42), transparent 34rem), #f6f7fc; }
+.confirmation-page { width: min(1180px, calc(100% - 48px)); padding-block: 112px 58px; }
+.confirmation-hero { min-height: 205px; gap: 24px; padding: clamp(26px, 4vw, 44px); border-radius: 24px; }
+.confirmation-heading { flex: 1 1 460px; }
+.confirmation-icon { border-radius: 18px; }
+.confirmation-icon:has(.bi-check-lg) { color: #b8f1d6; background: rgba(55, 190, 133, .16); border-color: rgba(151, 238, 199, .32); }
+.confirmation-reference { flex: 0 1 410px; min-width: 0; width: 100%; padding: 14px 16px; }
+.confirmation-reference dt { color: #ded5fb; font-size: .8rem; font-weight: 600; }
+.confirmation-reference dd { max-width: 100%; margin-top: 7px; color: #fff; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: clamp(.74rem, 1.25vw, .9rem); line-height: 1.55; overflow-wrap: anywhere; word-break: break-word; }
+.confirmation-layout { grid-template-columns: minmax(0, 1.5fr) minmax(310px, .92fr); gap: 18px; }
+.receipt-card { border-color: #e4e5f0; border-radius: 21px; box-shadow: 0 12px 34px rgba(24, 35, 77, .06); }
+.receipt-heading { padding-bottom: 15px; border-bottom: 1px solid #eef0f6; }
+.receipt-count { padding: 6px 10px; border-radius: 999px; background: #f2edff; color: #5b31b5; }
+#orderItems { margin-top: 0; }
+.receipt-item { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 13px; padding: 17px 0; border-bottom: 1px solid #eef0f6; }
+.receipt-item:last-child { padding-bottom: 0; border-bottom: 0; }
+.receipt-item-icon { display: grid; width: 44px; height: 44px; place-items: center; border: 1px solid #e7def9; border-radius: 13px; background: linear-gradient(145deg, #f5f0ff, #ece5ff); color: #6031c4; font-size: 18px; }
+.receipt-item-info { display: grid; min-width: 0; gap: 5px; }
+.receipt-item-info strong { color: #172443; font-size: 1rem; line-height: 1.4; overflow-wrap: anywhere; }
+.receipt-item-info span { color: #75809a; font-size: .84rem; }
+.receipt-item-price { color: #202d4e; font-size: .94rem; white-space: nowrap; }
+.receipt-status { text-transform: capitalize; }
+.receipt-summary h2 { padding-bottom: 13px; border-bottom: 1px solid #eef0f6; }
+.receipt-total dd { color: #6632d1; font-size: clamp(1.35rem, 2vw, 1.6rem); }
+.receipt-track { min-height: 50px; border-radius: 12px; background: linear-gradient(100deg, #5b2cc4, #7139df); box-shadow: 0 9px 19px rgba(95, 50, 190, .16); }
+.receipt-track:hover { background: linear-gradient(100deg, #4c22ac, #622bc9); transform: translateY(-1px); }
+.receipt-note { align-items: flex-start; padding: 12px 13px; border: 1px solid #eeeaf7; border-radius: 11px; background: #f8f6fc; font-size: .82rem; }
+.receipt-note i { margin-top: 2px; }
+.confirmation-actions { margin-top: 14px; }
+
+@media (max-width: 760px) {
+    .confirmation-page { width: calc(100% - 32px); padding-block: 100px 44px; }
+    .confirmation-layout { grid-template-columns: 1fr; }
+    .receipt-summary { grid-row: auto; }
+    .confirmation-hero { min-height: 0; }
+}
+@media (max-width: 520px) {
+    .confirmation-page { width: calc(100% - 24px); }
+    .confirmation-hero { gap: 19px; padding: 24px 20px; border-radius: 19px; }
+    .confirmation-heading { align-items: flex-start; flex-basis: 100%; }
+    .confirmation-hero h1 { font-size: 2rem; }
+    .confirmation-reference { flex-basis: 100%; }
+    .receipt-card { padding: 19px; }
+    .receipt-item { grid-template-columns: 38px minmax(0, 1fr); gap: 10px; }
+    .receipt-item-icon { width: 38px; height: 38px; }
+    .receipt-item-price { grid-column: 2; }
+}

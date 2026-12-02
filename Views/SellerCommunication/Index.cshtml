@@ -1,0 +1,19 @@
+@model StockMind.Models.SellerCommunicationPage
+@{
+ ViewData["Title"] = "Seller messages";
+ var categories = ViewBag.Categories as string[] ?? Array.Empty<string>();
+}
+<header class="sm-heading"><div><span class="sm-eyebrow">SELLER CENTER · SUPPORT</span><h1>Messages with Stock Mind</h1><p>Keep store, order, subscription and commission questions in one private conversation history.</p></div></header>
+<section class="communication-grid seller-communication-grid">
+ <form class="communication-card communication-start" asp-action="Start" method="post">
+  <span class="toolbar-eyebrow">NEW CLARIFICATION</span><h2>Contact the admin team</h2>
+  <label>Subject<input name="Subject" maxlength="180" minlength="3" required></label>
+  <label>Topic<select name="Category">@foreach (var category in categories) { <option>@category</option> }</select></label>
+  <label>Message<textarea name="Message" rows="4" maxlength="4000" required></textarea></label>
+  <button type="submit" class="report-button">Send request</button>
+ </form>
+ <section class="communication-card communication-inbox"><div class="communication-heading"><div><span class="toolbar-eyebrow">YOUR HISTORY</span><h2>Conversations</h2></div><strong>@Model.Conversations.Count</strong></div>
+ @if (Model.Conversations.Count == 0) { <p class="report-empty">No messages yet. Send a clarification request if you need help.</p> }
+ else { <div class="communication-list">@foreach (var row in Model.Conversations) { <a class="communication-row" asp-action="Thread" asp-route-id="@row.Conversation.ConversationId"><span class="communication-avatar">SM</span><span class="communication-copy"><strong>@row.Conversation.Subject</strong><small>@row.Conversation.Category</small><span>@row.LastMessage</span></span><span class="communication-state"><em>@row.Conversation.ConversationStatus</em>@if (row.UnreadCount > 0) { <b>@row.UnreadCount new</b> }<small>@row.LastMessageAt?.ToString("MMM d, HH:mm")</small></span></a> }</div> }
+ </section>
+</section>

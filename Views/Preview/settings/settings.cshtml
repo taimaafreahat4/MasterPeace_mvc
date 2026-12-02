@@ -1,0 +1,210 @@
+@{ Layout = null; }
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Settings | Stock Mind</title>
+
+    <link rel="stylesheet" href="settings.css?v=essential-settings-2">
+    <link rel="stylesheet" href="../components/navbar.css?v=navbar-links-glow-1">
+    <link rel="stylesheet" href="../components/footer.css">
+    <link rel="stylesheet" href="../responsive.css?v=site-responsive-2">
+</head>
+
+<body>
+    <!-- Shared Navbar -->
+    <div id="navbar"></div>
+
+    <main class="settings-page">
+
+        <!-- PAGE HEADER -->
+        <section class="settings-header">
+            <div class="settings-header-icon">
+                <span>⚙</span>
+            </div>
+
+            <div>
+                <p class="settings-eyebrow" id="settingsRoleLabel">ACCOUNT CENTER</p>
+                <h1>Settings</h1>
+                <p class="settings-subtitle">
+                    The essentials for your account, notifications, and security.
+                </p>
+            </div>
+        </section>
+
+        <!-- SETTINGS NAVIGATION -->
+        <div class="settings-layout">
+
+            <aside class="settings-sidebar">
+                <a href="#notifications" class="settings-nav-link active">
+                    <span>♧</span>
+                    Notifications
+                </a>
+
+                <a href="#account" class="settings-nav-link">
+                    <span>♙</span>
+                    Account
+                </a>
+
+                <a href="#security" class="settings-nav-link">
+                    <span>♙</span>
+                    Password
+                </a>
+            </aside>
+
+            <div class="settings-content">
+
+                <!-- NOTIFICATIONS -->
+                <section class="settings-card" id="notifications">
+                    <div class="settings-section-heading">
+                        <div class="section-icon purple-icon">♧</div>
+
+                        <div>
+                            <h2>Notifications</h2>
+                            <p id="notificationIntro">Choose the order updates that matter to you.</p>
+                        </div>
+                    </div>
+
+                    <div class="setting-row">
+                        <div class="setting-description">
+                            <h3 id="orderNotificationTitle">Order Updates</h3>
+                            <p id="orderNotificationDescription">Order confirmations and status changes.</p>
+                        </div>
+
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="notifyOrders">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="setting-row">
+                        <div class="setting-description">
+                            <h3 id="shippingNotificationTitle">Delivery Updates</h3>
+                            <p id="shippingNotificationDescription">Shipping and delivery progress for your orders.</p>
+                        </div>
+
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="notifyShipping">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+
+                    <p class="section-note">
+                        Preferences are saved to this browser.
+                    </p>
+                    <p id="preferencesMessage" class="inline-message" role="status" aria-live="polite"></p>
+                </section>
+
+                <!-- ACCOUNT -->
+                <section class="settings-card" id="account">
+                    <div class="settings-section-heading">
+                        <div class="section-icon blue-icon">♙</div>
+
+                        <div>
+                            <h2>Account</h2>
+                            <p id="accountIntro">Manage your personal profile and session.</p>
+                        </div>
+                    </div>
+
+                    <div class="setting-row">
+                        <div class="setting-description">
+                            <h3>Personal Profile</h3>
+                            <p>Update your name, contact details, and profile photo.</p>
+                        </div>
+                        <a href="../profile/profile.html" class="secondary-button">Edit Profile</a>
+                    </div>
+
+                    <div class="setting-row" id="sellerStoreRow" hidden>
+                        <div class="setting-description">
+                            <h3>Store Profile</h3>
+                            <p>Update your store name, category, location, and details.</p>
+                        </div>
+                        <a href="../seller/stockmind_seller_center/store-profile.html" class="secondary-button">Edit Store</a>
+                    </div>
+
+                    <div class="setting-row">
+                        <div class="setting-description">
+                            <h3>Sign Out</h3>
+                            <p>End your current session on this browser.</p>
+                        </div>
+                        <button type="button" id="settingsLogout" class="danger-button">Log Out</button>
+                    </div>
+                </section>
+
+                <!-- SECURITY -->
+                <section class="settings-card" id="security">
+                    <div class="settings-section-heading">
+                        <div class="section-icon orange-icon">♙</div>
+                        <div>
+                            <h2>Password</h2>
+                            <p>Change the password for your account.</p>
+                        </div>
+                    </div>
+
+                    <form id="passwordForm" autocomplete="off">
+                        <label class="settings-field password-field">
+                            <span>Current Password</span>
+                            <input
+                                id="currentPassword"
+                                type="password"
+                                autocomplete="current-password"
+                                required
+                            >
+                        </label>
+
+                        <label class="settings-field password-field">
+                            <span>New Password</span>
+                            <input
+                                id="newPassword"
+                                type="password"
+                                minlength="8"
+                                autocomplete="new-password"
+                                required
+                            >
+                            <small>Use at least 8 characters.</small>
+                        </label>
+
+                        <label class="settings-field password-field">
+                            <span>Confirm New Password</span>
+                            <input
+                                id="confirmPassword"
+                                type="password"
+                                minlength="8"
+                                autocomplete="new-password"
+                                required
+                            >
+                        </label>
+
+                        <label class="show-password-option">
+                            <input type="checkbox" id="showPasswords">
+                            <span>Show password fields</span>
+                        </label>
+
+                        <button type="submit" class="primary-button">
+                            Update Password
+                        </button>
+
+                        <p id="passwordMessage" class="inline-message"
+                           role="status" aria-live="polite"></p>
+                    </form>
+
+                    <p class="section-note">
+                        This demo saves password changes in this browser only.
+                    </p>
+                </section>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Shared Footer -->
+    <div id="footer-container"></div>
+
+    <script src="../components/navbar.js?v=subscription-notification-1"></script>
+    <script src="../components/site-validation.js"></script>
+    <script src="settings.js?v=essential-settings-2"></script>
+</body>
+</html>

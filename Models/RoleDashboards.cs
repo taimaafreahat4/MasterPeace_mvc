@@ -13,9 +13,25 @@ public sealed record BuyerDashboard(string Name, IReadOnlyList<Order> Orders)
 
 public sealed record AdminDashboard(
     int PendingProducts, int ApprovedProducts, int PendingFeedback, int OrderCount,
-    IReadOnlyList<Product> ProductQueue, IReadOnlyList<SiteFeedback> FeedbackQueue, IReadOnlyList<Order> RecentOrders);
+    IReadOnlyList<Product> ProductQueue, IReadOnlyList<SiteFeedback> FeedbackQueue, IReadOnlyList<Order> RecentOrders,
+    AdminFinancialSnapshot Financial);
 
-public sealed record SellerDashboard(IReadOnlyList<Listing> Active, IReadOnlyList<Listing> Listings)
+public sealed record AdminFinancialSnapshot(int Users, int Sellers, int Buyers, int Stores, int ActiveStores,
+    int PendingStores, int Products, int ActiveProducts, int AvailableInventory, int SoldUnits,
+    int PaidOrders, int PendingOrders, int CompletedOrders, int CancelledOrders,
+    decimal GrossMarketplaceSales, decimal NetMarketplaceSales, decimal TotalCommission,
+    decimal CurrentMonthCommission, decimal OutstandingCommission, decimal CollectedCommission,
+    decimal SellerEarnings, decimal AiSubscriptionRevenue, int ActiveSubscriptions,
+    int FreeSubscriptions, int PaidSubscriptions, int ExpiredSubscriptions,
+    decimal TotalPlatformEarned, decimal TotalPlatformCollected, int UnreadSellerMessages);
+
+public sealed record SellerFinancialDashboard(int SoldUnits, int PaidOrderCount, decimal GrossSales,
+    decimal NetSales, decimal Commission, decimal SellerEarnings, decimal CurrentMonthSales,
+    decimal CurrentMonthCommission, decimal CurrentMonthEarnings, decimal CommissionDue,
+    IReadOnlyList<MonthlyFinancialStatement> Statements);
+
+public sealed record SellerDashboard(IReadOnlyList<Listing> Active, IReadOnlyList<Listing> Listings,
+    SellerFinancialDashboard Finance)
 {
     public int Units => Active.Sum(l => l.ListingQuantity);
     public decimal Value => Active.Sum(l => l.SellingMethod == "whole_lot"

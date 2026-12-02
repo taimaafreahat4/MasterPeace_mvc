@@ -64,7 +64,6 @@
                 <p class="cart-item-seller">@listing.Product.Seller.StoreName</p>
                 <span class="cart-item-category">@listing.Product.Category.CategoryName</span>
                 <p>Minimum order: @Commerce.Minimum(listing) @(listing.SellingMethod == "whole_lot" ? "lot" : "units")</p>
-                <span class="wholesale-badge">Platform Commission: @Commerce.FeePercent%</span>
             </div>
             <div class="cart-item-right">
                 <p>@(listing.SellingMethod == "whole_lot" ? "Lot price" : "Unit price") <strong>JOD @Commerce.Price(listing).ToString("N2")</strong></p>
@@ -118,17 +117,6 @@
 </div>
 
 
-<div class="summary-line commission-line">
-
-    <span>
-        Stock Mind Commission (@Commerce.FeePercent%)
-    </span>
-
-    <strong id="commission">JOD @Commerce.ServiceFee(subtotal).ToString("N2")</strong>
-
-</div>
-
-
 <div class="summary-line">
     <span>Shipping</span>
     <strong id="shipping">JOD 0.00</strong>
@@ -138,7 +126,7 @@
 
                 <div class="total-line">
     <span>Estimated total</span>
-    <strong id="total">JOD @((subtotal + Commerce.ServiceFee(subtotal)).ToString("N2"))</strong>
+    <strong id="total">JOD @subtotal.ToString("N2")</strong>
 </div>
 
                 <p class="summary-note">

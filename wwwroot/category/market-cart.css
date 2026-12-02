@@ -1,0 +1,23 @@
+.market-cart-toast {
+    position: fixed;
+    z-index: 1200;
+    right: max(22px, env(safe-area-inset-right));
+    bottom: max(22px, env(safe-area-inset-bottom));
+    max-width: min(420px, calc(100vw - 32px));
+    padding: 14px 18px;
+    border: 1px solid #d8c9f7;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 16px 42px rgba(20, 23, 58, .18);
+    color: #243053;
+    font: 600 14px/1.45 Inter, system-ui, sans-serif;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(12px);
+    transition: opacity .2s ease, transform .2s ease;
+}
+.market-cart-toast.is-visible { opacity: 1; transform: translateY(0); }
+.market-cart-toast.is-visible::before { content: "✓"; display: inline-grid; width: 23px; height: 23px; margin-right: 9px; place-items: center; border-radius: 50%; background: #e6f7f0; color: #13835c; vertical-align: middle; }
+.market-cart-toast.is-error { border-color: #f1c8ce; color: #a52f42; }
+.market-cart-toast.is-error::before { content: "!"; background: #fff0f2; color: #b52d45; }
+form[data-cart-add-form] button:disabled { cursor: wait; opacity: .78; }

@@ -1,0 +1,703 @@
+@using StockMind.Data
+@using StockMind.Models.Database
+@model IReadOnlyList<Listing>
+@{
+    Layout = null;
+    string Asset(string relative, string path) => Model is null ? relative : Url.Content("~/github-assets/" + path);
+}
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Stock Mind - Categories</title>
+
+    <link rel="stylesheet" href="@Asset("category.css?v=marketplace-card-height-1", "category/category.css?v=marketplace-card-height-1")">
+
+    <link rel="stylesheet" href="@Asset("../components/navbar.css?v=navbar-links-glow-1", "components/navbar.css?v=navbar-links-glow-1")">
+
+    <link rel="stylesheet" href="@Asset("../components/footer.css", "components/footer.css")">
+
+    <link rel="stylesheet" href="@Asset("../responsive.css?v=card-actions-1", "responsive.css?v=card-actions-1")">
+</head>
+
+<body class="market-page">
+
+<!-- ================= NAVBAR ================= -->
+
+<div id="navbar-container">@if (Model is not null) { @await Html.PartialAsync("~/Views/Preview/components/navbar.cshtml") }</div>
+
+<!-- ================= MAIN ================= -->
+
+<main class="main-container">
+
+    <!-- ================= CATEGORIES ================= -->
+
+    <section class="categories-section">
+
+        <header class="market-hero">
+            <div class="market-intro">
+                <h1>Marketplace</h1>
+                <p>Browse stock by category and compare unit prices and whole lots.</p>
+            </div>
+            <label class="market-search">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg>
+                <span class="market-visually-hidden">Search products or sellers</span>
+                <input id="marketSearch" type="search" placeholder="Search products or sellers" autocomplete="off">
+            </label>
+        </header>
+        <div class="market-section-title">
+            <h2>Shop by category</h2>
+            <button class="category-card market-all active" type="button" data-category="all" aria-pressed="true">All products</button>
+        </div>
+
+        <div class="categories" role="group" aria-label="Product categories">
+            
+
+            <button class="category-card" data-category="clothing">
+                <div class="category-image">
+                    <img src="https://images.unsplash.com/photo-1551488831-00ddcb6c6bd3?auto=format&fit=crop&w=400&q=85" alt="Clothing">
+                </div>
+                <span>Clothing</span>
+            </button>
+
+            <button class="category-card" data-category="shoes">
+                <div class="category-image">
+                    <img src="https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=400&q=80" alt="Shoes">
+                </div>
+                <span>Shoes</span>
+            </button>
+
+            <button class="category-card" data-category="cosmetics">
+                <div class="category-image">
+                    <img src="https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=400&q=85" alt="Cosmetics">
+                </div>
+                <span>Cosmetics</span>
+            </button>
+
+            <button class="category-card" data-category="electronics">
+                <div class="category-image">
+                    <img src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=400&q=85" alt="Electronics">
+                </div>
+                <span>Electronics</span>
+            </button>
+
+            <button class="category-card" data-category="home">
+                <div class="category-image">
+                    <img src="https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=400&q=85" alt="Home and Living">
+                </div>
+                <span>Home &amp; Living</span>
+            </button>
+
+            <button class="category-card" data-category="books">
+                <div class="category-image">
+                    <img src="https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&w=400&q=85" alt="Books">
+                </div>
+                <span>Books</span>
+            </button>
+
+            <button class="category-card" data-category="toys_baby">
+                <div class="category-image">
+                    <img src="https://images.unsplash.com/photo-1566576912321-d58ddd7a6088?auto=format&fit=crop&w=400&q=85" alt="Toys and baby products">
+                </div>
+                <span>Toys &amp; Baby</span>
+            </button>
+
+            <button class="category-card" data-category="sports">
+                <div class="category-image">
+                    <img src="https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=400&q=85" alt="Sports">
+                </div>
+                <span>Sports</span>
+            </button>
+
+            <button class="category-card" data-category="bags">
+                <div class="category-image">
+                    <img src="https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=400&q=85" alt="Bags and Accessories">
+                </div>
+                <span>Bags &amp; Accessories</span>
+            </button>
+
+            <button class="category-card" data-category="other">
+                <div class="category-image">
+                    <img src="https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=400&q=85" alt="Other products">
+                </div>
+                <span>Other</span>
+            </button>
+
+        </div>
+
+    </section>
+
+    <!-- ================= PRODUCTS ================= -->
+
+    <section class="products-section">
+
+        <!-- TOOLBAR -->
+
+        <div class="market-toolbar">
+            <label class="market-filter">Selling method
+                <select id="marketSellingMethod">
+                    <option value="all">All offers</option>
+                    <option value="regular">By quantity</option>
+                    <option value="whole_lot">Whole lot</option>
+                </select>
+            </label>
+            <label class="market-filter">Max price (JOD)
+                <input id="marketMaxPrice" type="number" min="0" step="0.01" placeholder="Any">
+            </label>
+            <label class="market-filter">Min. available units
+                <input id="marketMinStock" type="number" min="1" step="1" placeholder="Any">
+            </label>
+            <label class="market-filter">Sort by
+                <select id="sortSelect">
+                    <option value="recommended">Recommended</option>
+                    <option value="price-low">Price: Low to high</option>
+                    <option value="price-high">Price: High to low</option>
+                    <option value="name">Name</option>
+                </select>
+            </label>
+            <button id="trendsButton" class="trends-button" type="button" aria-pressed="false">Trends</button>
+        </div>
+        <div class="market-results-heading">
+            <h2 id="marketResultsTitle">All products</h2>
+            <div class="results-count" id="resultsCount" role="status"></div>
+        </div>
+
+        <!-- OLD FILTERS
+
+             Kept for JavaScript compatibility.
+
+             Hidden by CSS.
+
+        -->
+
+        <aside class="filters">
+
+            <h2>
+
+                Filters
+
+            </h2>
+
+            <div class="filter-title">
+
+                Subcategory
+
+            </div>
+
+            <label>
+
+                <input
+
+                    type="checkbox"
+
+                    class="subcategory"
+
+                    value="skincare"
+
+                >
+
+                Skincare
+
+            </label>
+
+            <label>
+
+                <input
+
+                    type="checkbox"
+
+                    class="subcategory"
+
+                    value="makeup"
+
+                    checked
+
+                >
+
+                Makeup
+
+            </label>
+
+            <label>
+
+                <input
+
+                    type="checkbox"
+
+                    class="subcategory"
+
+                    value="haircare"
+
+                >
+
+                Haircare
+
+            </label>
+
+        </aside>
+
+        <!-- PRODUCTS -->
+
+        <div
+
+            class="products-grid"
+
+            id="productsGrid"
+
+        ></div>
+
+    </section>
+
+    <!-- =====================================================
+
+         PRODUCT DETAILS
+
+    ====================================================== -->
+
+    <section
+
+        id="productDetailsPage"
+
+        class="product-details-page"
+
+    >
+
+        <div class="details-container">
+
+            <!-- BACK -->
+
+            <button
+
+                id="backToProducts"
+
+                class="back-button"
+
+            >
+
+                ← Back to Products
+
+            </button>
+
+            <!-- BREADCRUMB -->
+
+            <div class="details-breadcrumb">
+
+                Home → Categories →
+
+                <span id="detailsCategory">
+
+                    Product
+
+                </span>
+
+            </div>
+
+            <!-- DETAILS LAYOUT -->
+
+            <div class="details-layout">
+
+                <!-- ================= LEFT ================= -->
+
+                <div class="details-left">
+
+                    <!-- MAIN IMAGE -->
+
+                    <div class="main-product-image">
+
+                        <div
+
+                            id="detailsEmoji"
+
+                            class="details-emoji"
+
+                        >
+
+                            🛍️
+
+                        </div>
+
+                    </div>
+
+                    <!-- THUMBNAILS -->
+
+                    <div class="product-thumbnails">
+
+                        <button
+
+                            class="thumbnail active"
+
+                        >
+
+                            <span id="thumbEmoji1">
+
+                                🛍️
+
+                            </span>
+
+                        </button>
+
+                        <button class="thumbnail">
+
+                            <span id="thumbEmoji2">
+
+                                🛍️
+
+                            </span>
+
+                        </button>
+
+                        <button class="thumbnail">
+
+                            <span id="thumbEmoji3">
+
+                                🛍️
+
+                            </span>
+
+                        </button>
+
+                        <button class="thumbnail">
+
+                            <span id="thumbEmoji4">
+
+                                🛍️
+
+                            </span>
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+                <!-- ================= RIGHT ================= -->
+
+                <div class="details-right">
+
+                    <!-- WHOLESALE -->
+
+                    <div class="wholesale-box">
+
+                        <h3>
+
+                            Wholesale Product
+
+                        </h3>
+
+                        <p>
+
+                            Minimum order:
+
+                            <strong id="minimumOrderText">
+
+                                10 units
+
+                            </strong>
+
+                        </p>
+
+                        <p class="stock">
+
+                            ● Available stock:
+
+                            <span>
+
+                                500 units
+
+                            </span>
+
+                        </p>
+
+                    </div>
+
+                    <!-- QUANTITY -->
+
+                    <div class="quantity-section">
+
+                        <div class="quantity-title">
+
+                            <strong>
+
+                                Quantity
+
+                            </strong>
+
+                            <span>
+
+                                Minimum
+
+                                <span id="quantityMinimum">
+
+                                    10
+
+                                </span>
+
+                                units
+
+                            </span>
+
+                        </div>
+
+                        <div class="quantity-price-row">
+
+                            <div class="quantity-box">
+
+                                <button id="minusButton">
+
+                                    −
+
+                                </button>
+
+                                <span id="quantityValue">
+
+                                    10
+
+                                </span>
+
+                                <button id="plusButton">
+
+                                    +
+
+                                </button>
+
+                            </div>
+
+                            <div class="unit-price">
+
+                                <span>
+
+                                    Unit Price
+
+                                </span>
+
+                                <strong id="unitPrice">
+
+                                    $10.00
+
+                                </strong>
+
+                                <small>
+
+                                    / unit
+
+                                </small>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <!-- TOTAL -->
+
+                    <div class="total-box">
+
+                        <div>
+
+                            <span>
+
+                                Total Price
+
+                            </span>
+
+                            <strong id="totalPrice">
+
+                                $100.00
+
+                            </strong>
+
+                        </div>
+
+                        <small id="totalCalculation">
+
+                            10 units × $10.00
+
+                        </small>
+
+                    </div>
+
+                    <!-- ADD TO CART -->
+
+                    <button
+
+                        id="addToCartButton"
+
+                        class="add-cart-button"
+
+                    >
+
+                        🛒 Add to Cart
+
+                    </button>
+
+                    <!-- PRODUCT DETAILS -->
+
+                    <div class="product-info-details">
+
+                        <h3>
+
+                            Details
+
+                        </h3>
+
+                        <div class="detail-row">
+
+                            <span>
+
+                                Brand
+
+                            </span>
+
+                            <strong id="detailsBrand">
+
+                                Stock Mind
+
+                            </strong>
+
+                        </div>
+
+                        <div class="detail-row">
+
+                            <span>
+
+                                Category
+
+                            </span>
+
+                            <strong id="detailsCategoryName">
+
+                                Products
+
+                            </strong>
+
+                        </div>
+
+                        <div class="detail-row">
+
+                            <span>
+
+                                Minimum Order
+
+                            </span>
+
+                            <strong id="detailsMinimum">
+
+                                10 units
+
+                            </strong>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+</main>
+
+
+<!-- ================= FOOTER ================= -->
+
+<div id="footer-container"></div>
+
+@if (Model is not null)
+{
+    @await Html.PartialAsync("~/Views/Shared/_GitHubSession.cshtml")
+    <form id="github-market-action" hidden>@Html.AntiForgeryToken()</form>
+    <script>
+        window.stockMindMarket = @Json.Serialize(new
+        {
+            initialCategory = (string?)ViewBag.CategoryName,
+            favorites = ((HashSet<long>)ViewBag.Favorites).Select(id => id.ToString()),
+            cartUrl = Url.Action("Set", "Cart"),
+            favoriteUrl = Url.Action("Favorite", "Market"),
+            listings = Model.Select(listing => new
+            {
+                id = listing.ListingId.ToString(),
+                name = listing.Product.ProductName,
+                brand = listing.Product.Seller.StoreName,
+                category = listing.Product.Category.CategoryName,
+                description = listing.Product.Description,
+                sellingMethod = listing.SellingMethod,
+                price = listing.UnitPrice ?? 0,
+                lotPrice = listing.LotPrice,
+                minOrder = Commerce.Minimum(listing),
+                quantity = Math.Min(listing.ListingQuantity, listing.Product.Inventory?.AvailableQuantity ?? 0),
+                image = StockMind.Models.ProductPresentation.Image(listing.Product),
+                condition = listing.Product.ProductCondition,
+                status = Commerce.InStock(listing, Commerce.Minimum(listing)) ? "available" : "sold"
+            })
+        });
+    </script>
+}
+<script src="@Asset("../components/navbar.js?v=notification-inbox-1", "components/navbar.js?v=notification-inbox-1")"></script>
+
+@if (Model is null)
+{
+<script>
+    fetch("/components/navbar.html")
+        .then(response => {
+            if (!response.ok) {
+                throw new Error("Could not load navbar");
+            }
+            return response.text();
+        })
+        .then(html => {
+            document.getElementById("navbar-container").innerHTML = html;
+
+            // Initialize navbar after loading its HTML
+            if (typeof initStockMindNavbar === "function") {
+                initStockMindNavbar();
+            }
+
+        })
+        .catch(error => console.error("Navbar error:", error));
+
+
+    // ================= FOOTER =================
+
+    fetch("/components/footer.html")
+        .then(response => {
+            if (!response.ok) {
+                throw new Error("Footer file not found");
+            }
+            return response.text();
+        })
+        .then(data => {
+            const footerContainer =
+                document.getElementById("footer-container");
+
+            if (footerContainer) {
+                footerContainer.innerHTML = data;
+            }
+        })
+        .catch(error => {
+            console.error("Footer failed to load:", error);
+        });
+</script>
+}
+else
+{
+<script>initStockMindNavbar();</script>
+}
+
+<!-- ================= CATEGORY JS ================= -->
+
+<script src="@Asset("../seller/stockmind_seller_center/seller-data.js?v=approved-demo-1", "seller/stockmind_seller_center/seller-data.js?v=approved-demo-1")"></script>
+<script src="@Asset("category.js?v=guest-cart-1", "category/category.js?v=guest-cart-1")"></script>
+
+
+<script src="@Asset("../components/site-validation.js", "components/site-validation.js")"></script>
+</body>
+</html>

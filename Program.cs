@@ -8,9 +8,35 @@ using StockMind.Data;
 using StockMind.Models.Database;
 
 var builder = WebApplication.CreateBuilder(args);
+
+if (builder.Configuration.GetValue<bool>("SitePreview"))
+{
+    builder.Services.AddControllersWithViews().ConfigureApplicationPartManager(parts =>
+        parts.FeatureProviders.Add(new StockMind.Controllers.PreviewControllerFilter()));
+    var preview = builder.Build();
+    UseGitHubAssets(preview);
+    preview.MapControllerRoute("preview-home", "", new { controller = "Preview", action = "Page" });
+    preview.MapControllerRoute("preview-page", "{**path:regex(^[a-zA-Z0-9_/-]+[.]html$)}",
+        new { controller = "Preview", action = "Page" });
+    preview.Run();
+    return;
+}
 builder.Services.AddControllersWithViews(options => options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
+builder.Services.AddDistributedMemoryCache();
+builder.Services.AddSession(options =>
+{
+    options.Cookie.Name = "StockMind.GuestCart";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.IsEssential = true;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+    options.IdleTimeout = TimeSpan.FromDays(7);
+});
 builder.Services.AddDbContext<StockMindDb>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("StockMind")));
+    options.UseSqlServer(builder.Configuration.GetConnectionString("StockMind"),
+        sql => sql.MigrationsHistoryTable("__StockMindMvc2MigrationsHistory")));
+builder.Services.AddSingleton<BusinessCalendar>();
+builder.Services.AddScoped<CommissionAccountingService>();
+builder.Services.AddHostedService<RevenueMaintenanceHostedService>();
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddScoped<DatabaseIdentity>();
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(options =>
@@ -48,18 +74,15 @@ if (args is ["reset-password", var existingEmail])
 }
 if (!app.Environment.IsDevelopment()) app.UseExceptionHandler("/Home/Error");
 app.UseStatusCodePagesWithReExecute("/Home/Status", "?code={0}");
+UseGitHubAssets(app, "/github-assets");
 app.UseStaticFiles();
 app.UseRouting();
 app.UseRateLimiter();
+app.UseSession();
 app.UseAuthentication();
 app.UseAuthorization();
 var originalRoutes = new Dictionary<string, string>
 {
-    ["/home/index.html"] = "/",
-    ["/home/about.html"] = "/Home/About",
-    ["/home/feedback.html"] = "/Home/Feedback",
-    ["/home/help.html"] = "/Home/Help",
-    ["/home/policies.html"] = "/Home/Policies",
     ["/login/login.html"] = "/Account/Login",
     ["/login/signup.html"] = "/Account/Register",
     ["/buyer-dashboard/dashboard.html"] = "/Buyer",
@@ -73,10 +96,10 @@ var originalRoutes = new Dictionary<string, string>
     ["/admin/products/products.html"] = "/Admin/Products",
     ["/admin/users/users.html"] = "/Admin/Users",
     ["/admin/sellers/sellers.html"] = "/Admin/Sellers",
-    ["/admin/orders/orders.html"] = "/Orders",
     ["/admin/settings/settings.html"] = "/Admin/Settings",
     ["/admin/profile/profile.html"] = "/Profile",
     ["/seller/stockmind_seller_center/dashboard.html"] = "/Seller",
+    ["/seller/stockmind_seller_center/seller-orders.html"] = "/Seller/Sales",
     ["/seller/stockmind_seller_center/inventory.html"] = "/Seller/Listings",
     ["/seller/stockmind_seller_center/marketplace.html"] = "/Seller/Listings",
     ["/seller/stockmind_seller_center/add-product.html"] = "/Seller/Edit",
@@ -91,12 +114,19 @@ var originalRoutes = new Dictionary<string, string>
 foreach (var (original, destination) in originalRoutes)
     app.MapGet(original, (HttpRequest request) => Results.Redirect(destination + request.QueryString));
 
+
 app.MapControllerRoute("default", "{controller=Home}/{action=Index}/{id?}");
 app.Run();
 
-
-
-
-
-
-
+static void UseGitHubAssets(WebApplication app, PathString requestPath = default)
+{
+    var types = new Microsoft.AspNetCore.StaticFiles.FileExtensionContentTypeProvider();
+    types.Mappings[".avif"] = "image/avif";
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        RequestPath = requestPath,
+        FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(
+            Path.Combine(app.Environment.ContentRootPath, "PreviewAssets")),
+        ContentTypeProvider = types
+    });
+}

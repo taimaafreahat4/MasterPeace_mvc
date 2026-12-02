@@ -1,0 +1,216 @@
+@using StockMind.Data
+@using StockMind.Models.Database
+@model IReadOnlyList<CartItem>
+@{
+    Layout = null;
+    var subtotal = Model?.Sum(item => Commerce.Price(item.Listing) * item.Quantity) ?? 0m;
+    var isGuest = ViewBag.IsGuest == true;
+    var productCount = Model?.Count ?? 0;
+    string Asset(string relative, string path) => Model is null ? relative : Url.Content("~/github-assets/" + path);
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#061735">
+
+    <title>Stock Mind | Shopping Cart</title>
+
+    <link rel="stylesheet" href="@Asset("cart.css?v=tracking-style-1", "cart/cart.css?v=tracking-style-1")">
+    <link rel="stylesheet" href="@Asset("../components/navbar.css?v=navbar-links-glow-1", "components/navbar.css?v=navbar-links-glow-1")">
+    <link rel="stylesheet" href="@Asset("../components/footer.css", "components/footer.css")">
+    <link rel="stylesheet" href="@Asset("../responsive.css?v=site-responsive-2", "responsive.css?v=site-responsive-2")">
+</head>
+
+<body>
+
+    <div id="navbar-container">@if (Model is not null) { @await Html.PartialAsync("~/Views/Preview/components/navbar.cshtml") }</div>
+
+    <main class="cart-page">
+
+        <header class="cart-heading cart-hero">
+            <div class="cart-hero-copy">
+                <span class="eyebrow">YOUR WHOLESALE ORDER</span>
+                <h1>Review your <span>cart</span></h1>
+                <p>Take a final look at your products, quantities, and order total before checkout.</p>
+            </div>
+            <div class="cart-hero-actions">
+                <div class="cart-hero-note">
+                    <span class="cart-hero-note-icon" aria-hidden="true">✓</span>
+                    <div><span>Flexible checkout</span><strong>Shop first. Confirm when ready.</strong></div>
+                </div>
+                <a class="continue-link" href="../category/category.html"><span aria-hidden="true">←</span> Continue shopping</a>
+            </div>
+        </header>
+
+        <div class="cart-layout">
+
+            <section class="cart-panel">
+
+                <div class="panel-heading">
+                    <div>
+                        <h2>Your items</h2>
+                        <p id="productCount">@productCount @(productCount == 1 ? "product" : "products")</p>
+                    </div>
+
+                    <span class="wholesale-badge">
+                        Wholesale
+                    </span>
+                </div>
+
+                <div id="cartItems" class="cart-items">
+    @foreach (var item in Model ?? Array.Empty<CartItem>())
+    {
+        var listing = item.Listing;
+                var image = StockMind.Models.ProductPresentation.Image(listing.Product);
+        <article class="cart-item">
+            <div class="cart-item-image">
+                <img src="@image" alt="@listing.Product.ProductName" loading="lazy">
+            </div>
+            <div class="cart-item-info">
+                <h3 class="cart-item-name">@listing.Product.ProductName</h3>
+                <p class="cart-item-seller">@listing.Product.Seller.StoreName</p>
+                <span class="cart-item-category">@listing.Product.Category.CategoryName</span>
+            </div>
+            <div class="cart-item-right">
+                <div class="cart-unit-price">
+                    <span class="unit-price-label">@(listing.SellingMethod == "whole_lot" ? "Lot price" : "Unit price")</span>
+                    <strong class="unit-price-value">JOD @Commerce.Price(listing).ToString("0.00")</strong>
+                </div>
+                <form class="cart-quantity" action="@Url.Action("Set", "Cart")" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@listing.ListingId">
+                    <button type="submit" class="quantity-button" name="quantity" value="@(item.Quantity - 1)"
+                            disabled="@(item.Quantity <= Commerce.Minimum(listing))" aria-label="Decrease quantity">−</button>
+                    <span class="quantity-value">@item.Quantity</span>
+                    <button type="submit" class="quantity-button" name="quantity" value="@(item.Quantity + 1)"
+                            disabled="@(!Commerce.InStock(listing, item.Quantity + 1))" aria-label="Increase quantity">+</button>
+                </form>
+                <div class="item-actions">
+                    <strong class="line-total">JOD @((Commerce.Price(listing) * item.Quantity).ToString("0.00"))</strong>
+                    <form action="@Url.Action("Set", "Cart")" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@listing.ListingId">
+                        <button class="remove-button" type="submit" name="quantity" value="0">Remove</button>
+                    </form>
+                </div>
+            </div>
+        </article>
+    }
+</div>
+
+                <section id="emptyCart" class="empty-cart" hidden="@(Model is null || Model.Count > 0)">
+                    <div class="empty-icon">🛍</div>
+
+                    <h2>Your cart is empty</h2>
+
+                    <p>
+                        Discover products from our marketplace
+                        and build your wholesale order.
+                    </p>
+
+                    <a href="../category/category.html" class="primary-button">
+                        Explore products <span>→</span>
+                    </a>
+                </section>
+
+                <p id="cartNotice" class="cart-notice" role="status"></p>
+
+            </section>
+
+            <aside class="order-summary">
+
+                <div class="summary-heading">
+                    <div>
+                        <span class="eyebrow">ORDER OVERVIEW</span>
+                        <h2>Order summary</h2>
+                    </div>
+
+                    <div class="summary-icon">▤</div>
+                </div>
+
+                <div class="summary-line">
+    <span>Products subtotal</span>
+    <strong id="subtotal">JOD @subtotal.ToString("0.00")</strong>
+</div>
+
+
+<div class="summary-line">
+    <span>Shipping</span>
+    <strong id="shipping">Calculated later</strong>
+</div>
+
+                <div class="summary-divider"></div>
+
+                <div class="total-line">
+    <span>Estimated total</span>
+    <strong id="total">JOD @subtotal.ToString("0.00")</strong>
+</div>
+
+                <p class="summary-note">
+                    Shipping costs and final pricing will be
+                    confirmed before the order is placed.
+                </p>
+
+                @if (isGuest && Model?.Count > 0)
+                {
+                <section id="cartAccountPrompt" class="cart-account-prompt" aria-labelledby="cartAccountTitle">
+                    <h3 id="cartAccountTitle">Sign in to check out</h3>
+                    <p>Your order is ready. Sign in or create a buyer account when you’re ready to confirm it.</p>
+                    <div class="cart-account-actions">
+                        <a class="primary-button" href="@Url.Action("Register", "Account", new { role = "buyer", returnUrl = "/Cart/Checkout" })">Create an account</a>
+                        <a class="cart-account-login" href="@Url.Action("Login", "Account", new { returnUrl = "/Cart/Checkout" })">Log in</a>
+                    </div>
+                </section>
+                }
+
+                @if (Model?.Count > 0 && !isGuest) { <a class="primary-button checkout-button" href="@Url.Action("Checkout", "Cart")">Proceed to checkout <span>→</span></a> } else if (Model?.Count > 0) { <a class="primary-button checkout-button" href="@Url.Action("Login", "Account", new { returnUrl = "/Cart/Checkout" })">Continue to confirm order <span>→</span></a> } else { <button
+                    id="checkoutButton"
+                    class="primary-button checkout-button"
+                    type="button"
+                    disabled
+                >
+                    Proceed to checkout <span>→</span>
+                </button> }
+
+                <div class="summary-features">
+                    <p><span>✓</span> Wholesale quantities</p>
+                    <p><span>✓</span> Review before confirming</p>
+                </div>
+
+            </aside>
+
+        </div>
+
+    </main>
+
+    <div id="footer-container"></div>
+
+    <script>
+        // Load the shared footer.
+        fetch("../components/footer.html")
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error("Footer could not be loaded");
+                }
+                return response.text();
+            })
+            .then(html => {
+                document.getElementById("footer-container").innerHTML = html;
+            })
+            .catch(error => console.error(error));
+    </script>
+@if (Model is not null) { @await Html.PartialAsync("~/Views/Shared/_GitHubSession.cshtml") }
+<script src="@Asset("../components/navbar.js?v=cart-unified-nav-2", "components/navbar.js?v=cart-unified-nav-2")"></script>
+@if (Model is null)
+{
+    <script src="@Asset("../components/load-navbar.js", "components/load-navbar.js")"></script>
+    <script>loadStockMindNavbar();</script>
+}
+else { <script>initStockMindNavbar();</script> }
+@if (Model is null) {     <script src="@Asset("cart.js?v=cart-account-1", "cart/cart.js?v=cart-account-1")"></script> }
+
+</body>
+</html>

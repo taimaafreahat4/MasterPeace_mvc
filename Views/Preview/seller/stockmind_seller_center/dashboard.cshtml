@@ -1,0 +1,97 @@
+@model StockMind.Models.SellerDashboard
+@{
+    Layout = null;
+    string Asset(string relative, string path) => Model is null ? relative : Url.Content("~/github-assets/" + path);
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#061735">
+    <meta name="description" content="Manage your surplus product listings and analyze business decisions with Stock Mind.">
+    <title>Seller Dashboard | Stock Mind</title>
+    <link rel="stylesheet" href="@Asset("seller-shared.css", "seller/stockmind_seller_center/seller-shared.css")">
+    <link rel="stylesheet" href="@Asset("seller-overview.css", "seller/stockmind_seller_center/seller-overview.css")">
+    <link rel="stylesheet" href="@Asset("seller-tabs.css", "seller/stockmind_seller_center/seller-tabs.css")">
+    <link rel="stylesheet" href="@Asset("../../components/navbar.css?v=navbar-links-glow-1", "components/navbar.css?v=navbar-links-glow-1")">
+    <link rel="stylesheet" href="@Asset("../../components/footer.css", "components/footer.css")">
+    <link rel="stylesheet" href="@Asset("../../responsive.css?v=site-responsive-2", "responsive.css?v=site-responsive-2")">
+</head>
+<body data-seller-page="dashboard">
+    <div id="navbar-container"></div>
+    <div id="seller-tabs-mount">@if (Model is not null) { @await Html.PartialAsync("~/Views/Shared/_SellerTabs.cshtml") }</div>
+    <main class="sm-page seller-overview-page">
+        <header class="sm-heading">
+            <div>
+                <span class="sm-eyebrow">SELLER CENTER</span>
+                <h1>Turn surplus into opportunity.</h1>
+                <p>Analyze a buying decision or publish extra stock as one listing with its total quantity. No piece-by-piece stock tracking needed.</p>
+            </div>
+            <div class="seller-overview-actions">
+                <a href="@(Model is null ? "subscription.html?returnTo=ai-tools.html" : Url.Action("Tools", "Seller"))" class="sm-btn sm-btn-secondary">✦ Explore AI tools</a>
+                <a href="@(Model is null ? "marketplace.html?newListing=1" : Url.Action("Listings", "Seller", new { add = true }))" class="sm-btn sm-btn-primary">＋ List surplus stock</a>
+            </div>
+        </header>
+        <section class="sm-grid sm-grid-3" aria-label="Surplus listing overview">
+            <article class="sm-card seller-overview-metric"><span>My active listings</span><strong id="overview-listing-count">@(Model?.Active.Count ?? 0)</strong><small>Products you published</small></article>
+            <article class="sm-card seller-overview-metric"><span>Units offered</span><strong id="overview-unit-count">@(Model?.Units ?? 0)</strong><small>Combined quantities in your listings</small></article>
+            <article class="sm-card seller-overview-metric"><span>Potential listing value</span><strong id="overview-value">JOD @((Model?.Value ?? 0m).ToString("N2"))</strong><small>Based on your listed prices and quantities</small></article>
+        </section>
+        @if (Model is not null) {
+        <section class="sm-card seller-earnings-card">
+            <div class="sm-section-head"><div><span class="sm-eyebrow">EARNINGS &amp; COMMISSIONS</span><h2>Sales financial overview</h2><p>Eligible paid product sales are split 30% platform commission and 70% seller earnings. Commission due is settled separately.</p></div><a href="/SellerFinance" class="sm-btn sm-btn-secondary">Monthly statements</a></div>
+            <div class="sm-grid sm-grid-4 seller-earnings-metrics">
+                <article><span>Paid product sales</span><strong>JOD @Model.Finance.NetSales.ToString("N2")</strong><small>Eligible ledgered net sales</small></article>
+                <article><span>Stock Mind commission · 30%</span><strong>JOD @Model.Finance.Commission.ToString("N2")</strong><small>Across eligible sales</small></article>
+                <article><span>Your earnings · 70%</span><strong>JOD @Model.Finance.SellerEarnings.ToString("N2")</strong><small>Before your business costs</small></article>
+                <article><span>Commission due</span><strong>JOD @Model.Finance.CommissionDue.ToString("N2")</strong><small>Confirmed receipts reduce this balance</small></article>
+            </div>
+            <div class="seller-earnings-current"><span>This month</span><strong>JOD @Model.Finance.CurrentMonthSales.ToString("N2") sales</strong><span>JOD @Model.Finance.CurrentMonthCommission.ToString("N2") commission</span><span>JOD @Model.Finance.CurrentMonthEarnings.ToString("N2") seller share</span><span>@Model.Finance.SoldUnits.ToString("N0") units · @Model.Finance.PaidOrderCount paid orders</span></div>
+            @if (Model.Finance.Statements.Count > 0) { <div class="sm-table-wrap seller-earnings-statements"><table><thead><tr><th>Month</th><th>Net sales</th><th>Commission</th><th>Seller earnings</th><th>Due</th><th>Status</th><th></th></tr></thead><tbody>@foreach (var statement in Model.Finance.Statements.Take(3)) { <tr><td>@statement.StatementMonth.ToString("MMMM yyyy")</td><td>JOD @statement.NetProductSales.ToString("N2")</td><td>JOD @statement.CommissionAmount.ToString("N2")</td><td>JOD @statement.SellerEarnings.ToString("N2")</td><td>JOD @statement.OutstandingAmount.ToString("N2")</td><td>@statement.StatementStatus</td><td><a href="/SellerFinance/Statement/@statement.StatementId">Open</a></td></tr>}</tbody></table></div> }
+            else { <p class="sm-empty">No commission statements have been generated yet. Eligible paid orders will appear here.</p> }
+        </section>
+        }
+        <section class="sm-card seller-overview-listings">
+            <div class="sm-section-head">
+                <div><h2>Your surplus listings</h2><p>Publish a single product entry with the total lot quantity available.</p></div>
+                <a href="@(Model is null ? "marketplace.html" : Url.Action("Listings", "Seller"))" class="sm-btn sm-btn-secondary">Manage listings</a>
+            </div>
+            <div class="sm-table-wrap" id="overview-table-wrap">
+                <table>
+                    <thead><tr><th>Product</th><th>Category</th><th>Available</th><th>Price</th><th>Status</th></tr></thead>
+                    <tbody id="overview-listings-body">
+@foreach (var listing in Model?.Listings ?? Array.Empty<StockMind.Models.Database.Listing>())
+{
+    <tr>
+        <td>@listing.Product.ProductName</td><td>@listing.Product.Category.CategoryName</td>
+        <td>@listing.ListingQuantity</td><td>JOD @((listing.LotPrice ?? listing.UnitPrice ?? 0).ToString("N2"))</td>
+        <td>@listing.Status</td>
+    </tr>
+}
+</tbody>
+                </table>
+            </div>
+            <div class="sm-empty seller-overview-empty" id="overview-empty" hidden="@(Model is null || Model.Listings.Count > 0)">
+                <span class="seller-overview-empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m3 7 9-4 9 4-9 4-9-4Z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/><path d="m7 5 9 4"/></svg></span>
+                <strong>No surplus listings yet</strong>
+                <p>Turn extra stock into one clear offer for other buyers and businesses.</p>
+                <a href="@(Model is null ? "marketplace.html?newListing=1" : Url.Action("Listings", "Seller", new { add = true }))" class="sm-btn sm-btn-primary">＋ Create your first listing</a>
+            </div>
+        </section>
+        <p class="seller-overview-note" id="dashboard-data-status" role="status" aria-live="polite"></p>
+    </main>
+    <div id="footer-container"></div>
+    @if (Model is not null) { @await Html.PartialAsync("~/Views/Shared/_GitHubSession.cshtml") }
+<script src="@Asset("../../components/navbar.js?v=subscription-notification-1", "components/navbar.js?v=subscription-notification-1")"></script>
+    <script src="@Asset("../../components/load-navbar.js", "components/load-navbar.js")"></script>
+    <script>if(typeof loadStockMindNavbar==="function")loadStockMindNavbar("navbar-container","../../components/");</script>
+    @if (Model is null) {
+    <script src="@Asset("store-profile-data.js?v=store-category-filter-1", "seller/stockmind_seller_center/store-profile-data.js?v=store-category-filter-1")"></script>
+    <script>const activeSeller=window.StockMindStoreProfile?.currentSeller();if(!activeSeller)window.location.replace("../../login/login.html?role=seller");else if(!window.StockMindStoreProfile.isComplete(activeSeller))window.location.replace("store-profile.html?mode=setup");</script>
+    <script src="@Asset("seller-data.js?v=approved-demo-1", "seller/stockmind_seller_center/seller-data.js?v=approved-demo-1")"></script>
+    <script src="@Asset("seller-tabs.js?v=2", "seller/stockmind_seller_center/seller-tabs.js?v=2")"></script>
+    <script src="@Asset("seller-overview.js", "seller/stockmind_seller_center/seller-overview.js")"></script>
+} else { <script>fetch("/components/footer.html").then(r => r.ok ? r.text() : "").then(html => { document.getElementById("footer-container").innerHTML = html; });</script> }
+</body>
+</html>

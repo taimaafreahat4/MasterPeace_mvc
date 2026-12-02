@@ -5,7 +5,8 @@ namespace StockMind.Models;
 public sealed class RegisterForm
 {
     [Required, StringLength(90, MinimumLength = 2)] public string FullName { get; set; } = "";
-    [Required, StringLength(40, MinimumLength = 3), RegularExpression(@"[A-Za-z0-9._-]+")] public string Username { get; set; } = "";
+    // Usernames are generated from the email during registration, so the form only asks for a full name.
+    public string Username { get; set; } = "";
     [Required, EmailAddress, StringLength(255)] public string Email { get; set; } = "";
     [Required, Phone, StringLength(22)] public string Phone { get; set; } = "";
     [Required, StringLength(100, MinimumLength = 2)] public string Country { get; set; } = "Jordan";

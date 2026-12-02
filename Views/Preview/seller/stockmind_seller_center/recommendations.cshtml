@@ -1,0 +1,631 @@
+@{ Layout = null; }
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#061735">
+
+    <title>AI Recommendations | Stock Mind</title>
+
+    <link rel="stylesheet" href="seller-shared.css">
+    <link rel="stylesheet" href="seller-tabs.css">
+    <link rel="stylesheet" href="../../components/navbar.css?v=navbar-links-glow-1">
+    <link rel="stylesheet" href="../../components/footer.css">
+    <link rel="stylesheet" href="recommendations.css">
+    <link rel="stylesheet" href="seller-metrics.css">
+    <link rel="stylesheet" href="recommendations-polish.css">
+    <link rel="stylesheet" href="../../responsive.css?v=site-responsive-2">
+    <link rel="stylesheet" href="subscription-access.css?v=plan-choice-1">
+</head>
+
+<body data-seller-page="recommendations">
+
+    <div id="navbar-container"></div>
+    <div id="seller-tabs-mount"></div>
+
+    <main class="sm-page rec-page">
+
+        <header class="rec-heading">
+            <div>
+                <span class="rec-eyebrow">
+                    <span class="rec-live-dot"></span>
+                    SURPLUS LISTING INTELLIGENCE
+                </span>
+
+                <h1>Make the next move <span>count.</span></h1>
+
+                <p>
+                    Add one surplus product with its photo and quantity to get a practical recommendation for that lot.
+                </p>
+            </div>
+
+            <a href="marketplace.html" class="rec-outline-button">
+                <span aria-hidden="true">◇</span>
+                View surplus listings
+            </a>
+            <a href="subscription.html?returnTo=recommendations.html" class="rec-outline-button">Subscription plans</a>
+            <a href="#demand-forecast" id="fd-forecast-jump" class="rec-outline-button rec-forecast-jump">Forecast ↓</a>
+        </header>
+
+        <section class="rec-input-panel" aria-labelledby="rec-input-title">
+            <div class="rec-input-heading">
+                <div>
+                    <span class="rec-eyebrow">PRODUCT ANALYSIS</span>
+                    <h2 id="rec-input-title">Analyze a surplus product</h2>
+                    <p>Enter the total surplus quantity once. You do not need to record every piece.</p>
+                </div>
+                <span class="rec-input-step">01 <small>NEW ANALYSIS</small></span>
+            </div>
+            <form id="recommendation-product-form" class="sm-form-grid rec-product-form">
+                <label class="sm-field">
+                    <span>Product name *</span>
+                    <input id="analysis-name" name="name" required minlength="2" maxlength="100" placeholder="Example: Wireless headphones">
+                </label>
+                <label class="sm-field">
+                    <span>Category *</span>
+                    <select id="analysis-category" name="category" required>
+                        <option value="">Choose a category</option>
+                        <option>Electronics</option><option>Home &amp; Living</option><option>Clothes</option><option>Books</option><option>Toys &amp; Baby</option><option>Cosmetics</option><option>Bags &amp; Accessories</option><option>Sports</option><option>Grocery</option><option>Other</option>
+                    </select>
+                </label>
+                <label class="sm-field">
+                    <span>Total surplus quantity *</span>
+                    <input id="analysis-quantity" name="quantity" type="number" required min="1" step="1" placeholder="Example: 500">
+                </label>
+                <label class="sm-field">
+                    <span>Target price per unit (JOD) *</span>
+                    <input id="analysis-price" name="price" type="number" required min="0.01" step="0.01" placeholder="Example: 8.50">
+                </label>
+                <label class="sm-field">
+                    <span>Units sold in the last 30 days</span>
+                    <input id="analysis-sales-30" name="sales30Days" type="number" min="0" step="1" placeholder="Optional · needed for demand forecast">
+                </label>
+                <label class="sm-field">
+                    <span>How long has this been surplus? *</span>
+                    <div class="rec-input-suffix"><input id="analysis-age" name="age" type="number" required min="0" step="1" value="0"><span>days</span></div>
+                </label>
+                <label class="sm-field">
+                    <span>Condition *</span>
+                    <select id="analysis-condition" name="condition" required><option>New</option><option>Like New</option><option>Used</option></select>
+                </label>
+                <label class="sm-field sm-field-full rec-image-upload">
+                    <span>Product photo *</span>
+                    <input id="analysis-image" name="image" type="file" required accept="image/png,image/jpeg,image/webp">
+                    <small>PNG, JPG, or WEBP · max 1.5 MB</small>
+                    <img id="analysis-image-preview" alt="Product photo preview" hidden>
+                </label>
+                <p class="rec-input-message sm-field-full" id="analysis-form-message" role="status" aria-live="polite"></p>
+                <div class="sm-field-full rec-input-actions">
+                    <button class="rec-primary-button" type="submit">Analyze this product <span aria-hidden="true">→</span></button>
+                </div>
+            </form>
+        </section>
+
+        <section class="rec-data-note" aria-live="polite">
+            <span class="rec-note-icon">↗</span>
+
+            <div>
+                <strong id="rec-data-title">Checking your listings...</strong>
+                <p id="rec-data-description">
+                    Add a product for analysis or review products already published by your seller account.
+                </p>
+            </div>
+
+            <span class="rec-demo-tag" id="rec-data-badge">DATA CHECK</span>
+        </section>
+
+        <!-- SURPLUS LISTING SUMMARY -->
+        <section class="rec-metrics" aria-label="Surplus listing summary">
+
+            <article class="rec-metric metric-purple">
+                <div class="rec-metric-top">
+                    <span>Products reviewed</span>
+                    <span class="rec-metric-icon">▦</span>
+                </div>
+                <strong id="metric-products">—</strong>
+                <p>Listed and manually analyzed products</p>
+            </article>
+
+            <article class="rec-metric metric-amber">
+                <div class="rec-metric-top">
+                    <span>Need attention</span>
+                    <span class="rec-metric-icon">!</span>
+                </div>
+                <strong id="metric-attention">—</strong>
+                <p>Listings selected for review</p>
+            </article>
+
+            <article class="rec-metric metric-rose">
+                <div class="rec-metric-top">
+                    <span>Units in listings to review</span>
+                    <span class="rec-metric-icon">◇</span>
+                </div>
+                <strong id="metric-units">—</strong>
+                <p>Available quantity in those listings</p>
+            </article>
+
+            <article class="rec-metric metric-green">
+                <div class="rec-metric-top">
+                    <span>Potential listing value</span>
+                    <span class="rec-metric-icon">JOD</span>
+                </div>
+                <strong id="metric-capital">—</strong>
+                <p>Asking value of listings selected for review</p>
+            </article>
+
+        </section>
+
+        <nav class="rec-quick-nav" aria-label="Recommendations sections">
+            <a href="#action-center" class="rec-quick-link">Recommended actions <span>→</span></a>
+            <a href="#demand-forecast" class="rec-quick-link">Product demand forecast <span>→</span></a>
+            <a href="marketplace.html" class="rec-quick-link rec-quick-link-light">Manage surplus listings <span>↗</span></a>
+        </nav>
+
+        <!-- RECOMMENDATIONS WORKSPACE -->
+        <section class="rec-workspace" id="action-center">
+
+            <div class="rec-workspace-heading">
+                <div>
+                    <span class="rec-eyebrow">ACTION CENTER</span>
+                    <h2>Recommended actions</h2>
+                    <p>
+                        Guidance based on listed lot size and time since publication. No sales history is assumed.
+                    </p>
+                </div>
+
+                <span class="rec-total-badge" id="rec-count">Loading...</span>
+            </div>
+
+            <div class="rec-toolbar">
+                <label class="rec-search">
+                    <span aria-hidden="true">⌕</span>
+                    <input id="rec-search" type="search"
+                           placeholder="Search products or categories..."
+                           aria-label="Search recommendations">
+                </label>
+
+                <label class="rec-filter">
+                    <span>Priority</span>
+                    <select id="rec-priority">
+                        <option value="all">All priorities</option>
+                        <option value="high">High priority</option>
+                        <option value="medium">Needs attention</option>
+                        <option value="low">Monitor</option>
+                    </select>
+                </label>
+
+                <label class="rec-filter">
+                    <span>Action</span>
+                    <select id="rec-action">
+                        <option value="all">All actions</option>
+                        <option value="marketplace">List surplus</option>
+                        <option value="discount">Test discount</option>
+                        <option value="branch">Review stock transfer</option>
+                        <option value="monitor">Monitor stock</option>
+                    </select>
+                </label>
+            </div>
+
+            <div class="rec-list" id="recommendations-list"
+                 aria-live="polite"></div>
+
+            <div class="rec-empty" id="rec-empty" hidden>
+                <div class="rec-empty-icon">⌕</div>
+                <h3>No matching recommendations</h3>
+                <p>Add a product above to analyze it, or adjust your search and filters.</p>
+                <a class="rec-action-button primary" href="marketplace.html?newListing=1">＋ List surplus stock</a>
+
+                <button type="button" id="rec-reset-filters"
+                        class="rec-outline-button">
+                    Reset filters
+                </button>
+            </div>
+
+        </section>
+
+        <!-- AI DEMAND FORECASTING -->
+        <section class="fd-module" id="demand-forecast"
+                 aria-labelledby="fd-title">
+
+            <div class="fd-heading-row">
+                <div class="fd-heading-copy">
+                    <span class="fd-eyebrow">
+                    <span class="fd-live-dot"></span>
+                        PRODUCT DEMAND FORECAST
+                    </span>
+
+                    <h2 id="fd-title">Demand forecast</h2>
+
+                    <p>
+                        Select a product you analyzed, choose a forecast period, and compare projected demand with its surplus quantity.
+                    </p>
+                </div>
+
+                <div class="fd-controls">
+                    <label class="fd-product-select" for="fd-product-select">
+                        <span>Choose product</span>
+                        <select id="fd-product-select">
+                            <option value="">Add or analyze a product first</option>
+                            <optgroup id="fd-user-products" label="Your analyzed or listed products"></optgroup>
+                        </select>
+                    </label>
+
+                    <label class="fd-product-select" for="fd-horizon-select">
+                        <span>Forecast period</span>
+                        <select id="fd-horizon-select">
+                            <option value="7">Next 7 days</option>
+                            <option value="14">Next 14 days</option>
+                            <option value="30" selected>Next 30 days</option>
+                            <option value="60">Next 60 days</option>
+                            <option value="90">Next 90 days</option>
+                        </select>
+                    </label>
+
+                    <button type="button" class="fd-run-button" id="fd-run-button" disabled>
+                        <span class="fd-run-icon" aria-hidden="true">↻</span>
+                        <span id="fd-run-label">Forecast</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="fd-sales-entry" id="fd-sales-entry" hidden>
+                <label for="fd-sales-30">Units sold in the last 30 days for this product</label>
+                <input id="fd-sales-30" type="number" min="0" step="1" inputmode="numeric" placeholder="Enter a whole number, including 0">
+                <small>Use your actual sales/orders. Forecasts need this recent demand baseline.</small>
+            </div>
+
+            <div class="fd-demo-notice is-live-forecast" id="fd-demo-notice" role="note">
+                <span class="fd-notice-icon" aria-hidden="true">ⓘ</span>
+
+                <p id="fd-notice-text">
+                    Add a product and enter its actual sales from the last 30 days. The selected period is projected from that recorded sales pace.
+                </p>
+
+            </div>
+
+            <!-- FORECAST SUMMARY -->
+            <div class="fd-kpis" aria-live="polite">
+
+                <article class="fd-kpi fd-kpi-purple">
+                    <div class="fd-kpi-top">
+                        <span>Predicted demand</span>
+                        <span class="fd-kpi-icon">↗</span>
+                    </div>
+                    <strong id="fd-demand-value">10–16 units</strong>
+                    <p id="fd-demand-caption">Forecast for the selected period</p>
+                </article>
+
+                <article class="fd-kpi fd-kpi-blue">
+                    <div class="fd-kpi-top">
+                        <span>Remaining stock</span>
+                        <span class="fd-kpi-icon">▦</span>
+                    </div>
+                    <strong id="fd-stock-value">75 units</strong>
+                    <p id="fd-stock-caption">Available for this product</p>
+                </article>
+
+                <article class="fd-kpi fd-kpi-rose">
+                    <div class="fd-kpi-top">
+                        <span>Dead-stock risk</span>
+                        <span class="fd-kpi-icon">!</span>
+                    </div>
+                    <strong id="fd-risk-value">78%</strong>
+                    <p id="fd-risk-caption">Risk estimate</p>
+                </article>
+
+                <article class="fd-kpi fd-kpi-green">
+                    <div class="fd-kpi-top">
+                        <span>Stock above midpoint</span>
+                        <span class="fd-kpi-icon">⌁</span>
+                    </div>
+                    <strong id="fd-excess-value">62 units</strong>
+                    <p id="fd-excess-caption">Available quantity minus forecast midpoint</p>
+                </article>
+
+            </div>
+
+            <!-- CHART AND INSIGHT -->
+            <div class="fd-main-grid">
+
+                <article class="fd-panel fd-chart-panel">
+                    <div class="fd-panel-heading">
+                        <div>
+                            <h3>Sales history vs. forecast</h3>
+                            <p>
+                                Recent daily sales pace and projected demand
+                            </p>
+                        </div>
+
+                        <span class="fd-period-chip" id="fd-period-chip">30-DAY OUTLOOK</span>
+                    </div>
+
+                    <div class="fd-legend" aria-label="Chart legend">
+                        <span>
+                            <i class="fd-legend-dot fd-actual-dot"></i>
+                            <span id="fd-actual-legend">Recent sales pace</span>
+                        </span>
+
+                        <span>
+                            <i class="fd-legend-dot fd-forecast-dot"></i>
+                            <span id="fd-forecast-legend">Forecast range</span>
+                        </span>
+                    </div>
+
+                    <div id="fd-chart" class="fd-chart"
+                         role="img"
+                         aria-label="Product recent sales pace and selected-period demand forecast">
+                    </div>
+
+                    <div class="fd-chart-footnote">
+                        <span class="fd-chart-footnote-dot"></span>
+                        <p id="fd-chart-summary">
+                            The forecast uses the recent sales pace for the selected product.
+                        </p>
+                    </div>
+                </article>
+
+                <aside class="fd-panel fd-insight-panel">
+                    <div class="fd-panel-heading">
+                        <div>
+                            <h3>What the forecast suggests</h3>
+                            <p>Based on the selected product’s recent sales</p>
+                        </div>
+                        <span class="fd-spark-icon" aria-hidden="true">✦</span>
+                    </div>
+
+                    <div class="fd-risk-strip" id="fd-risk-strip">
+                        <span class="fd-risk-strip-icon"
+                              id="fd-risk-strip-icon"
+                              aria-hidden="true">!</span>
+
+                        <div>
+                            <strong id="fd-risk-heading">
+                                High dead-stock risk
+                            </strong>
+                            <p id="fd-risk-detail">
+                                Remaining stock exceeds illustrative demand.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="fd-compare-block">
+                        <div class="fd-compare-heading">
+                            <span>Available lot quantity</span>
+                            <strong id="fd-compare-stock">75 units</strong>
+                        </div>
+
+                        <div class="fd-compare-track">
+                            <span id="fd-stock-bar"></span>
+                        </div>
+
+                        <div class="fd-compare-heading fd-compare-heading-demand">
+                            <span id="fd-compare-demand-label">30-day demand midpoint</span>
+                            <strong id="fd-compare-demand">13 units</strong>
+                        </div>
+
+                        <div class="fd-compare-track fd-demand-track">
+                            <span id="fd-demand-bar"></span>
+                        </div>
+                    </div>
+
+                    <div class="fd-action-suggestion">
+                        <span class="fd-action-eyebrow">
+                            SUGGESTED NEXT ACTION
+                        </span>
+
+                        <h4 id="fd-action-title">Review surplus stock</h4>
+                        <p id="fd-action-description">
+                            Consider a marketplace listing or controlled discount.
+                        </p>
+
+                        <a href="marketplace.html" class="fd-inventory-link">
+                            View surplus listings <span aria-hidden="true">→</span>
+                        </a>
+                    </div>
+                </aside>
+
+            </div>
+
+            <!-- ANIMATED TIMELINE: optional technical details -->
+            <section class="fd-timeline-panel"
+                     aria-labelledby="fd-timeline-title">
+
+                <div class="fd-timeline-heading">
+                    <div>
+                        <span class="fd-eyebrow">FORECAST WORKFLOW</span>
+                        <h3 id="fd-timeline-title">How this forecast is produced</h3>
+                        <p>Follow the steps using your selected product and recorded sales.</p>
+                    </div>
+
+                    <div class="fd-timeline-status">
+                        <span class="fd-status-dot" id="fd-status-dot"></span>
+                        <span id="fd-timeline-status" aria-live="polite">
+                            Ready to run
+                        </span>
+                    </div>
+                </div>
+
+                <div class="fd-progress-meta">
+                    <span>Forecast workflow progress</span>
+                    <strong id="fd-progress-label">0%</strong>
+                </div>
+
+                <div class="fd-progress-track"
+                     id="fd-progress-track"
+                     role="progressbar"
+                     aria-label="Forecast workflow progress"
+                     aria-valuemin="0"
+                     aria-valuemax="100"
+                     aria-valuenow="0">
+                    <span id="fd-progress-fill" style="width:0%"></span>
+                </div>
+
+                <ol class="fd-timeline" id="fd-timeline">
+
+                    <li class="fd-timeline-step" data-step="0">
+                        <span class="fd-step-node">
+                            <span class="fd-step-number">1</span>
+                            <span class="fd-step-check">✓</span>
+                        </span>
+                        <div class="fd-step-copy">
+                            <strong>Read listing</strong>
+                            <p>Check lot size and product details</p>
+                        </div>
+                    </li>
+
+                    <li class="fd-timeline-step" data-step="1">
+                        <span class="fd-step-node">
+                            <span class="fd-step-number">2</span>
+                            <span class="fd-step-check">✓</span>
+                        </span>
+                        <div class="fd-step-copy">
+                            <strong>Analyze sales pace</strong>
+                            <p>Review units sold in the last 30 days</p>
+                        </div>
+                    </li>
+
+                    <li class="fd-timeline-step" data-step="2">
+                        <span class="fd-step-node">
+                            <span class="fd-step-number">3</span>
+                            <span class="fd-step-check">✓</span>
+                        </span>
+                        <div class="fd-step-copy">
+                            <strong>Forecast demand</strong>
+                            <p>Estimate the selected period</p>
+                        </div>
+                    </li>
+
+                    <li class="fd-timeline-step" data-step="3">
+                        <span class="fd-step-node">
+                            <span class="fd-step-number">4</span>
+                            <span class="fd-step-check">✓</span>
+                        </span>
+                        <div class="fd-step-copy">
+                            <strong>Evaluate stock risk</strong>
+                            <p>Compare stock with demand</p>
+                        </div>
+                    </li>
+
+                    <li class="fd-timeline-step" data-step="4">
+                        <span class="fd-step-node">
+                            <span class="fd-step-number">5</span>
+                            <span class="fd-step-check">✓</span>
+                        </span>
+                        <div class="fd-step-copy">
+                            <strong>Suggest an action</strong>
+                            <p>Summarize the result</p>
+                        </div>
+                    </li>
+
+                </ol>
+
+                <div class="fd-timeline-bottom">
+                    <p id="fd-stage-description" aria-live="polite">
+                        Press “Run forecast” to watch the workflow.
+                    </p>
+
+                    <span class="fd-stage-counter" id="fd-stage-counter">
+                        0 / 5 stages complete
+                    </span>
+                </div>
+
+            </section>
+        </section>
+
+        <section class="rec-method">
+            <div class="rec-method-icon">ⓘ</div>
+            <div>
+                <h3>How these recommendations work</h3>
+                <p>
+                    Recommendations review the lot quantity and age. Demand forecasts use the actual 30-day sales number entered for the selected product.
+                </p>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- DISCOUNT SIMULATOR -->
+    <div class="rec-modal" id="discount-modal" hidden>
+        <div class="rec-modal-backdrop" data-close-discount></div>
+
+        <section class="rec-dialog"
+                 role="dialog"
+                 aria-modal="true"
+                 aria-labelledby="discount-title">
+
+            <div class="rec-dialog-header">
+                <div>
+                    <span class="rec-eyebrow">PRICE SCENARIO</span>
+                    <h2 id="discount-title">Simulate a discount</h2>
+                    <p id="discount-product-name">Product</p>
+                </div>
+
+                <button type="button" class="rec-close"
+                        data-close-discount aria-label="Close dialog">×</button>
+            </div>
+
+            <label class="rec-discount-field" for="discount-rate">
+                Proposed discount
+                <select id="discount-rate">
+                    <option value="5">5% discount</option>
+                    <option value="10" selected>10% discount</option>
+                    <option value="15">15% discount</option>
+                    <option value="20">20% discount</option>
+                </select>
+            </label>
+
+            <div class="rec-scenario-grid">
+                <div>
+                    <span>Current selling price</span>
+                    <strong id="discount-original">—</strong>
+                </div>
+                <div>
+                    <span>Scenario price</span>
+                    <strong id="discount-new-price">—</strong>
+                </div>
+                <div>
+                    <span>Gross margin after discount</span>
+                    <strong id="discount-margin">—</strong>
+                </div>
+                <div>
+                    <span>Profit per unit before other costs</span>
+                    <strong id="discount-profit">—</strong>
+                </div>
+            </div>
+
+            <p class="rec-scenario-warning" id="discount-warning"></p>
+
+            <button type="button" class="rec-primary-button"
+                    data-close-discount>
+                Done
+            </button>
+        </section>
+    </div>
+
+    <div id="footer-container"></div>
+
+    <!-- SHARED NAVBAR -->
+    <script src="../../components/navbar.js?v=subscription-notification-1"></script>
+    <script src="../../components/load-navbar.js"></script>
+
+    <script>
+        if (typeof loadStockMindNavbar === "function") {
+            loadStockMindNavbar(
+                "navbar-container",
+                "../../components/"
+            );
+        }
+    </script>
+
+    <!-- SELLER DATA, NAVIGATION, AND THIS PAGE -->
+    <script src="store-profile-data.js"></script>
+    <script src="seller-data.js?v=approved-demo-1"></script>
+    <script src="seller-tabs.js?v=2"></script>
+    <script src="subscription-access.js?v=plan-choice-2"></script>
+    <script src="recommendations.js"></script>
+
+
+<script src="../../components/site-validation.js"></script>
+</body>
+</html>

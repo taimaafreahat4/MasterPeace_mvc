@@ -1,6 +1,8 @@
 @{
     var action = ViewContext.RouteData.Values["action"]?.ToString();
-    var theme = action switch { "Users" => "users", "Sellers" => "sellers", "Products" or "Support" => "products", _ => null };
+    var theme = ViewContext.RouteData.Values["controller"]?.ToString() == "StoreReports" ? "store-reports"
+        : ViewContext.RouteData.Values["controller"]?.ToString() == "AdminCommunication" ? "communication"
+        : action switch { "Users" => "users", "Sellers" => "sellers", "Products" or "Support" => "products", "Messages" => "messages", _ => null };
 }
 <!doctype html>
 <html lang="en">

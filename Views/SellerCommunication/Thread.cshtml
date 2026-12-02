@@ -1,0 +1,11 @@
+@model StockMind.Models.ConversationThreadView
+@{ ViewData["Title"] = Model.Conversation.Subject; }
+<header class="sm-heading"><div><span class="sm-eyebrow">SELLER CENTER · COMMUNICATION</span><h1>@Model.Conversation.Subject</h1><p>@Model.Conversation.Category · @Model.Conversation.ConversationStatus</p></div><a class="sm-btn sm-btn-secondary" asp-action="Index">All messages</a></header>
+<section class="communication-card communication-thread seller-thread">
+ <div class="communication-heading"><div><span class="communication-topic">@Model.Conversation.Category</span><h2>Stock Mind support</h2></div><span class="communication-status">@Model.Conversation.ConversationStatus</span></div>
+ <div class="communication-messages" data-thread-messages data-poll-url="@Url.Action("Poll", new { id = Model.Conversation.ConversationId })" data-role="seller" data-last="@(Model.Messages.LastOrDefault()?.Message.SentAt.ToString("O") ?? "")">
+ @foreach (var entry in Model.Messages) { <article class="communication-message @(entry.Message.SenderRole == "seller" ? "is-mine" : "")" data-message-id="@entry.Message.MessageId"><div><strong>@(entry.Message.SenderRole == "admin" ? "Stock Mind · " + entry.SenderName : "You")</strong><time>@entry.Message.SentAt.ToString("MMM d, yyyy HH:mm") UTC</time></div><p>@entry.Message.MessageContent</p></article> }
+ </div>
+ @if (Model.Conversation.ConversationStatus != "Closed") { <form class="communication-reply" asp-action="Reply" method="post"><input type="hidden" name="ConversationId" value="@Model.Conversation.ConversationId"><label for="reply">Your reply</label><textarea id="reply" name="Message" rows="4" maxlength="4000" required></textarea><button class="report-button" type="submit">Send reply</button></form> }
+</section>
+<script src="/admin/communication/communication.js" asp-append-version="true"></script>

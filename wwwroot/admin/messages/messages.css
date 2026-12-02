@@ -1,0 +1,24 @@
+.contact-heading{margin-bottom:22px}
+.contact-heading h1{font-size:clamp(30px,3vw,40px)}
+.contact-toolbar{display:flex;align-items:center;gap:10px;margin:0 0 20px;padding:14px;border:1px solid var(--admin-theme-line);border-radius:16px;background:#fff;box-shadow:var(--admin-theme-shadow)}
+.contact-search{display:flex;flex:1 1 320px;align-items:center;gap:10px;min-width:0;height:46px;padding:0 13px;border:1px solid #e2e7f0;border-radius:11px;background:#fbfcff;color:#78859b}
+.contact-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#182847;font:500 14px Inter,system-ui,sans-serif}
+.contact-state select{height:46px;min-width:155px;padding:0 12px;border:1px solid #e2e7f0;border-radius:11px;background:#fff;color:#263650;font:600 13px Inter,system-ui,sans-serif}
+.contact-button,.contact-refresh,.contact-reply,.contact-close{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 15px;border:1px solid transparent;border-radius:10px;font:700 13px Inter,system-ui,sans-serif;text-decoration:none;cursor:pointer;transition:background .16s,border-color .16s,transform .16s}
+.contact-button{background:#7545e9;color:#fff}.contact-button:hover{background:#6335d4;transform:translateY(-1px)}
+.contact-results{padding:22px;border:1px solid var(--admin-theme-line);border-radius:18px;background:#fff;box-shadow:var(--admin-theme-shadow)}
+.contact-results-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px}
+.contact-results-heading h2{margin:0;color:#142345;font-size:20px}.contact-results-heading p{margin:5px 0 0;color:#77839a;font-size:13px}
+.contact-refresh{min-height:38px;border-color:#e5dcfa;background:#faf8ff;color:#6539d4}.contact-refresh:hover,.contact-reply:hover{background:#f0eaff}
+.inbox-messages{display:grid;gap:12px}
+.contact-card{padding:18px 20px;border:1px solid #e7eaf2;border-radius:14px;background:#fff;transition:border-color .18s,box-shadow .18s}
+.contact-card:hover{border-color:#d8caff;box-shadow:0 8px 20px rgba(24,38,70,.055)}
+.contact-card-top{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.contact-sender{display:flex;align-items:center;gap:11px;min-width:0}.contact-avatar{display:grid;width:40px;height:40px;flex:none;place-items:center;border-radius:12px;background:#f0eaff;color:#7042df;font-size:15px;font-weight:800}
+.contact-sender div{display:grid;gap:3px;min-width:0}.contact-sender strong{overflow:hidden;color:#1b2b49;font-size:14px;text-overflow:ellipsis;white-space:nowrap}.contact-sender small{overflow:hidden;color:#78859b;font-size:12px;text-overflow:ellipsis;white-space:nowrap}
+.contact-message-meta{display:flex;align-items:center;gap:11px;color:#7b879c;font-size:12px}.contact-status{padding:5px 9px;border-radius:999px;font-size:10px;font-weight:800;text-transform:capitalize}.contact-status.is-open{background:#fff4df;color:#9b6711}.contact-status.is-closed{background:#e8f7f0;color:#15845f}
+.contact-card h3{margin:16px 0 7px;color:#172746;font-size:16px}.contact-message-body{margin:0;color:#586780;font-size:14px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.contact-card-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px;padding-top:13px;border-top:1px solid #edf0f5}.contact-card-actions form{margin:0}.contact-reply{min-height:37px;padding:0 11px;border-color:#e5dcfa;background:#faf8ff;color:#6539d4}.contact-close{min-height:37px;padding:0 11px;border-color:#dcefe7;background:#f1fbf6;color:#167c5b}.contact-close:hover{background:#e2f6eb}
+.contact-empty{display:grid;justify-items:center;padding:56px 18px;text-align:center}.contact-empty>span{display:grid;width:54px;height:54px;place-items:center;border-radius:16px;background:#f0eaff;color:#7545e9;font-size:22px}.contact-empty h3{margin:15px 0 5px;color:#172746}.contact-empty p{margin:0;color:#77839a;font-size:14px}
+.visually-hidden{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:700px){.contact-toolbar{align-items:stretch;flex-direction:column}.contact-search,.contact-state select,.contact-button{width:100%}.contact-results{padding:16px}.contact-card{padding:15px}.contact-card-top{align-items:flex-start;flex-direction:column}.contact-message-meta{width:100%;justify-content:space-between}.contact-card-actions{align-items:stretch;flex-direction:column}.contact-card-actions a,.contact-card-actions button{width:100%}}

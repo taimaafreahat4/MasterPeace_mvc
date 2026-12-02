@@ -1,0 +1,200 @@
+@model StockMind.Models.BuyerDashboard
+@{
+    Layout = null;
+    string Asset(string relative, string path) => Model is null ? relative : Url.Content("~/github-assets/" + path);
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Buyer Dashboard | Stock Mind</title>
+
+    <link rel="stylesheet" href="@Asset("dashboard.css", "buyer-dashboard/dashboard.css")">
+    <link rel="stylesheet" href="@Asset("../components/navbar.css?v=navbar-links-glow-1", "components/navbar.css?v=navbar-links-glow-1")">
+    <link rel="stylesheet" href="@Asset("../components/footer.css", "components/footer.css")">
+    <link rel="stylesheet" href="@Asset("../responsive.css?v=site-responsive-2", "responsive.css?v=site-responsive-2")">
+</head>
+
+<body>
+    <div id="navbar"></div>
+
+    <main class="dashboard-page">
+        <section class="welcome-banner">
+            <div>
+                <span class="eyebrow">BUYER SPACE</span>
+                <h1>Welcome back, <span id="buyerName">Buyer</span>!</h1>
+                <p>Track your purchases, review your orders, and see your shopping activity.</p>
+            </div>
+
+            <a href="../category/category.html" class="shop-button">
+                <span>＋</span> Continue Shopping
+            </a>
+        </section>
+
+        <!-- SUMMARY CARDS -->
+        <section class="stats-grid" aria-label="Shopping statistics">
+            <article class="stat-card">
+                <div class="stat-icon purple">▤</div>
+                <p>Total Orders</p>
+                <h2 id="totalOrders">0</h2>
+                <span>All recorded orders</span>
+            </article>
+
+            <article class="stat-card">
+                <div class="stat-icon blue">$</div>
+                <p>Total Spent</p>
+                <h2 id="totalSpent">0.00 JOD</h2>
+                <span>Recorded purchase amount</span>
+            </article>
+
+            <article class="stat-card">
+                <div class="stat-icon orange">◷</div>
+                <p>Average Order</p>
+                <h2 id="averageOrder">0.00 JOD</h2>
+                <span>Average per order</span>
+            </article>
+
+            <article class="stat-card">
+                <div class="stat-icon green">✓</div>
+                <p>Completed Orders</p>
+                <h2 id="completedOrders">0</h2>
+                <span>Successfully completed</span>
+            </article>
+        </section>
+
+        <!-- CHART + ORDER STATUS -->
+        <section class="analytics-grid">
+            <article class="panel">
+                <div class="panel-heading">
+                    <div>
+                        <h2>Spending Overview</h2>
+                        <p>Your monthly spending over the last six months</p>
+                    </div>
+                    <span class="period-badge">6 Months</span>
+                </div>
+
+                <div class="chart-wrap">
+                    <canvas id="spendingChart"
+                            role="img"
+                            aria-label="Monthly spending chart"></canvas>
+                </div>
+
+                <p id="chartMessage" class="helper-text">
+                    Your recorded purchases will appear here.
+                </p>
+            </article>
+
+            <article class="panel status-panel">
+                <div class="panel-heading">
+                    <div>
+                        <h2>Order Status</h2>
+                        <p>Breakdown of your recorded orders</p>
+                    </div>
+                </div>
+
+                <div class="status-total">
+                    <span id="statusTotal">0</span>
+                    <small>Total orders</small>
+                </div>
+
+                <div class="status-row">
+                    <span><i class="dot completed"></i>Completed</span>
+                    <strong id="statusCompleted">0</strong>
+                </div>
+
+                <div class="status-row">
+                    <span><i class="dot pending"></i>Pending</span>
+                    <strong id="statusPending">0</strong>
+                </div>
+
+                <div class="status-row">
+                    <span><i class="dot processing"></i>Processing</span>
+                    <strong id="statusProcessing">0</strong>
+                </div>
+
+                <div class="status-row">
+                    <span><i class="dot cancelled"></i>Cancelled</span>
+                    <strong id="statusCancelled">0</strong>
+                </div>
+            </article>
+        </section>
+
+        <!-- RECENT ORDERS -->
+        <section class="panel orders-panel" id="orders">
+            <div class="panel-heading orders-heading">
+                <div>
+                    <h2>Recent Orders</h2>
+                    <p>Review your latest recorded transactions</p>
+                </div>
+
+                <a href="../category/category.html" class="text-link">
+                    Browse Products →
+                </a>
+            </div>
+
+            <div class="table-scroll" id="ordersTableWrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Order ID</th>
+                            <th>Date</th>
+                            <th>Items</th>
+                            <th>Total</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ordersTableBody"></tbody>
+                </table>
+            </div>
+
+            <div class="empty-state" id="emptyOrders" hidden>
+                <div class="empty-icon">▤</div>
+                <h3>No orders yet</h3>
+                <p>Your purchases will appear here after your checkout system saves an order.</p>
+                <a href="../category/category.html" class="shop-button">
+                    Explore Products
+                </a>
+            </div>
+        </section>
+
+        <!-- ACTIVITY -->
+        <section class="panel activity-panel">
+            <div class="panel-heading">
+                <div>
+                    <h2>Shopping Activity</h2>
+                    <p>A summary of your latest recorded activity</p>
+                </div>
+            </div>
+
+            <div id="activityList" class="activity-list"></div>
+            <p id="emptyActivity" class="helper-text" hidden>
+                No shopping activity has been recorded yet.
+            </p>
+        </section>
+
+        
+    </main>
+
+    <div id="footer-container"></div>
+
+    @if (Model is not null) { @await Html.PartialAsync("~/Views/Shared/_GitHubSession.cshtml") }
+<script src="@Asset("../components/navbar.js?v=subscription-notification-1", "components/navbar.js?v=subscription-notification-1")"></script>
+    @if (Model is not null)
+{
+    <script>
+        window.stockMindBuyerOrders = @Json.Serialize(Model.Orders.Select(order => new
+        {
+            id = order.OrderNumber,
+            date = DateTime.SpecifyKind(order.CreatedAt, DateTimeKind.Utc),
+            status = order.OrderStatus,
+            total = order.GrandTotal,
+            quantity = order.OrderItems.Sum(item => item.Quantity),
+            trackingUrl = Url.Action("Track", "Orders", new { id = order.OrderId })
+        }));
+    </script>
+}
+<script src="@Asset("dashboard.js", "buyer-dashboard/dashboard.js")"></script>
+</body>
+</html>

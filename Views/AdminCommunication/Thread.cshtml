@@ -1,0 +1,15 @@
+@model StockMind.Models.ConversationThreadView
+@{ ViewData["Title"] = Model.Conversation.Subject; }
+<header class="page-header"><div><span class="admin-page-eyebrow">SELLER COMMUNICATION</span><h1>@Model.Conversation.Subject</h1><p>@Model.StoreName · @Model.SellerName · @Model.SellerEmail</p></div><div class="admin-profile"><span class="admin-avatar">SM</span><span>Administrator</span></div></header>
+<section class="communication-card communication-thread">
+ <div class="communication-heading"><div><span class="communication-topic">@Model.Conversation.Category</span><h2>@Model.StoreName</h2></div><span class="communication-status">@Model.Conversation.ConversationStatus</span></div>
+ <div class="communication-actions"><form asp-action="SetStatus" method="post"><input type="hidden" name="id" value="@Model.Conversation.ConversationId"><select name="status">@foreach (var status in (string[])ViewBag.Statuses) { <option value="@status" selected="@(Model.Conversation.ConversationStatus == status)">@status</option> }</select><button type="submit" class="report-button report-button-light">Update status</button></form>
+  @if (Model.Conversation.RelatedStatementId is long statementId) { <a asp-controller="StoreReports" asp-action="Statement" asp-route-id="@statementId" class="report-button report-button-light">Related statement</a> }
+ </div>
+ <div class="communication-messages" data-thread-messages data-poll-url="@Url.Action("Poll", new { id = Model.Conversation.ConversationId })" data-role="admin" data-last="@(Model.Messages.LastOrDefault()?.Message.SentAt.ToString("O") ?? "")">
+ @foreach (var entry in Model.Messages) { <article class="communication-message @(entry.Message.SenderRole == "admin" ? "is-mine" : "")" data-message-id="@entry.Message.MessageId"><div><strong>@entry.SenderName</strong><time>@entry.Message.SentAt.ToString("MMM d, yyyy HH:mm") UTC</time></div><p>@entry.Message.MessageContent</p></article> }
+ </div>
+ @if (Model.Conversation.ConversationStatus != "Closed") { <form class="communication-reply" asp-action="Reply" method="post"><input type="hidden" name="ConversationId" value="@Model.Conversation.ConversationId"><label for="reply">Reply to seller</label><textarea id="reply" name="Message" rows="4" maxlength="4000" required></textarea><button class="report-button" type="submit">Send message</button></form> }
+ <a class="report-link" asp-action="Index">← Back to conversations</a>
+</section>
+<script src="/admin/communication/communication.js" asp-append-version="true"></script>

@@ -1,0 +1,520 @@
+@{ Layout = null; }
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>
+Stock Mind | Settings
+</title>
+
+
+<link rel="stylesheet" href="settings.css">
+
+<link rel="stylesheet" href="../components/sidebar.css?v=rail-1">
+
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@@400;500;600;700;800&display=swap" rel="stylesheet">
+
+
+    <link rel="stylesheet" href="../../responsive.css?v=site-responsive-2">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="../components/admin-theme.css">
+</head>
+
+
+<body class="admin-theme">
+
+
+<div id="sidebar"></div>
+
+
+
+<main class="content">
+
+
+
+<header class="page-header">
+
+
+<div>
+
+<span class="admin-page-eyebrow">ADMIN PREFERENCES</span>
+<h1>
+Settings
+</h1>
+
+
+<p>
+Manage your admin account and marketplace preferences
+</p>
+
+
+</div>
+
+
+
+
+<div class="admin-profile"><span class="admin-avatar" aria-hidden="true">SM</span><span>Administrator</span></div>
+
+
+
+</header>
+
+
+
+
+
+
+
+<section class="settings-grid">
+
+
+
+
+
+<!-- PROFILE -->
+
+
+<div class="setting-card">
+
+
+<div class="card-title">
+
+<h2>
+<i class="bi bi-person-circle" aria-hidden="true"></i> Profile Settings
+</h2>
+
+<p>
+Update your personal information
+</p>
+
+</div>
+
+
+
+
+
+<div class="form-group">
+
+<label>
+Full Name
+</label>
+
+<input 
+type="text"
+value="Stock Mind Admin"
+id="adminName"
+>
+
+
+</div>
+
+
+
+
+
+<div class="form-group">
+
+<label>
+Email
+</label>
+
+<input 
+type="email"
+value="admin@@stockmind.com"
+id="adminEmail"
+>
+
+
+</div>
+
+
+
+
+
+<div class="form-group">
+
+<label>
+Phone
+</label>
+
+<input 
+type="text"
+placeholder="+962 7X XXX XXXX"
+>
+
+
+</div>
+
+
+
+<button class="save-btn">
+Save Changes
+</button>
+
+
+
+</div>
+
+
+
+
+
+
+
+
+<!-- SECURITY -->
+
+
+<div class="setting-card">
+
+
+<div class="card-title">
+
+<h2>
+🔒 Security
+</h2>
+
+<p>
+Protect your admin account
+</p>
+
+</div>
+
+
+
+
+<div class="toggle-row">
+
+
+<span>
+Two Factor Authentication
+</span>
+
+
+<label class="switch">
+
+<input type="checkbox" checked>
+
+<span class="slider"></span>
+
+</label>
+
+
+</div>
+
+
+
+
+
+<div class="form-group">
+
+<label>
+New Password
+</label>
+
+<input 
+type="password"
+placeholder="********"
+>
+
+
+</div>
+
+
+
+
+<button class="save-btn">
+Update Password
+</button>
+
+
+
+</div>
+
+
+
+
+
+
+
+
+
+<!-- MARKETPLACE -->
+
+
+<div class="setting-card">
+
+
+<div class="card-title">
+
+<h2>
+<i class="bi bi-shop" aria-hidden="true"></i> Marketplace Settings
+</h2>
+
+
+<p>
+Control platform behavior
+</p>
+
+
+</div>
+
+
+
+
+
+<div class="form-group">
+
+<label>
+Website Name
+</label>
+
+
+<input 
+type="text"
+value="Stock Mind"
+>
+
+
+</div>
+
+
+
+
+
+<div class="form-group">
+
+<label>
+Seller Commission %
+</label>
+
+
+<input 
+type="number"
+value="5"
+>
+
+
+</div>
+
+
+
+
+
+
+
+<div class="toggle-row">
+
+
+<span>
+Allow New Sellers
+</span>
+
+
+<label class="switch">
+
+<input type="checkbox" checked>
+
+<span class="slider"></span>
+
+</label>
+
+
+</div>
+
+
+
+
+
+<div class="toggle-row">
+
+
+<span>
+Auto Approve Products
+</span>
+
+
+<label class="switch">
+
+<input type="checkbox">
+
+<span class="slider"></span>
+
+</label>
+
+
+</div>
+
+
+
+
+<button class="save-btn">
+Save Settings
+</button>
+
+
+
+</div>
+
+
+
+
+
+
+
+
+
+<!-- NOTIFICATIONS -->
+
+
+<div class="setting-card">
+
+
+<div class="card-title">
+
+
+<h2>
+<i class="bi bi-bell" aria-hidden="true"></i> Notifications
+</h2>
+
+
+<p>
+Manage alerts
+</p>
+
+
+</div>
+
+
+
+
+<div class="toggle-row">
+
+
+<span>
+New Orders
+</span>
+
+
+<label class="switch">
+
+<input type="checkbox" checked>
+
+<span class="slider"></span>
+
+</label>
+
+
+</div>
+
+
+
+
+
+<div class="toggle-row">
+
+
+<span>
+Seller Requests
+</span>
+
+
+<label class="switch">
+
+<input type="checkbox" checked>
+
+<span class="slider"></span>
+
+</label>
+
+
+</div>
+
+
+
+
+
+
+<div class="toggle-row">
+
+
+<span>
+Low Stock Alerts
+</span>
+
+
+<label class="switch">
+
+<input type="checkbox">
+
+<span class="slider"></span>
+
+</label>
+
+
+</div>
+
+
+
+<button class="save-btn">
+Save Notifications
+</button>
+
+
+
+</div>
+
+
+
+
+</section>
+
+
+
+
+
+</main>
+
+
+
+
+
+
+
+<script src="settings.js"></script>
+
+
+<script>
+
+fetch("../components/sidebar.html?v=rail-1")
+
+.then(response => response.text())
+
+.then(data => {
+
+    document.getElementById("sidebar").innerHTML = data;
+    document.dispatchEvent(new Event("adminSidebarReady"));
+
+
+
+
+});
+
+</script>
+
+
+
+<script src="../components/sidebar.js?v=rail-2"></script>
+
+
+
+
+<script src="../../components/site-validation.js"></script>
+</body>
+
+</html>

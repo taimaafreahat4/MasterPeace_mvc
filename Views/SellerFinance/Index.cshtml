@@ -1,0 +1,18 @@
+@model StockMind.Models.SellerStatementsPage
+@{ ViewData["Title"] = "Earnings & commissions"; }
+<main class="sm-page seller-finance-page">
+ <header class="sm-heading"><div><span class="sm-eyebrow">FINANCIAL OVERVIEW</span><h1>Earnings &amp; commissions</h1><p>For each eligible paid product sale, Stock Mind records 30% commission and your 70% seller share.</p></div></header>
+ <section class="seller-finance-summary">
+  <article><span>This month · net sales</span><strong>JOD @Model.CurrentMonthSales.ToString("N2")</strong></article>
+  <article><span>This month · platform commission</span><strong>JOD @Model.CurrentMonthCommission.ToString("N2")</strong></article>
+  <article><span>This month · seller share</span><strong>JOD @Model.CurrentMonthEarnings.ToString("N2")</strong></article>
+  <article><span>Commission still due</span><strong>JOD @Model.CurrentMonthCommissionDue.ToString("N2")</strong></article>
+ </section>
+ <p class="seller-finance-note">Order sales are counted only after a payment is marked paid. Cash on delivery is counted after the platform confirms the delivered order. “Commission due” is the recorded amount owed to Stock Mind; it is not proof of a transfer. AI plan payments are reported separately.</p>
+ <section class="sm-card"><div class="sm-section-head"><div><h2>Monthly statements</h2><p>Statements are generated for each store and calendar month in Asia/Amman time.</p></div></div>
+  <div class="sm-table-wrap"><table><thead><tr><th>Month</th><th>Eligible orders</th><th>Units</th><th>Net sales</th><th>Commission · 30%</th><th>Seller earnings · 70%</th><th>Commission due</th><th>Status</th><th></th></tr></thead><tbody>
+  @foreach (var statement in Model.Statements) { <tr><td>@statement.StatementMonth.ToString("MMMM yyyy")</td><td>@statement.EligibleOrderCount</td><td>@statement.QuantitySold</td><td>JOD @statement.NetProductSales.ToString("N2")</td><td>JOD @statement.CommissionAmount.ToString("N2")</td><td>JOD @statement.SellerEarnings.ToString("N2")</td><td>JOD @statement.OutstandingAmount.ToString("N2")</td><td>@statement.StatementStatus</td><td><a href="/SellerFinance/Statement/@statement.StatementId">View details →</a></td></tr> }
+  </tbody></table></div>
+  @if (Model.Statements.Count == 0) { <p class="sm-empty">Your statements will appear when the monthly ledger is initialized.</p> }
+ </section>
+</main>

@@ -20,7 +20,11 @@ public sealed class MarketController(StockMindDb db) : StockController
         ViewBag.Favorites = User.IsInRole("buyer")
             ? (await db.Favorites.Where(f => f.UserId == UserId).Select(f => f.ListingId).ToListAsync()).ToHashSet()
             : new HashSet<long>();
+        ViewBag.CartCount = User.IsInRole("buyer") || User.IsInRole("seller")
+            ? await db.CartItems.CountAsync(item => item.Cart.UserId == UserId)
+            : CartController.GuestCartCount(HttpContext.Session);
         var listings = Commerce.Available(db);
+        if (User.IsInRole("seller")) listings = listings.Where(l => l.Product.Seller.UserId != UserId);
         if (!string.IsNullOrWhiteSpace(q))
             listings = listings.Where(l => l.Product.ProductName.Contains(q.Trim()) || l.Product.Seller.StoreName.Contains(q.Trim()));
         if (category.HasValue) listings = listings.Where(l => l.Product.CategoryId == category);
@@ -35,12 +39,13 @@ public sealed class MarketController(StockMindDb db) : StockController
             "name" => listings.OrderBy(l => l.Product.ProductName),
             _ => listings.OrderByDescending(l => l.PublishedAt)
         };
-        return View(await sorted.ThenBy(l => l.ListingId).Take(120).ToListAsync());
+        return View("~/Views/Preview/category/category.cshtml", await sorted.ThenBy(l => l.ListingId).Take(120).ToListAsync());
     }
 
     public async Task<IActionResult> Details(long id)
     {
         var listing = await Commerce.Available(db).SingleOrDefaultAsync(l => l.ListingId == id);
+        if (listing is not null && User.IsInRole("seller") && listing.Product.Seller.UserId == UserId) return NotFound();
         if (listing is null) return NotFound();
         ViewBag.Reviews = await db.Reviews.Include(r => r.Reviewer)
             .Where(r => r.ApprovalStatus == "approved" && r.OrderItem.Listing.ProductId == listing.ProductId)
@@ -64,7 +69,7 @@ public sealed class MarketController(StockMindDb db) : StockController
     }
 
     [Authorize(Roles = "buyer")]
-    public async Task<IActionResult> Favorites() => View(await Commerce.Available(db)
+    public async Task<IActionResult> Favorites() => View("~/Views/Preview/favorite/favorite.cshtml", await Commerce.Available(db)
         .Where(l => l.Favorites.Any(f => f.UserId == UserId)).ToListAsync());
 
     [Authorize(Roles = "buyer"), HttpPost]

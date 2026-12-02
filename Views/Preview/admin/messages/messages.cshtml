@@ -1,0 +1,60 @@
+@using StockMind.Models.Database
+@model IReadOnlyList<SupportTicket>
+@{
+    Layout = "~/Views/Shared/_AdminWorkspace.cshtml";
+    ViewData["Title"] = "Customer contact";
+    var state = ViewBag.State as string ?? "all";
+    var query = ViewBag.Query as string ?? "";
+}
+
+<header class="page-header contact-heading">
+  <div>
+    <span class="admin-page-eyebrow">CUSTOMER SUPPORT</span>
+    <h1>Contact inbox</h1>
+    <p>Review messages sent through the website and reply directly to customers.</p>
+  </div>
+</header>
+
+<form class="contact-toolbar" method="get" action="/admin/messages/messages.html">
+  <label class="contact-search"><i class="bi bi-search" aria-hidden="true"></i><span class="visually-hidden">Search messages</span><input type="search" name="q" value="@query" placeholder="Search by subject, message, name, or email"></label>
+  <label class="contact-state"><span class="visually-hidden">Message status</span><select name="state"><option value="open" selected="@(state == "open")">Open messages</option><option value="closed" selected="@(state == "closed")">Closed messages</option><option value="all" selected="@(state == "all")">All messages</option></select></label>
+  <button class="contact-button" type="submit"><i class="bi bi-funnel" aria-hidden="true"></i> Apply filters</button>
+</form>
+
+<section class="contact-results" aria-label="Customer messages">
+  <div class="contact-results-heading"><div><h2>Messages</h2><p>@Model.Count message@(Model.Count == 1 ? "" : "s") found</p></div><a class="contact-refresh" href="/admin/messages/messages.html?q=@Uri.EscapeDataString(query)&amp;state=@state"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Refresh</a></div>
+  @if (Model.Count == 0)
+  {
+    <div class="contact-empty"><span><i class="bi bi-inbox" aria-hidden="true"></i></span><h3>No messages found</h3><p>Try changing your search or status filter.</p></div>
+  }
+  else
+  {
+    <div class="inbox-messages">
+    @foreach (var ticket in Model)
+    {
+        var email = ticket.User?.Email ?? ticket.GuestEmail;
+        var sender = ticket.User?.FullName ?? email ?? "Website visitor";
+        var replyUrl = string.IsNullOrWhiteSpace(email) ? null : "mailto:" + email + "?subject=" + Uri.EscapeDataString("Re: " + ticket.Subject);
+        <article class="contact-card">
+          <div class="contact-card-top">
+            <div class="contact-sender"><span class="contact-avatar">@sender.Trim().Substring(0, 1).ToUpperInvariant()</span><div><strong>@sender</strong><small>@email</small></div></div>
+            <div class="contact-message-meta"><span class="contact-status @(ticket.TicketStatus == "closed" ? "is-closed" : "is-open")">@ticket.TicketStatus</span><time datetime="@ticket.CreatedAt.ToString("O")">@ticket.CreatedAt.ToString("MMM d, yyyy · h:mm tt")</time></div>
+          </div>
+          <h3>@ticket.Subject</h3>
+          <p class="contact-message-body">@ticket.Message</p>
+          <div class="contact-card-actions">
+            @if (replyUrl is not null) { <a class="contact-reply" href="@replyUrl"><i class="bi bi-reply" aria-hidden="true"></i> Reply by email</a> }
+            @if (ticket.TicketStatus != "closed")
+            {
+              <form asp-controller="Admin" asp-action="Close" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@ticket.TicketId"><input type="hidden" name="fromInbox" value="true">
+                <button class="contact-close" type="submit"><i class="bi bi-check2-circle" aria-hidden="true"></i> Close message</button>
+              </form>
+            }
+          </div>
+        </article>
+    }
+    </div>
+  }
+</section>

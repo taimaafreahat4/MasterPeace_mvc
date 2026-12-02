@@ -1,0 +1,29 @@
+@model IReadOnlyList<StockMind.Models.ConversationInboxRow>
+@{
+ ViewData["Title"] = "Seller communications";
+ var sellers = ViewBag.Sellers as IEnumerable<dynamic> ?? Array.Empty<dynamic>();
+ var categories = ViewBag.Categories as string[] ?? Array.Empty<string>();
+}
+<header class="page-header"><div><span class="admin-page-eyebrow">ADMIN · SELLER SUPPORT</span><h1>Seller communications</h1><p>Persistent conversations for store operations, commissions and clarifications.</p></div><div class="admin-profile"><span class="admin-avatar">SM</span><span>Administrator</span></div></header>
+<section class="communication-grid">
+ <form class="communication-card communication-start" asp-action="Start" method="post">
+  <span class="toolbar-eyebrow">NEW CONVERSATION</span><h2>Contact a seller</h2>
+  <label>Store<select name="SellerId" required><option value="">Choose store</option>@foreach (var s in sellers) { <option value="@s.SellerId">@s.StoreName</option> }</select></label>
+  <label>Subject<input name="Subject" maxlength="180" minlength="3" required></label>
+  <label>Topic<select name="Category">@foreach (var category in categories) { <option>@category</option> }</select></label>
+  <label>Message<textarea name="Message" rows="4" maxlength="4000" required></textarea></label>
+  <button type="submit" class="report-button">Start conversation</button>
+ </form>
+ <section class="communication-card communication-inbox">
+  <div class="communication-heading"><div><span class="toolbar-eyebrow">INBOX</span><h2>Conversations</h2></div><strong>@Model.Count</strong></div>
+  <form class="communication-filter" method="get"><input type="search" name="q" value="@ViewBag.Query" placeholder="Search seller, store, subject"><select name="status"><option value="">All statuses</option>@foreach (var status in (string[])ViewBag.Statuses) { <option value="@status" selected="@(ViewBag.Status == status)">@status</option> }</select><button type="submit" class="report-button">Filter</button></form>
+  @if (Model.Count == 0) { <p class="report-empty">No conversations match this filter.</p> }
+  else { <div class="communication-list">@foreach (var row in Model) {
+    <a class="communication-row" asp-action="Thread" asp-route-id="@row.Conversation.ConversationId">
+      <span class="communication-avatar">@row.StoreName[..Math.Min(1,row.StoreName.Length)]</span>
+      <span class="communication-copy"><strong>@row.Conversation.Subject</strong><small>@row.StoreName · @row.SellerName</small><span>@row.LastMessage</span></span>
+      <span class="communication-state"><em>@row.Conversation.ConversationStatus</em>@if (row.UnreadCount > 0) { <b>@row.UnreadCount new</b> }<small>@row.LastMessageAt?.ToString("MMM d, HH:mm")</small></span>
+    </a>
+  } </div> }
+ </section>
+</section>

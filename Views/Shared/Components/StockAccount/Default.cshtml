@@ -1,7 +1,8 @@
 @model StockMind.ViewComponents.StockAccountMenu
 @if (Model is null)
 {
-    <a class="stock-icon" asp-controller="Cart" asp-action="Index" aria-label="Shopping cart"><i class="fa-solid fa-cart-shopping"></i></a>
+    var guestCartCount = StockMind.Controllers.CartController.GuestCartCount(Context.Session);
+    <a class="stock-icon" asp-controller="Cart" asp-action="Index" aria-label="Shopping cart (@guestCartCount items)"><i class="fa-solid fa-cart-shopping"></i>@if (guestCartCount > 0) { <span class="stock-counter">@guestCartCount</span> }</a>
     <a class="stock-icon stock-heart" asp-controller="Market" asp-action="Favorites" aria-label="Favorites"><i class="fa-solid fa-heart"></i></a>
     <a class="stock-auth" asp-controller="Account" asp-action="Login">Login</a>
     <a class="stock-auth stock-signup" asp-controller="Account" asp-action="Register">Sign Up</a>
@@ -11,11 +12,11 @@ else
     <a class="stock-icon" asp-controller="Profile" asp-action="Notifications" aria-label="Notifications (@Model.Unread unread)">
         <i class="fa-regular fa-bell"></i>@if (Model.Unread > 0) { <span class="stock-counter">@Model.Unread</span> }
     </a>
+    <a class="stock-icon" asp-controller="Cart" asp-action="Index" aria-label="Shopping cart (@Model.Cart items)">
+        <i class="fa-solid fa-cart-shopping"></i>@if (Model.Cart > 0) { <span class="stock-counter">@Model.Cart</span> }
+    </a>
     @if (User.IsInRole("buyer"))
     {
-        <a class="stock-icon" asp-controller="Cart" asp-action="Index" aria-label="Shopping cart (@Model.Cart items)">
-            <i class="fa-solid fa-cart-shopping"></i><span class="stock-counter">@Model.Cart</span>
-        </a>
         <a class="stock-icon stock-heart" asp-controller="Market" asp-action="Favorites" aria-label="Favorites"><i class="fa-solid fa-heart"></i></a>
     }
     <details class="stock-account-menu">

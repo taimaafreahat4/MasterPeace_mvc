@@ -4,15 +4,15 @@
   var peak = Math.Max(1m, Model.MonthlyRevenue.Select(x => x.Sales).DefaultIfEmpty().Max());
 }
 <header class="report-detail-hero">
- <div><span class="admin-page-eyebrow">STORE REPORT</span><h1>@Model.Store.StoreName</h1><p>@Model.Store.User.FullName · @Model.Store.User.Email · @Model.Store.VerificationStatus</p></div>
- <div class="report-detail-actions"><a class="report-button report-button-light" asp-action="Index">All stores</a><button class="report-button" type="button" onclick="window.print()"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i>Download PDF</button><a class="report-button report-button-light" asp-action="Export" asp-route-from="@Model.Filters.From.ToString("yyyy-MM-dd")" asp-route-to="@Model.Filters.To.ToString("yyyy-MM-dd")">Export CSV</a></div>
+ <div class="report-detail-heading"><span class="admin-page-eyebrow">STORE REPORT</span><h1>@Model.Store.StoreName</h1><div class="report-seller-meta"><span><i class="bi bi-person" aria-hidden="true"></i>@Model.Store.User.FullName</span><span><i class="bi bi-envelope" aria-hidden="true"></i>@Model.Store.User.Email</span><span class="report-status">@Model.Store.VerificationStatus</span></div></div>
+ <div class="report-detail-actions"><a class="report-button report-button-light" asp-action="Index"><i class="bi bi-arrow-left" aria-hidden="true"></i>All stores</a><button class="report-button" type="button" onclick="window.print()"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i>Download PDF</button><a class="report-button report-button-light" asp-action="Export" asp-route-from="@Model.Filters.From.ToString("yyyy-MM-dd")" asp-route-to="@Model.Filters.To.ToString("yyyy-MM-dd")"><i class="bi bi-file-earmark-spreadsheet" aria-hidden="true"></i>Export CSV</a></div>
 </header>
-<form class="controls report-filters" method="get">
+<form class="controls report-filters report-detail-filters" method="get">
  <input type="hidden" name="id" value="@Model.Store.SellerId">
- <label>From <input type="date" name="from" value="@Model.Filters.From.ToString("yyyy-MM-dd")"></label>
- <label>To <input type="date" name="to" value="@Model.Filters.To.ToString("yyyy-MM-dd")"></label>
- <label>Order status <select name="orderStatus"><option value="">All paid orders</option>@foreach (var status in new[] { "processing", "shipped", "delivered", "cancelled" }) { <option value="@status" selected="@(Model.Filters.OrderStatus == status)">@status</option> }</select></label>
- <button class="report-button" type="submit">Apply filters</button>
+ <label><span>From date</span><input type="date" name="from" value="@Model.Filters.From.ToString("yyyy-MM-dd")"></label>
+ <label><span>To date</span><input type="date" name="to" value="@Model.Filters.To.ToString("yyyy-MM-dd")"></label>
+ <label><span>Order status</span><select name="orderStatus"><option value="">All paid orders</option>@foreach (var status in new[] { "processing", "shipped", "delivered", "cancelled" }) { <option value="@status" selected="@(Model.Filters.OrderStatus == status)">@status</option> }</select></label>
+ <div class="report-detail-filter-action"><span>Update report</span><button class="report-button" type="submit"><i class="bi bi-funnel" aria-hidden="true"></i>Apply filters</button></div>
 </form>
 <div class="report-facts"><span>Seller since <strong>@Model.Store.CreatedAt.ToString("yyyy-MM-dd")</strong></span><span>City <strong>@(Model.Store.City ?? "—")</strong></span><span>Country <strong>@(Model.Store.Country ?? "—")</strong></span><span>AI subscription <strong>verified receipts only</strong></span></div>
 <section class="report-summary">

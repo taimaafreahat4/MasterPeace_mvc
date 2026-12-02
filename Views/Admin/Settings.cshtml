@@ -1,8 +1,92 @@
 @model IEnumerable<SiteSetting>
-@{ ViewData["Title"] = "Site settings"; }
-<h1>Site settings</h1><partial name="_Nav" />
-@foreach (var item in Model)
+@{
+    ViewData["Title"] = "Site settings";
+    var settings = Model.ToList();
+}
+
+<header class="page-header settings-page-header">
+    <div>
+        <span class="admin-page-eyebrow">PLATFORM CONFIGURATION</span>
+        <h1>Site settings</h1>
+        <p>Review and update the configuration values stored for Stock Mind.</p>
+    </div>
+    <div class="settings-count"><span class="bi bi-sliders2" aria-hidden="true"></span><strong>@settings.Count</strong><span>configuration @(settings.Count == 1 ? "value" : "values")</span></div>
+</header>
+
+<partial name="_Nav" />
+
+<section class="settings-overview" aria-labelledby="settings-overview-title">
+    <div class="settings-overview-icon"><span class="bi bi-shield-check" aria-hidden="true"></span></div>
+    <div>
+        <h2 id="settings-overview-title">Configuration overview</h2>
+        <p>Values are saved individually. Only settings used by an application feature affect that feature.</p>
+    </div>
+</section>
+
+@if (settings.Count == 0)
 {
-<form class="panel form" asp-action="Settings" method="post"><input type="hidden" name="key" value="@item.SettingKey">
-<label>@item.SettingKey <textarea name="value" maxlength="2000">@item.SettingValue</textarea></label><button>Save setting</button></form>
+    <section class="settings-empty" role="status">
+        <span class="bi bi-sliders2-vertical" aria-hidden="true"></span>
+        <h2>No configuration values yet</h2>
+        <p>There are no site settings to manage in this environment.</p>
+    </section>
+}
+else
+{
+    <section class="settings-grid" aria-label="Editable site settings">
+        @foreach (var item in settings)
+        {
+            var inputId = "setting-" + item.SettingKey.Replace('.', '-');
+            var isBoolean = bool.TryParse(item.SettingValue, out var enabled);
+            var heading = item.SettingKey switch
+            {
+                "demo.currency" => "Demo currency",
+                "demo.maintenance" => "Maintenance flag",
+                _ => item.SettingKey.Replace('.', ' ').Replace('_', ' ')
+            };
+            var description = item.SettingKey switch
+            {
+                "demo.currency" => "Currency code used by demo storefront data.",
+                "demo.maintenance" => "Stored platform maintenance value.",
+                _ => "Configuration value saved in the site settings store."
+            };
+
+            <article class="setting-card">
+                <div class="setting-card-heading">
+                    <span class="setting-card-icon"><span class="bi bi-sliders" aria-hidden="true"></span></span>
+                    <div>
+                        <h2>@heading</h2>
+                        <p>@description</p>
+                    </div>
+                </div>
+                <div class="setting-key-row"><span>Setting key</span><code>@item.SettingKey</code></div>
+                <form class="setting-editor" asp-action="Settings" method="post">
+                    <input type="hidden" name="key" value="@item.SettingKey">
+                    <div class="setting-field">
+                        <label for="@inputId">Current value</label>
+                        @if (isBoolean)
+                        {
+                            <select id="@inputId" name="value" aria-describedby="@inputId-help">
+                                <option value="true" selected="@enabled">Enabled</option>
+                                <option value="false" selected="@(!enabled)">Disabled</option>
+                            </select>
+                        }
+                        else if ((item.SettingValue?.Length ?? 0) <= 120)
+                        {
+                            <input id="@inputId" name="value" type="text" maxlength="2000" value="@item.SettingValue" aria-describedby="@inputId-help">
+                        }
+                        else
+                        {
+                            <textarea id="@inputId" name="value" rows="3" maxlength="2000" aria-describedby="@inputId-help">@item.SettingValue</textarea>
+                        }
+                        <small id="@inputId-help">You can update this value and save it independently.</small>
+                    </div>
+                    <div class="setting-card-footer">
+                        <span><span class="bi bi-info-circle" aria-hidden="true"></span> Changes are recorded with your administrator account.</span>
+                        <button type="submit"><span class="bi bi-check2" aria-hidden="true"></span> Save changes</button>
+                    </div>
+                </form>
+            </article>
+        }
+    </section>
 }

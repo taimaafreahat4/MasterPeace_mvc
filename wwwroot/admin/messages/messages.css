@@ -2,9 +2,9 @@
 .contact-heading h1{font-size:clamp(30px,3vw,40px)}
 .contact-toolbar{display:flex;align-items:center;gap:10px;margin:0 0 20px;padding:14px;border:1px solid var(--admin-theme-line);border-radius:16px;background:#fff;box-shadow:var(--admin-theme-shadow)}
 .contact-search{display:flex;flex:1 1 320px;align-items:center;gap:10px;min-width:0;height:46px;padding:0 13px;border:1px solid #e2e7f0;border-radius:11px;background:#fbfcff;color:#78859b}
-.contact-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#182847;font:500 14px Inter,system-ui,sans-serif}
-.contact-state select{height:46px;min-width:155px;padding:0 12px;border:1px solid #e2e7f0;border-radius:11px;background:#fff;color:#263650;font:600 13px Inter,system-ui,sans-serif}
-.contact-button,.contact-refresh,.contact-reply,.contact-close{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 15px;border:1px solid transparent;border-radius:10px;font:700 13px Inter,system-ui,sans-serif;text-decoration:none;cursor:pointer;transition:background .16s,border-color .16s,transform .16s}
+.contact-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#182847;font:500 14px var(--admin-font)}
+.contact-state select{height:46px;min-width:155px;padding:0 12px;border:1px solid #e2e7f0;border-radius:11px;background:#fff;color:#263650;font:600 13px var(--admin-font)}
+.contact-button,.contact-refresh,.contact-reply,.contact-close{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 15px;border:1px solid transparent;border-radius:10px;font:700 13px var(--admin-font);text-decoration:none;cursor:pointer;transition:background .16s,border-color .16s,transform .16s}
 .contact-button{background:#7545e9;color:#fff}.contact-button:hover{background:#6335d4;transform:translateY(-1px)}
 .contact-results{padding:22px;border:1px solid var(--admin-theme-line);border-radius:18px;background:#fff;box-shadow:var(--admin-theme-shadow)}
 .contact-results-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px}

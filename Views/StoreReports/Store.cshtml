@@ -16,14 +16,14 @@
 </form>
 <div class="report-facts"><span>Seller since <strong>@Model.Store.CreatedAt.ToString("yyyy-MM-dd")</strong></span><span>City <strong>@(Model.Store.City ?? "—")</strong></span><span>Country <strong>@(Model.Store.Country ?? "—")</strong></span><span>AI subscription <strong>verified receipts only</strong></span></div>
 <section class="report-summary">
- <article><span>Net paid product sales</span><strong>JOD @Model.NetSales.ToString("N2")</strong></article>
- <article><span>Platform commission · 30%</span><strong>JOD @Model.Commission.ToString("N2")</strong></article>
- <article><span>Seller share · 70%</span><strong>JOD @Model.SellerEarnings.ToString("N2")</strong></article>
- <article><span>Commission outstanding</span><strong>JOD @Model.OutstandingCommission.ToString("N2")</strong></article>
- <article><span>AI subscription revenue</span><strong>JOD @Model.AiSubscriptionRevenue.ToString("N2")</strong></article>
- <article><span>Current available inventory</span><strong>@Model.AvailableUnits.ToString("N0") units</strong></article>
- <article><span>Paid orders · period</span><strong>@Model.PaidOrderCount</strong></article>
- <article><span>Current listed products</span><strong>@Model.ProductCount</strong></article>
+ <article><span class="report-summary-icon"><i class="bi bi-currency-exchange" aria-hidden="true"></i></span><div><span>Net paid product sales</span><strong>JOD @Model.NetSales.ToString("N2")</strong></div></article>
+ <article><span class="report-summary-icon"><i class="bi bi-percent" aria-hidden="true"></i></span><div><span>Platform commission · 30%</span><strong>JOD @Model.Commission.ToString("N2")</strong></div></article>
+ <article><span class="report-summary-icon"><i class="bi bi-pie-chart" aria-hidden="true"></i></span><div><span>Seller share · 70%</span><strong>JOD @Model.SellerEarnings.ToString("N2")</strong></div></article>
+ <article><span class="report-summary-icon"><i class="bi bi-hourglass-split" aria-hidden="true"></i></span><div><span>Commission outstanding</span><strong>JOD @Model.OutstandingCommission.ToString("N2")</strong></div></article>
+ <article><span class="report-summary-icon"><i class="bi bi-stars" aria-hidden="true"></i></span><div><span>AI subscription revenue</span><strong>JOD @Model.AiSubscriptionRevenue.ToString("N2")</strong></div></article>
+ <article><span class="report-summary-icon"><i class="bi bi-box-seam" aria-hidden="true"></i></span><div><span>Current available inventory</span><strong>@Model.AvailableUnits.ToString("N0") units</strong></div></article>
+ <article><span class="report-summary-icon"><i class="bi bi-receipt" aria-hidden="true"></i></span><div><span>Paid orders · period</span><strong>@Model.PaidOrderCount</strong></div></article>
+ <article><span class="report-summary-icon"><i class="bi bi-tag" aria-hidden="true"></i></span><div><span>Current listed products</span><strong>@Model.ProductCount</strong></div></article>
 </section>
 <section class="report-panel">
  <div class="report-panel-heading"><div><span class="toolbar-eyebrow">ACTUAL LEDGER ACTIVITY</span><h2>Sales and commissions by month</h2></div><span class="report-caption">Historical values use order-item sale-time snapshots.</span></div>

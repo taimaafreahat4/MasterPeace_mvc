@@ -1,4 +1,4 @@
-:root{--admin-font:"Manrope","Inter",system-ui,sans-serif;--admin-ink:#142345;--admin-muted:#78849c;--admin-line:#e8ebf3;--admin-purple:#7545e9;--admin-bg:#f6f7fb}
+:root{--admin-font:"Segoe UI",Arial,sans-serif;--admin-ink:#142345;--admin-muted:#78849c;--admin-line:#e8ebf3;--admin-purple:#7545e9;--admin-bg:#f6f7fb}
 *{box-sizing:border-box}
 body.admin-dashboard-page{margin:0;min-width:320px;min-height:100vh;background:var(--admin-bg);color:var(--admin-ink);font-family:var(--admin-font)}
 .dashboard{width:min(100% - 318px,1500px);margin-left:294px;padding:38px 32px 40px}

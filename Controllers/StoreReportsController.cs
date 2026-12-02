@@ -15,6 +15,20 @@ public sealed class StoreReportsController(StockMindDb db, BusinessCalendar cale
     public async Task<IActionResult> Index(DateTime? from, DateTime? to, string? orderStatus)
     {
         var filters = Resolve(from, to, orderStatus);
+        return View(await BuildReportAsync(filters));
+    }
+
+    [HttpGet]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> Snapshot(DateTime? from, DateTime? to, string? orderStatus)
+    {
+        var filters = Resolve(from, to, orderStatus);
+        var report = await BuildReportAsync(filters);
+        return Json(new { updatedAtUtc = DateTime.UtcNow, report });
+    }
+
+    private async Task<StoreReportsPage> BuildReportAsync(StoreReportFilters filters)
+    {
         var (fromUtc, untilUtc) = UtcBounds(filters);
         var sellers = await db.SellerProfiles.AsNoTracking().Include(s => s.User).OrderBy(s => s.StoreName).ToListAsync();
         var inventory = await db.Products.AsNoTracking().Where(p => p.Status != "archived")
@@ -46,7 +60,7 @@ public sealed class StoreReportsController(StockMindDb db, BusinessCalendar cale
             rows.Sum(x => x.ProductCount), rows.Sum(x => x.AvailableUnits), rows.Sum(x => x.SoldUnits),
             rows.Sum(x => x.PaidOrders), rows.Sum(x => x.NetProductSales), rows.Sum(x => x.Commission),
             rows.Sum(x => x.AiSubscriptionRevenue), monthly);
-        return View(page);
+        return page;
     }
 
     public async Task<IActionResult> Store(long id, DateTime? from, DateTime? to, string? orderStatus)

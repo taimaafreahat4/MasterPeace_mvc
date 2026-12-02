@@ -4,13 +4,16 @@
     var peak = Math.Max(1m, Model.MonthlyRevenue.Select(x => x.Sales).DefaultIfEmpty().Max());
 }
 
+<div id="store-report" data-snapshot-url="@Url.Action("Snapshot", "StoreReports")" data-refresh-seconds="60">
+<div class="report-print-brand" aria-hidden="true"><strong>Stock Mind</strong><span>Marketplace revenue report</span></div>
 <header class="page-header report-page-header">
     <div>
         <span class="admin-page-eyebrow">REVENUE MANAGEMENT</span>
         <h1>Store reports</h1>
         <p>Track approved stores, paid marketplace sales, commission, seller earnings, and subscription revenue.</p>
+        <small class="report-update-note"><span class="bi bi-info-circle" aria-hidden="true"></span>New sales appear after delivery and payment confirmation are recorded.</small>
     </div>
-    <div class="report-header-badge"><span class="bi bi-bar-chart-line" aria-hidden="true"></span><span>Marketplace overview</span></div>
+    <div class="report-header-actions"><div class="report-live-status" role="status"><span class="report-live-dot"></span><span>Live report</span><small>Refreshes every 60 seconds</small><small>Last updated <time id="report-last-updated">—</time></small></div><button class="report-button report-button-light report-refresh-button" type="button" id="report-refresh"><span class="bi bi-arrow-clockwise" aria-hidden="true"></span>Refresh now</button><button class="report-button report-pdf-button" type="button" onclick="window.print()"><span class="bi bi-file-earmark-pdf" aria-hidden="true"></span>Download PDF</button></div>
 </header>
 
 <form class="controls report-filters" method="get" aria-label="Filter store reports">
@@ -30,14 +33,14 @@
 </form>
 
 <section class="stats report-stats" aria-label="Marketplace totals">
-    <article class="stat-card"><div class="icon"><i class="bi bi-shop" aria-hidden="true"></i></div><div class="report-stat-copy"><p>Registered stores</p><h2>@Model.StoreCount</h2><small>@Model.ActiveStores approved · @Model.PendingStores pending</small></div></article>
-    <article class="stat-card"><div class="icon"><i class="bi bi-box-seam" aria-hidden="true"></i></div><div class="report-stat-copy"><p>Active products</p><h2>@Model.ProductCount</h2><small>@Model.AvailableUnits.ToString("N0") available units</small></div></article>
-    <article class="stat-card"><div class="icon"><i class="bi bi-currency-exchange" aria-hidden="true"></i></div><div class="report-stat-copy"><p>Net paid product sales</p><h2>JOD @Model.NetProductSales.ToString("N2")</h2><small>@Model.PaidOrders paid orders · @Model.SoldUnits sold units</small></div></article>
-    <article class="stat-card"><div class="icon"><i class="bi bi-percent" aria-hidden="true"></i></div><div class="report-stat-copy"><p>Accrued marketplace commission</p><h2>JOD @Model.Commission.ToString("N2")</h2><small>30% of eligible ledgered sales</small></div></article>
-    <article class="stat-card"><div class="icon"><i class="bi bi-stars" aria-hidden="true"></i></div><div class="report-stat-copy"><p>Verified AI subscription revenue</p><h2>JOD @Model.AiSubscriptionRevenue.ToString("N2")</h2><small>Demo payments excluded</small></div></article>
+    <article class="stat-card"><div class="icon"><i class="bi bi-shop" aria-hidden="true"></i></div><div class="report-stat-copy"><p>Registered stores</p><h2 data-report-value="storeCount">@Model.StoreCount</h2><small data-report-note="stores">@Model.ActiveStores approved · @Model.PendingStores pending</small></div></article>
+    <article class="stat-card"><div class="icon"><i class="bi bi-box-seam" aria-hidden="true"></i></div><div class="report-stat-copy"><p>Active products</p><h2 data-report-value="productCount">@Model.ProductCount</h2><small data-report-note="inventory">@Model.AvailableUnits.ToString("N0") available units</small></div></article>
+    <article class="stat-card"><div class="icon"><i class="bi bi-currency-exchange" aria-hidden="true"></i></div><div class="report-stat-copy"><p>Net paid product sales</p><h2 data-report-value="sales">JOD @Model.NetProductSales.ToString("N2")</h2><small data-report-note="orders">@Model.PaidOrders paid orders · @Model.SoldUnits sold units</small></div></article>
+    <article class="stat-card"><div class="icon"><i class="bi bi-percent" aria-hidden="true"></i></div><div class="report-stat-copy"><p>Accrued marketplace commission</p><h2 data-report-value="commission">JOD @Model.Commission.ToString("N2")</h2><small>30% of eligible ledgered sales</small></div></article>
+    <article class="stat-card"><div class="icon"><i class="bi bi-stars" aria-hidden="true"></i></div><div class="report-stat-copy"><p>Verified AI subscription revenue</p><h2 data-report-value="subscriptions">JOD @Model.AiSubscriptionRevenue.ToString("N2")</h2><small>Demo payments excluded</small></div></article>
 </section>
 
-<section class="report-panel report-revenue-panel">
+<section class="report-panel report-revenue-panel" id="report-revenue">
     <div class="report-panel-heading">
         <div><span class="toolbar-eyebrow">ACTUAL LEDGER ACTIVITY</span><h2>Monthly platform income</h2><p>Sales and commission are shown separately from paid subscription revenue.</p></div>
         <span class="report-panel-period"><span class="bi bi-calendar-range" aria-hidden="true"></span>@Model.Filters.From.ToString("MMM d, yyyy") – @Model.Filters.To.ToString("MMM d, yyyy")</span>
@@ -48,7 +51,7 @@
     }
     else
     {
-        <div class="report-chart" role="img" aria-label="Monthly net sales and commission chart">
+        <div class="report-chart" id="report-chart" role="img" aria-label="Monthly net sales and commission chart">
             @foreach (var point in Model.MonthlyRevenue)
             {
                 var height = Math.Max(4, (double)(point.Sales / peak * 100));
@@ -65,7 +68,7 @@
 <section class="table-container report-table-container">
     <div class="table-header"><div><span class="toolbar-eyebrow">SELLER PERFORMANCE</span><h2>All stores</h2><p>Revenue is based on recorded eligible commission entries for the selected period.</p></div><span class="report-store-count">@Model.Stores.Count @(Model.Stores.Count == 1 ? "store" : "stores")</span></div>
     <div class="table-wrap">
-        <table><thead><tr><th>Store / seller</th><th>Status</th><th>Products</th><th>Inventory</th><th>Sold</th><th>Paid orders</th><th>Net sales</th><th>30% commission</th><th>Seller 70%</th><th>Commission due</th><th>AI revenue</th><th>Report</th></tr></thead><tbody>
+        <table><thead><tr><th>Store / seller</th><th>Status</th><th>Products</th><th>Inventory</th><th>Sold</th><th>Paid orders</th><th>Net sales</th><th>30% commission</th><th>Seller 70%</th><th>Commission due</th><th>AI revenue</th><th>Report</th></tr></thead><tbody id="report-stores">
         @foreach (var store in Model.Stores)
         {
             <tr><td><strong>@store.StoreName</strong><small>@store.SellerName · @store.Email</small></td><td><span class="report-status">@store.VerificationStatus</span></td><td>@store.ProductCount</td><td>@store.AvailableUnits.ToString("N0")</td><td>@store.SoldUnits.ToString("N0")</td><td>@store.PaidOrders</td><td>JOD @store.NetProductSales.ToString("N2")</td><td>JOD @store.Commission.ToString("N2")</td><td>JOD @store.SellerEarnings.ToString("N2")</td><td>JOD @store.OutstandingCommission.ToString("N2")</td><td>JOD @store.AiSubscriptionRevenue.ToString("N2")</td><td><a class="report-link" asp-action="Store" asp-route-id="@store.SellerId" asp-route-from="@Model.Filters.From.ToString("yyyy-MM-dd")" asp-route-to="@Model.Filters.To.ToString("yyyy-MM-dd")" asp-route-orderStatus="@Model.Filters.OrderStatus">View report <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a></td></tr>
@@ -77,3 +80,6 @@
         <div class="report-empty-state report-empty-table" role="status"><span class="bi bi-shop-window" aria-hidden="true"></span><strong>No stores found</strong><p>There are no registered stores in the current database.</p></div>
     }
 </section>
+<footer class="report-print-footer"><span>Stock Mind · Marketplace revenue report</span><span>Generated <time id="report-print-date">@DateTime.Now.ToString("yyyy-MM-dd HH:mm")</time></span></footer>
+</div>
+<script src="~/admin/store-reports/store-reports.js" asp-append-version="true"></script>

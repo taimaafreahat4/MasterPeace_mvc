@@ -60,7 +60,7 @@ Track and manage customer orders
 
 
 
-<div class="admin-profile"><span class="admin-avatar" aria-hidden="true">SM</span><span>Administrator</span></div>
+<div class="orders-header-actions"><span class="admin-profile"><span class="admin-avatar" aria-hidden="true">SM</span><span>Administrator</span></span><button class="report-button orders-pdf-button" type="button" onclick="window.print()"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i>Download PDF</button></div>
 
 
 </header>
@@ -573,6 +573,8 @@ Cancelled
 
 
 </section>
+
+<footer class="orders-print-footer"><span>Stock Mind · Order management report</span><span id="orders-print-meta">All orders · Generated @DateTime.Now.ToString("yyyy-MM-dd HH:mm")</span></footer>
 
 
 

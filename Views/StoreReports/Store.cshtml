@@ -5,7 +5,7 @@
 }
 <header class="report-detail-hero">
  <div><span class="admin-page-eyebrow">STORE REPORT</span><h1>@Model.Store.StoreName</h1><p>@Model.Store.User.FullName · @Model.Store.User.Email · @Model.Store.VerificationStatus</p></div>
- <div class="report-detail-actions"><a class="report-button report-button-light" asp-action="Index">All stores</a><button class="report-button" type="button" onclick="window.print()">Print report</button><a class="report-button report-button-light" asp-action="Export" asp-route-from="@Model.Filters.From.ToString("yyyy-MM-dd")" asp-route-to="@Model.Filters.To.ToString("yyyy-MM-dd")">Export CSV</a></div>
+ <div class="report-detail-actions"><a class="report-button report-button-light" asp-action="Index">All stores</a><button class="report-button" type="button" onclick="window.print()"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i>Download PDF</button><a class="report-button report-button-light" asp-action="Export" asp-route-from="@Model.Filters.From.ToString("yyyy-MM-dd")" asp-route-to="@Model.Filters.To.ToString("yyyy-MM-dd")">Export CSV</a></div>
 </header>
 <form class="controls report-filters" method="get">
  <input type="hidden" name="id" value="@Model.Store.SellerId">

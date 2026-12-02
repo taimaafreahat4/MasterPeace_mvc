@@ -1,6 +1,17 @@
 .report-page-header{align-items:flex-end}
 .report-header-badge{display:inline-flex;align-items:center;gap:9px;padding:11px 14px;border:1px solid #e6defd;border-radius:13px;background:#fbf9ff;color:#6335d3;font-size:12px;font-weight:700;white-space:nowrap}
 .report-header-badge .bi{font-size:15px}
+.report-update-note{display:flex;align-items:center;gap:6px;margin-top:7px;color:#78859b;font-size:10px;line-height:1.45}
+.report-update-note .bi{color:#7850dc}
+.report-header-actions{display:flex;align-items:center;justify-content:flex-end;gap:9px;flex-wrap:wrap}
+.report-live-status{display:grid;grid-template-columns:10px auto;align-items:center;column-gap:7px;color:#455570;font-size:11px;font-weight:750}
+.report-live-status small{grid-column:2;color:#7e8aa0;font-size:10px;font-weight:500;line-height:1.4}
+.report-live-dot{grid-row:1/3;width:8px;height:8px;border-radius:50%;background:#1fb783;box-shadow:0 0 0 4px #e5f8f0}
+.report-refresh-error .report-live-dot{background:#dc6b55;box-shadow:0 0 0 4px #fff0ec}
+.report-refresh-button.is-refreshing .bi{animation:report-spin .9s linear infinite}
+.report-refresh-button:disabled{opacity:.65;cursor:wait}
+.report-print-brand,.report-print-footer{display:none}
+@keyframes report-spin{to{transform:rotate(360deg)}}
 .report-filters{display:grid;grid-template-columns:minmax(190px,.72fr) minmax(0,2fr);align-items:center;gap:22px;padding:18px 20px;border:1px solid var(--admin-theme-line);border-radius:18px;background:#fff;box-shadow:var(--admin-theme-shadow)}
 .report-filter-intro{display:flex;align-items:center;gap:12px;min-width:0}
 .report-filter-icon{display:grid;width:42px;height:42px;flex:none;place-items:center;border:1px solid #e8e0ff;border-radius:13px;background:#f2edff;color:var(--admin-theme-purple)}
@@ -76,3 +87,30 @@
 @media(max-width:750px){.report-page-header{align-items:flex-start;flex-direction:column}.report-filter-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.report-filter-actions{grid-column:1/-1}.report-filter-actions>*{flex:1}.report-panel{padding:17px}.report-panel-heading{align-items:flex-start;flex-direction:column}.report-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.report-detail-hero{flex-direction:column}.report-chart{height:190px}.report-table-container{padding-inline:15px}}
 @media(max-width:460px){.report-stats,.report-summary{grid-template-columns:1fr}.report-filter-controls{grid-template-columns:1fr}.report-filter-actions{grid-column:auto;flex-direction:column}.report-filter-actions>*{width:100%}.report-stats .stat-card{min-height:unset}.report-panel-period{white-space:normal}.report-chart{height:165px}}
 @media(prefers-reduced-motion:reduce){.report-button{transition:none}}
+
+@media print{
+ @page{size:A4 landscape;margin:12mm}
+ html,body{background:#fff!important;color:#172847!important}
+ body.admin-theme :is(.content,.dashboard,.moderation-content){width:100%!important;margin:0!important;padding:0!important}
+ .admin-sidebar,.admin-section-nav,.report-header-actions,.report-detail-actions,.report-filter-intro,.report-filter-actions,.report-link i,.statement-actions{display:none!important}
+ #store-report{width:100%;max-width:none;margin:0 auto}
+ .report-print-brand{display:flex;align-items:center;justify-content:space-between;margin:0 0 12px;padding:0 0 10px;border-bottom:2px solid #7545e9;color:#172847}
+ .report-print-brand strong{font-size:18px;font-weight:800}.report-print-brand span{color:#697792;font-size:10px}
+ .report-page-header{margin:0 0 10px!important;padding:0 0 8px!important;border:0!important}
+ .report-page-header h1{font-size:23px!important}.report-page-header p{margin-top:3px!important;font-size:10px!important}
+ .report-filters{display:flex;gap:14px;margin:0 0 10px;padding:8px 10px;border-radius:8px;box-shadow:none}
+ .report-filter-controls{display:flex;gap:14px}.report-filter-controls label{font-size:9px}.report-filter-controls input,.report-filter-controls select{min-height:24px;padding:2px 4px;border:0;background:#fff;font-size:9px;appearance:none}
+ .report-stats{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:7px!important;margin:0 0 10px!important}
+ .report-stats .stat-card{min-height:70px!important;gap:7px!important;padding:8px!important;border-radius:9px!important;box-shadow:none!important}
+ .report-stats .icon{width:27px!important;height:27px!important;border-radius:8px!important}.report-stats .icon .bi{font-size:12px!important}
+ .report-stats .stat-card p{min-height:0!important;margin:0 0 2px!important;font-size:8px!important}.report-stats .stat-card h2{font-size:12px!important}.report-stats .stat-card small{margin-top:2px!important;font-size:7px!important}
+ .report-panel{margin:0 0 10px!important;padding:10px!important;border-radius:9px!important;box-shadow:none!important;break-inside:avoid}
+ .report-panel-heading{flex-direction:row!important;align-items:center!important}.report-panel-heading h2{margin-top:2px!important;font-size:13px!important}.report-panel-heading p,.report-panel-period{font-size:8px!important}
+ .report-chart{height:95px!important;margin-top:7px!important;gap:7px!important}.report-chart-column small{font-size:7px!important}.report-legend{margin-top:5px!important;font-size:7px!important}
+ .report-table-container{margin-top:0!important;padding:0 8px 8px!important;overflow:visible!important;border-radius:9px!important;box-shadow:none!important;break-inside:auto}
+ .report-table-container .table-header{padding:8px 0!important}.report-table-container h2{font-size:13px!important}.report-table-container .table-header p{font-size:8px!important}
+ .report-table-container .table-wrap{overflow:visible!important;border-radius:0!important}.report-table-container table{width:100%!important;white-space:normal!important;font-size:7px!important}
+ .report-table-container th,.report-table-container td{padding:4px!important;font-size:7px!important;line-height:1.25!important}.report-table-container td small{font-size:6px!important;overflow-wrap:anywhere}
+ .report-print-footer{display:flex;justify-content:space-between;margin-top:8px;padding-top:6px;border-top:1px solid #dfe4ed;color:#71809a;font-size:8px}
+ .report-status{padding:2px 5px!important;font-size:7px!important}
+}

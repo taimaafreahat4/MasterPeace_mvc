@@ -3,7 +3,7 @@
   ViewData["Title"] = "Monthly statement";
   var statement = Model.Statement;
 }
-<header class="report-detail-hero"><div><span class="admin-page-eyebrow">MONTHLY FINANCIAL STATEMENT</span><h1>@statement.StoreNameSnapshot · @statement.StatementMonth.ToString("MMMM yyyy")</h1><p>Status: @statement.StatementStatus · Generated @statement.GeneratedAt.ToString("yyyy-MM-dd HH:mm") UTC</p></div><div class="report-detail-actions"><a class="report-button report-button-light" asp-action="Store" asp-route-id="@statement.SellerId">Store report</a><button class="report-button" type="button" onclick="window.print()">Print statement</button></div></header>
+<header class="report-detail-hero"><div><span class="admin-page-eyebrow">MONTHLY FINANCIAL STATEMENT</span><h1>@statement.StoreNameSnapshot · @statement.StatementMonth.ToString("MMMM yyyy")</h1><p>Status: @statement.StatementStatus · Generated @statement.GeneratedAt.ToString("yyyy-MM-dd HH:mm") UTC</p></div><div class="report-detail-actions"><a class="report-button report-button-light" asp-action="Store" asp-route-id="@statement.SellerId">Store report</a><button class="report-button" type="button" onclick="window.print()"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i>Download PDF</button></div></header>
 <section class="report-summary">
  <article><span class="report-summary-icon"><i class="bi bi-currency-exchange" aria-hidden="true"></i></span><div><span>Net product sales</span><strong>JOD @statement.NetProductSales.ToString("N2")</strong></div></article>
  <article><span class="report-summary-icon"><i class="bi bi-percent" aria-hidden="true"></i></span><div><span>Platform commission · 30%</span><strong>JOD @statement.CommissionAmount.ToString("N2")</strong></div></article>

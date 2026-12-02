@@ -47,7 +47,7 @@ Manage sellers, stores and approvals
     <td>@seller.City @seller.Country</td><td><span class="pill">@seller.VerificationStatus</span></td>
     <td><form class="inline seller-review-actions" asp-action="Verify" asp-route-id="@seller.SellerId" method="post">
         <input type="hidden" name="returnToSellers" value="true">
-        <button class="seller-approve" name="approve" value="true"><i class="bi bi-check2" aria-hidden="true"></i>Approve</button><button class="seller-reject" name="approve" value="false"><i class="bi bi-x-lg" aria-hidden="true"></i>Reject</button>
+        <button type="submit" class="seller-approve" name="approve" value="true"><i class="bi bi-check2-circle" aria-hidden="true"></i><span>Approve</span></button><button type="submit" class="seller-reject" name="approve" value="false"><i class="bi bi-x-circle" aria-hidden="true"></i><span>Reject</span></button>
     </form></td></tr>
 }</tbody>
 </table></div>

@@ -31,7 +31,7 @@ body.admin-theme :is(.table-container th,.overview-panel th,.moderation-table th
 body.admin-theme :is(.table-container td,.overview-panel td,.moderation-table td){padding:15px;color:#35435d}
 body.admin-theme :is(.table-header button,.setting-card button,.profile-card button,.queue-action,.moderation-tab){font-family:var(--admin-font);font-size:14px}
 body.admin-theme .seller-review-actions{display:flex;align-items:center;gap:8px;min-width:150px}
-body.admin-theme .seller-review-actions button{display:inline-flex;min-height:36px;align-items:center;justify-content:center;gap:6px;padding:0 11px;border:1px solid #d8ceff;border-radius:9px;background:#f6f2ff;color:#6233d2;font-family:var(--admin-font);font-size:12px;font-weight:750;line-height:1;white-space:nowrap;cursor:pointer;transition:background .16s,border-color .16s,color .16s,transform .16s}
+body.admin-theme .table-container .seller-review-actions button{appearance:none;-webkit-appearance:none;display:inline-flex;min-height:36px;align-items:center;justify-content:center;gap:6px;padding:0 12px;border:1px solid #d8ceff;border-radius:9px;background:#f6f2ff!important;color:#6233d2!important;font-family:var(--admin-font);font-size:12px;font-weight:750;line-height:1;white-space:nowrap;cursor:pointer;box-shadow:0 2px 5px rgba(36,30,80,.06);transition:background .16s,border-color .16s,color .16s,transform .16s}
 body.admin-theme .seller-review-actions button:hover{transform:translateY(-1px);border-color:#7545e9;background:#eee7ff}
 body.admin-theme .seller-review-actions .seller-approve{border-color:#c9eddd;background:#effaf5;color:#16805b}
 body.admin-theme .seller-review-actions .seller-approve:hover{border-color:#27a978;background:#def5e9}

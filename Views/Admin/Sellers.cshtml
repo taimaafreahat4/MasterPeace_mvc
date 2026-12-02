@@ -45,9 +45,9 @@ Manage sellers, stores and approvals
 {
     <tr data-filter="@seller.VerificationStatus"><td><strong>@seller.StoreName</strong></td><td>@seller.User.FullName<br><small>@seller.User.Email</small></td>
     <td>@seller.City @seller.Country</td><td><span class="pill">@seller.VerificationStatus</span></td>
-    <td><form class="inline" asp-action="Verify" asp-route-id="@seller.SellerId" method="post">
+    <td><form class="inline seller-review-actions" asp-action="Verify" asp-route-id="@seller.SellerId" method="post">
         <input type="hidden" name="returnToSellers" value="true">
-        <button name="approve" value="true">Approve</button><button class="danger" name="approve" value="false">Reject</button>
+        <button class="seller-approve" name="approve" value="true"><i class="bi bi-check2" aria-hidden="true"></i>Approve</button><button class="seller-reject" name="approve" value="false"><i class="bi bi-x-lg" aria-hidden="true"></i>Reject</button>
     </form></td></tr>
 }</tbody>
 </table></div>

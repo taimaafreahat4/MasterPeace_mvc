@@ -30,6 +30,14 @@ body.admin-theme :is(.table-container th,.table-container td,.overview-panel th,
 body.admin-theme :is(.table-container th,.overview-panel th,.moderation-table th){padding:13px 15px;color:#64728b;font-weight:750}
 body.admin-theme :is(.table-container td,.overview-panel td,.moderation-table td){padding:15px;color:#35435d}
 body.admin-theme :is(.table-header button,.setting-card button,.profile-card button,.queue-action,.moderation-tab){font-family:var(--admin-font);font-size:14px}
+body.admin-theme .seller-review-actions{display:flex;align-items:center;gap:8px;min-width:150px}
+body.admin-theme .seller-review-actions button{display:inline-flex;min-height:36px;align-items:center;justify-content:center;gap:6px;padding:0 11px;border:1px solid #d8ceff;border-radius:9px;background:#f6f2ff;color:#6233d2;font-family:var(--admin-font);font-size:12px;font-weight:750;line-height:1;white-space:nowrap;cursor:pointer;transition:background .16s,border-color .16s,color .16s,transform .16s}
+body.admin-theme .seller-review-actions button:hover{transform:translateY(-1px);border-color:#7545e9;background:#eee7ff}
+body.admin-theme .seller-review-actions .seller-approve{border-color:#c9eddd;background:#effaf5;color:#16805b}
+body.admin-theme .seller-review-actions .seller-approve:hover{border-color:#27a978;background:#def5e9}
+body.admin-theme .seller-review-actions .seller-reject{border-color:#f3d4d7;background:#fff5f5;color:#c34b5b}
+body.admin-theme .seller-review-actions .seller-reject:hover{border-color:#dc7180;background:#ffebed}
+body.admin-theme .seller-review-actions .bi{font-size:13px}
 body.admin-theme :is(.setting-card,.profile-card){padding:26px}
 body.admin-theme :is(.setting-card label,.profile-card label){color:#35435d;font-size:14px;font-weight:650}
 body.admin-theme :is(.setting-card input,.setting-card select,.setting-card textarea,.profile-card input,.profile-card select,.profile-card textarea){min-height:48px;border:1px solid var(--admin-theme-line);border-radius:12px;font:15px var(--admin-font)}
@@ -52,6 +60,7 @@ body.admin-theme .queue-search,body.admin-theme .queue-filter{min-height:48px}
 body.admin-theme .queue-search input,body.admin-theme .queue-filter select{font-size:14px}
 @media(max-width:1150px){body.admin-theme :is(.content,.dashboard,.moderation-content){width:calc(100% - var(--admin-side-width) - 24px);margin-left:calc(var(--admin-side-width) + 24px);padding:28px 22px}}
 @media(max-width:800px){body.admin-theme :is(.content,.dashboard,.moderation-content){width:100%;margin:0;padding:24px 18px 34px}body.admin-theme .stats{grid-template-columns:repeat(2,minmax(0,1fr))}body.admin-theme :is(.page-header,.top-header){align-items:flex-start}}
+@media(max-width:600px){body.admin-theme .seller-review-actions{min-width:0;flex-wrap:wrap}body.admin-theme .seller-review-actions button{min-height:34px;padding-inline:9px;font-size:11px}}
 @media(max-width:520px){body.admin-theme :is(.page-header h1,.top-header h1){font-size:28px}body.admin-theme :is(.page-header p,.top-header p){font-size:14px}body.admin-theme .stats{gap:11px}body.admin-theme .stat-card{gap:12px;padding:15px}body.admin-theme .table-container{padding:16px}body.admin-theme .setting-card,body.admin-theme .profile-card{padding:19px}}
 .admin-mvc-workspace{display:block;margin:0}
 .admin-mvc-content{margin-left:var(--admin-side-width);min-width:0}

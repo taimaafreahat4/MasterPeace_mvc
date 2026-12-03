@@ -808,3 +808,152 @@ button {
     .cart-hero-actions { grid-template-columns: 1fr; justify-items: stretch; }
     .cart-heading.cart-hero .continue-link { justify-content: center; }
 }
+
+/* Cart actions: clear, consistent controls with visible hover and focus states. */
+.cart-page .cart-quantity {
+    width: 148px;
+    height: 46px;
+    padding: 4px;
+    border: 1px solid #e6e0f0;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 3px 10px rgba(24, 31, 64, .04);
+}
+.cart-page .cart-quantity .quantity-button {
+    display: inline-grid;
+    width: 36px;
+    height: 36px;
+    place-items: center;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: #6734df;
+    font-size: 19px;
+    font-weight: 700;
+    transition: background-color .18s ease, color .18s ease, transform .18s ease;
+}
+.cart-page .cart-quantity .quantity-button:hover:not(:disabled) {
+    transform: translateY(-1px);
+    background: #f2edff;
+    color: #4b20ba;
+}
+.cart-page .cart-quantity .quantity-button:disabled {
+    color: #b8b3c6;
+    cursor: not-allowed;
+}
+.cart-page .cart-quantity .quantity-value {
+    min-width: 34px;
+    color: #172342;
+    font-size: 13px;
+    font-weight: 700;
+    text-align: center;
+}
+.cart-page .remove-button {
+    display: inline-flex;
+    min-width: 84px;
+    min-height: 36px;
+    align-items: center;
+    justify-content: center;
+    padding: 0 13px;
+    border: 1px solid #f1dce1;
+    border-radius: 11px;
+    background: #fff;
+    color: #a83f53;
+    font-size: 12px;
+    font-weight: 650;
+    transition: border-color .18s ease, background-color .18s ease, transform .18s ease;
+}
+.cart-page .remove-button:hover {
+    transform: translateY(-1px);
+    border-color: #eabfc9;
+    background: #fff5f6;
+    color: #942e43;
+    text-decoration: none;
+}
+.cart-page .cart-account-prompt {
+    padding: 18px;
+    border: 1px solid #e5d9ff;
+    border-radius: 17px;
+    background: linear-gradient(145deg, #fbf9ff 0%, #f5f0ff 100%);
+}
+.cart-page .cart-account-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 10px;
+    margin-top: 16px;
+}
+.cart-page .cart-account-actions .primary-button,
+.cart-page .cart-account-login {
+    display: inline-flex;
+    min-width: 0;
+    min-height: 46px;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 12px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.25;
+    text-align: center;
+    text-decoration: none;
+    transition: transform .18s ease, box-shadow .18s ease, background-color .18s ease, border-color .18s ease;
+}
+.cart-page .cart-account-actions .primary-button {
+    width: 100%;
+    border: 1px solid #7138ea;
+    box-shadow: 0 7px 16px rgba(104, 52, 222, .16);
+}
+.cart-page .cart-account-actions .primary-button:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 10px 20px rgba(104, 52, 222, .22);
+}
+.cart-page .cart-account-login {
+    border: 1px solid #ddd2f5;
+    background: #fff;
+    color: #5630b2;
+}
+.cart-page .cart-account-login:hover {
+    transform: translateY(-1px);
+    border-color: #bda4f1;
+    background: #faf7ff;
+}
+.cart-page .checkout-button {
+    min-height: 56px;
+    justify-content: center;
+    gap: 12px;
+    border-radius: 15px;
+    box-shadow: 0 10px 22px rgba(101, 48, 222, .2);
+    font-size: 14px;
+    font-weight: 750;
+    transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
+}
+.cart-page .checkout-button:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 28px rgba(101, 48, 222, .27);
+    filter: saturate(1.08);
+}
+.cart-page .checkout-button span {
+    display: inline-grid;
+    width: 27px;
+    height: 27px;
+    place-items: center;
+    border: 1px solid rgba(255, 255, 255, .28);
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .12);
+    font-size: 15px;
+}
+.cart-page .quantity-button:focus-visible,
+.cart-page .remove-button:focus-visible,
+.cart-page .cart-account-actions a:focus-visible,
+.cart-page .checkout-button:focus-visible {
+    outline: 3px solid rgba(111, 58, 235, .3);
+    outline-offset: 3px;
+}
+
+@media (max-width: 520px) {
+    .cart-page .cart-account-prompt { padding: 15px; }
+    .cart-page .cart-account-actions { gap: 8px; }
+    .cart-page .cart-account-actions .primary-button,
+    .cart-page .cart-account-login { padding-inline: 8px; font-size: 12px; }
+    .cart-page .cart-quantity { width: 142px; }
+}

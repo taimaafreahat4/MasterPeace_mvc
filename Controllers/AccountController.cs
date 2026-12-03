@@ -23,7 +23,11 @@ public sealed class AccountController(StockMindDb db, IPasswordHasher<User> hash
     public IActionResult Login(string? returnUrl, string? role)
     {
         ViewBag.ReturnUrl = returnUrl;
-        return LoginView(new AccountForm { RequestedRole = role is "buyer" or "seller" or "admin" ? role : null });
+        var requestedRole = role?.Trim().ToLowerInvariant();
+        return LoginView(new AccountForm
+        {
+            RequestedRole = requestedRole is "buyer" or "seller" or "admin" ? requestedRole : "buyer"
+        });
     }
 
     [HttpPost, EnableRateLimiting("account")]
@@ -32,6 +36,9 @@ public sealed class AccountController(StockMindDb db, IPasswordHasher<User> hash
         ViewBag.ReturnUrl = returnUrl;
         if (!ModelState.IsValid) return LoginView(form);
         var email = form.Email.Trim().ToLowerInvariant();
+        var requestedRole = form.RequestedRole?.Trim().ToLowerInvariant();
+        if (requestedRole is not ("buyer" or "seller" or "admin")) requestedRole = "buyer";
+        form.RequestedRole = requestedRole;
         var member = await db.Users.Include(u => u.Role).SingleOrDefaultAsync(u => u.Email == email);
         if (member is null || member.AccountStatus != "active"
             || !member.PasswordHash.StartsWith("AQAAAA", StringComparison.Ordinal)
@@ -41,8 +48,7 @@ public sealed class AccountController(StockMindDb db, IPasswordHasher<User> hash
             return LoginView(form);
         }
 
-        if (member.Role.RoleName != "admin" && !string.IsNullOrEmpty(form.RequestedRole)
-            && member.Role.RoleName != form.RequestedRole)
+        if (member.Role.RoleName != "admin" && member.Role.RoleName != requestedRole)
         {
             ModelState.AddModelError(nameof(form.RequestedRole), "This account does not have access to the selected role.");
             return LoginView(form);

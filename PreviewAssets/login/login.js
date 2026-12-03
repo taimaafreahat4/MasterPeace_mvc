@@ -31,7 +31,7 @@ const heroBox    = document.getElementById("heroBox");
 function setRole(newRole, animate = true) {
 
     role = newRole;
-    if (databaseRole && animate) databaseRole.value = newRole.toLowerCase();
+    if (databaseRole) databaseRole.value = newRole.toLowerCase();
 
     buyer.classList.toggle("active", newRole === "Buyer");
     seller.classList.toggle("active", newRole === "Seller");

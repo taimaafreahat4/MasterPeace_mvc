@@ -30,6 +30,7 @@ public sealed class SubscriptionCheckoutForm
     [Required, EmailAddress, StringLength(255)] public string Email { get; set; } = "";
     [StringLength(180)] public string? StoreName { get; set; }
     [Required, StringLength(100)] public string Country { get; set; } = "";
+    [StringLength(30)] public string PaymentMethod { get; set; } = "demo";
     public bool Confirm { get; set; }
 }
 

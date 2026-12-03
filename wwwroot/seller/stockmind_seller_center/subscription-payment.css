@@ -99,3 +99,4 @@ button,input,select{font:inherit}
 @media(max-width:540px){.checkout-steps li{font-size:11px}.checkout-button{min-height:46px;font-size:13px}.payment-state,.demo-pill{font-size:9px}}
 
 #premium-checkout [hidden]{display:none}
+.payment-methods{display:grid;gap:12px;margin:16px 0}.payment-choice{display:flex;align-items:center;gap:13px;position:relative;cursor:pointer}.payment-choice input[type=radio]{width:18px;height:18px;flex:0 0 18px;accent-color:#7135e8}.payment-choice__copy{min-width:0}.payment-choice--cliq{border-color:#cfc0f5;background:#fbf9ff}.gateway-note{margin:-2px 0 6px 46px;padding:13px 15px;border:1px solid #eadfff;border-radius:12px;background:#f8f5ff;color:#625b77}.gateway-note strong{display:block;color:#493181;font-size:13px}.gateway-note p{margin:5px 0 0;font-size:12px;line-height:1.6}.payment-choice:focus-within{outline:3px solid #d5c5fa;outline-offset:2px}

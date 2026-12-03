@@ -4,6 +4,7 @@
     var plans = (IReadOnlyList<SubscriptionPlan>)ViewBag.Plans;
     var plan = plans.Single(p => p.PlanId == Model.PlanId);
     var demo = ViewBag.Demo == true;
+    var cliqSandbox = ViewBag.JoPaccSandboxAvailable == true;
     var monthly = plans.FirstOrDefault(p => p.DurationMonths == 1)?.Price ?? 0;
 }
 <!doctype html>
@@ -62,16 +63,37 @@
             </section>
             <section class="checkout-stage is-active" data-step="3">
                 <div class="stage-heading"><span class="stage-number">03</span><div><h2>Payment</h2><p>@(demo ? "Complete a test subscription for your seller account." : "Submit your subscription for manual payment confirmation.")</p></div></div>
-                <div class="payment-choice payment-choice--live">
-                    <span class="payment-choice__icon" aria-hidden="true">&#9636;</span><span class="payment-choice__copy"><strong>Card payment</strong><small>Hosted payment provider</small></span><span class="payment-state">Not connected</span>
+                <div class="payment-methods" role="group" aria-label="Choose a payment method">
+                    @if (demo)
+                    {
+                        <label class="payment-choice payment-choice--demo">
+                            <input asp-for="PaymentMethod" type="radio" value="demo">
+                            <span class="payment-choice__icon" aria-hidden="true">&#10003;</span>
+                            <span class="payment-choice__copy"><strong>Demo checkout</strong><small>No money is charged.</small></span>
+                            <span class="demo-pill">TEST MODE</span>
+                        </label>
+                    }
+                    @if (cliqSandbox)
+                    {
+                        <label class="payment-choice payment-choice--cliq">
+                            <input asp-for="PaymentMethod" type="radio" value="jopacc-cliq">
+                            <span class="payment-choice__icon" aria-hidden="true">&#8644;</span>
+                            <span class="payment-choice__copy"><strong>CliQ via JoPACC Sandbox</strong><small>Send a test initiation request and check its Sandbox status.</small></span>
+                            <span class="demo-pill">SANDBOX</span>
+                        </label>
+                        <div class="gateway-note"><strong>Sandbox only</strong><p>This test request does not prove that money reached a merchant. Premium stays pending until payment is verified.</p></div>
+                    }
+                    @if (!demo)
+                    {
+                        <label class="payment-choice payment-choice--demo">
+                            <input asp-for="PaymentMethod" type="radio" value="manual">
+                            <span class="payment-choice__icon" aria-hidden="true">&#10003;</span>
+                            <span class="payment-choice__copy"><strong>Manual payment</strong><small>Your access starts once an administrator confirms payment.</small></span>
+                        </label>
+                    }
                 </div>
-                <div class="payment-choice payment-choice--demo">
-                    <span class="payment-choice__icon" aria-hidden="true">&#10003;</span>
-                    <span class="payment-choice__copy"><strong>@(demo ? "Complete demo checkout" : "Manual payment")</strong><small>@(demo ? "No money is charged." : "Your access starts once payment is confirmed.")</small></span>
-                    @if (demo) { <span class="demo-pill">TEST MODE</span> }
-                </div>
-                <label class="confirm-demo"><input asp-for="Confirm" required><span>@(demo ? "I understand this is a demo order and no payment will be taken." : "I confirm that I want to request this subscription.")</span></label>
-                <div class="checkout-actions"><button class="checkout-button checkout-button--quiet" type="button" data-go="2" hidden>&#8592; Back</button><button class="checkout-button checkout-button--complete" type="submit">@(demo ? "Confirm demo order" : "Submit subscription request") &#8594;</button></div>
+                <label class="confirm-demo"><input asp-for="Confirm" required><span id="payment-consent-text">@(Model.PaymentMethod == "jopacc-cliq" ? "I understand this is a Sandbox request and will not activate Premium by itself." : demo ? "I understand this is a demo order and no payment will be taken." : "I confirm that I want to request this subscription.")</span></label>
+                <div class="checkout-actions"><button class="checkout-button checkout-button--quiet" type="button" data-go="2" hidden>&#8592; Back</button><button class="checkout-button checkout-button--complete" id="complete-checkout" type="submit">@(Model.PaymentMethod == "jopacc-cliq" ? "Start CliQ Sandbox request" : demo ? "Confirm demo order" : "Submit subscription request") &#8594;</button></div>
             </section>
         </form>
         <aside class="order-card" aria-label="Order summary">
@@ -82,9 +104,9 @@
             <div class="order-line"><span>Plan price</span><strong data-summary="price">@plan.Currency @plan.Price.ToString("N2")</strong></div>
             <div class="order-line order-line--saving"><span>Multi-month saving</span><strong data-summary="saving">@plan.Currency @Math.Max(0, monthly * plan.DurationMonths - plan.Price).ToString("N2")</strong></div>
             <div class="order-rule"></div>
-            <div class="order-total"><span>@(demo ? "Charged today" : "Total due")</span><strong data-summary="@(demo ? null : "price")">@plan.Currency @((demo ? 0 : plan.Price).ToString("N2"))</strong></div>
+            <div class="order-total"><span id="order-total-label">@(Model.PaymentMethod == "demo" ? "Charged today" : "Total due")</span><strong data-summary="due">@plan.Currency @((Model.PaymentMethod == "demo" ? 0 : plan.Price).ToString("N2"))</strong></div>
             <p class="order-tax">No automatic renewal.</p>
-            <div class="order-secure">Card details are not collected.</div>
+            <div class="order-secure"><span aria-hidden="true">&#9432;</span> Card details are not collected.</div>
             <a class="change-plan" asp-action="Plans" asp-route-productId="@Model.ProductId">Change plan</a>
         </aside>
     </div>

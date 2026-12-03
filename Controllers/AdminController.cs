@@ -290,7 +290,8 @@ public sealed class AdminController(
     {
         await using var transaction = await Commerce.Lock(db);
         var payment = await db.Payments.Include(p => p.Subscription!.Plan)
-            .SingleOrDefaultAsync(p => p.PaymentId == id && p.SubscriptionId != null && p.PaymentStatus == "pending");
+            .SingleOrDefaultAsync(p => p.PaymentId == id && p.SubscriptionId != null && p.PaymentStatus == "pending"
+                && p.PaymentMethod == "manual");
         if (payment?.Subscription is not { Status: "scheduled" } subscription) return NotFound();
         var now = DateTime.UtcNow;
         var end = await db.Subscriptions.Where(s => s.SellerId == subscription.SellerId && s.SubscriptionId != subscription.SubscriptionId

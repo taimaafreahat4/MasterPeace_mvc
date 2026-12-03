@@ -37,6 +37,15 @@ builder.Services.AddDbContext<StockMindDb>(options =>
         sql => sql.MigrationsHistoryTable("__StockMindMvc2MigrationsHistory")));
 builder.Services.AddSingleton<BusinessCalendar>();
 builder.Services.AddScoped<CommissionAccountingService>();
+builder.Services.AddHttpClient<JoPaccPaymentService>(client =>
+{
+    var baseUrl = builder.Configuration["JoPacc:BaseUrl"]
+        ?? "https://jpcjofsdev.apigw-az-eu.webmethods.io/";
+    if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps)
+        throw new InvalidOperationException("JoPACC BaseUrl must be a valid HTTPS URL.");
+    client.BaseAddress = uri;
+    client.Timeout = TimeSpan.FromSeconds(30);
+});
 builder.Services.AddHostedService<RevenueMaintenanceHostedService>();
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddTransient<IPasswordResetEmailSender, SmtpPasswordResetEmailSender>();

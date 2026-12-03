@@ -713,6 +713,7 @@ button {
 
 /* Clear the fixed navigation and give the cart a deliberate page hierarchy. */
 .cart-page { padding-top: 148px; }
+.cart-mvc .cart-page { padding-top: 84px; }
 .cart-heading { align-items: center; margin-bottom: 28px; }
 .cart-heading h1 { margin-top: 7px; font-size: clamp(34px, 4.2vw, 48px); }
 .cart-heading > div > p { margin-top: 8px; font-size: 14px; }
@@ -739,10 +740,12 @@ button {
 
 @media (max-width: 780px) {
     .cart-page { padding-top: 132px; }
+    .cart-mvc .cart-page { padding-top: 68px; }
     .cart-heading { align-items: flex-start; }
 }
 @media (max-width: 520px) {
     .cart-page { padding-top: 118px; }
+    .cart-mvc .cart-page { padding-top: 54px; }
     .cart-heading h1 { font-size: 34px; }
     .cart-panel { padding: 17px; }
     .cart-item { grid-template-columns: 74px minmax(0, 1fr); gap: 12px; }

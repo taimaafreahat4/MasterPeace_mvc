@@ -5,11 +5,12 @@ using Microsoft.EntityFrameworkCore;
 using StockMind.Data;
 using StockMind.Models;
 using StockMind.Models.Database;
+using StockMind.Services;
 
 namespace StockMind.Controllers;
 
 [Authorize(Roles = "seller")]
-public sealed partial class SellerController(StockMindDb db, IWebHostEnvironment environment, BusinessCalendar calendar) : StockController
+public sealed partial class SellerController(StockMindDb db, IWebHostEnvironment environment, BusinessCalendar calendar, JoPaccPaymentService joPacc) : StockController
 {
     public override async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {

@@ -1,18 +1,105 @@
 @model StockMind.Models.SellerStatementsPage
-@{ ViewData["Title"] = "Earnings & commissions"; }
-<main class="sm-page seller-finance-page">
- <header class="sm-heading"><div><span class="sm-eyebrow">FINANCIAL OVERVIEW</span><h1>Earnings &amp; commissions</h1><p>For each eligible paid product sale, Stock Mind records 30% commission and your 70% seller share.</p></div></header>
- <section class="seller-finance-summary">
-  <article><span>This month · net sales</span><strong>JOD @Model.CurrentMonthSales.ToString("N2")</strong></article>
-  <article><span>This month · platform commission</span><strong>JOD @Model.CurrentMonthCommission.ToString("N2")</strong></article>
-  <article><span>This month · seller share</span><strong>JOD @Model.CurrentMonthEarnings.ToString("N2")</strong></article>
-  <article><span>Commission still due</span><strong>JOD @Model.CurrentMonthCommissionDue.ToString("N2")</strong></article>
- </section>
- <p class="seller-finance-note">Order sales are counted only after a payment is marked paid. Cash on delivery is counted after the platform confirms the delivered order. “Commission due” is the recorded amount owed to Stock Mind; it is not proof of a transfer. AI plan payments are reported separately.</p>
- <section class="sm-card"><div class="sm-section-head"><div><h2>Monthly statements</h2><p>Statements are generated for each store and calendar month in Asia/Amman time.</p></div></div>
-  <div class="sm-table-wrap"><table><thead><tr><th>Month</th><th>Eligible orders</th><th>Units</th><th>Net sales</th><th>Commission · 30%</th><th>Seller earnings · 70%</th><th>Commission due</th><th>Status</th><th></th></tr></thead><tbody>
-  @foreach (var statement in Model.Statements) { <tr><td>@statement.StatementMonth.ToString("MMMM yyyy")</td><td>@statement.EligibleOrderCount</td><td>@statement.QuantitySold</td><td>JOD @statement.NetProductSales.ToString("N2")</td><td>JOD @statement.CommissionAmount.ToString("N2")</td><td>JOD @statement.SellerEarnings.ToString("N2")</td><td>JOD @statement.OutstandingAmount.ToString("N2")</td><td>@statement.StatementStatus</td><td><a href="/SellerFinance/Statement/@statement.StatementId">View details →</a></td></tr> }
-  </tbody></table></div>
-  @if (Model.Statements.Count == 0) { <p class="sm-empty">Your statements will appear when the monthly ledger is initialized.</p> }
- </section>
-</main>
+@{
+    ViewData["Title"] = "Earnings & commissions";
+}
+
+<div class="seller-finance-page">
+    <header class="sm-heading seller-finance-heading">
+        <div>
+            <span class="sm-eyebrow">FINANCIAL OVERVIEW</span>
+            <h1>Earnings &amp; commissions</h1>
+            <p>Track paid sales, your earnings, and the commission recorded for your store.</p>
+        </div>
+        <span class="seller-finance-period"><span aria-hidden="true">◷</span> This month</span>
+    </header>
+
+    <section class="seller-finance-summary" aria-label="Current month financial summary">
+        <article class="seller-finance-metric">
+            <span class="seller-finance-metric__icon" aria-hidden="true">↗</span>
+            <span class="seller-finance-metric__label">Net product sales</span>
+            <strong>JOD @Model.CurrentMonthSales.ToString("N2")</strong>
+            <small>Eligible paid orders this month</small>
+        </article>
+        <article class="seller-finance-metric">
+            <span class="seller-finance-metric__icon" aria-hidden="true">%</span>
+            <span class="seller-finance-metric__label">Stock Mind commission <b>30%</b></span>
+            <strong>JOD @Model.CurrentMonthCommission.ToString("N2")</strong>
+            <small>Calculated from eligible sales</small>
+        </article>
+        <article class="seller-finance-metric">
+            <span class="seller-finance-metric__icon" aria-hidden="true">◒</span>
+            <span class="seller-finance-metric__label">Your seller share <b>70%</b></span>
+            <strong>JOD @Model.CurrentMonthEarnings.ToString("N2")</strong>
+            <small>Before your business costs</small>
+        </article>
+        <article class="seller-finance-metric seller-finance-metric--due">
+            <span class="seller-finance-metric__icon" aria-hidden="true">◷</span>
+            <span class="seller-finance-metric__label">Commission outstanding</span>
+            <strong>JOD @Model.CurrentMonthCommissionDue.ToString("N2")</strong>
+            <small>Recorded balance across statements</small>
+        </article>
+    </section>
+
+    <aside class="seller-finance-note">
+        <span class="seller-finance-note__icon" aria-hidden="true">i</span>
+        <p><strong>How sales are counted</strong> Sales appear after payment is marked paid. Cash on delivery is included after the platform confirms delivery. The outstanding commission is a recorded balance, not proof of a transfer. AI plan payments are reported separately.</p>
+    </aside>
+
+    <section class="sm-card seller-finance-statements">
+        <div class="sm-section-head seller-finance-section-head">
+            <div>
+                <span class="sm-eyebrow">STORE ACCOUNTING</span>
+                <h2>Monthly statements</h2>
+                <p>Review eligible orders and the commission breakdown for each calendar month.</p>
+            </div>
+            <span class="seller-finance-timezone">Asia/Amman time</span>
+        </div>
+
+        @if (Model.Statements.Count == 0)
+        {
+            <div class="seller-finance-empty">
+                <span class="seller-finance-empty__icon" aria-hidden="true">▤</span>
+                <strong>No statements yet</strong>
+                <p>Your monthly statement will appear here when the ledger has been initialized.</p>
+            </div>
+        }
+        else
+        {
+            <div class="sm-table-wrap seller-finance-table-wrap">
+                <table class="seller-finance-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Month</th>
+                            <th scope="col">Orders</th>
+                            <th scope="col">Units</th>
+                            <th scope="col">Net sales</th>
+                            <th scope="col">Commission · 30%</th>
+                            <th scope="col">Your earnings · 70%</th>
+                            <th scope="col">Outstanding</th>
+                            <th scope="col">Status</th>
+                            <th scope="col"><span class="visually-hidden">Statement details</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var statement in Model.Statements)
+                        {
+                            var statusClass = string.Equals(statement.StatementStatus, "Finalized", StringComparison.OrdinalIgnoreCase) ? "is-finalized" : "is-pending";
+                            <tr>
+                                <td><strong>@statement.StatementMonth.ToString("MMMM yyyy")</strong></td>
+                                <td>@statement.EligibleOrderCount</td>
+                                <td>@statement.QuantitySold</td>
+                                <td>JOD @statement.NetProductSales.ToString("N2")</td>
+                                <td>JOD @statement.CommissionAmount.ToString("N2")</td>
+                                <td>JOD @statement.SellerEarnings.ToString("N2")</td>
+                                <td><strong>JOD @statement.OutstandingAmount.ToString("N2")</strong></td>
+                                <td><span class="seller-finance-status @statusClass">@statement.StatementStatus</span></td>
+                                <td><a class="seller-finance-view" href="/SellerFinance/Statement/@statement.StatementId">View statement <span aria-hidden="true">→</span></a></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <p class="seller-finance-table-footnote">Statements use sale-time order details and update as eligible payment or delivery records are confirmed.</p>
+        }
+    </section>
+</div>

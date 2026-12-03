@@ -3,6 +3,7 @@
     Layout = null;
     var subscription = Model.Subscription;
     var pending = subscription.Status == "scheduled";
+    var cliqPayment = subscription.Payments.FirstOrDefault(payment => payment.PaymentMethod == "jopacc-cliq");
 }
 <!doctype html>
 <html lang="en">
@@ -24,6 +25,23 @@
         @if (pending)
         {
             <p>Your Premium access begins once payment is confirmed.</p>
+            @if (cliqPayment is not null)
+            {
+                <section class="cliq-payment-status" aria-labelledby="cliq-payment-heading">
+                    <h2 id="cliq-payment-heading">CliQ Sandbox request</h2>
+                    @if (!string.IsNullOrWhiteSpace(cliqPayment.ProviderReference))
+                    {
+                        <p>Reference: <code>@cliqPayment.ProviderReference</code></p>
+                        <button type="button" id="check-cliq-status" data-status-url="@Url.Action("CliqPaymentStatus", "Seller", new { id = cliqPayment.PaymentId })">Check Sandbox status</button>
+                        <p id="cliq-status-result" role="status" aria-live="polite">Payment is pending verification.</p>
+                    }
+                    else
+                    {
+                        <p>The request could not be confirmed yet. Return to checkout and retry using the same order reference.</p>
+                    }
+                    <small>A Sandbox status is not proof of settlement and cannot activate Premium.</small>
+                </section>
+            }
         }
         else
         {
@@ -40,5 +58,27 @@
     </section>
 </main>
 <partial name="_StockFooter" />
+@if (cliqPayment is not null && !string.IsNullOrWhiteSpace(cliqPayment.ProviderReference))
+{
+    <script>
+        document.getElementById('check-cliq-status')?.addEventListener('click', async event => {
+            const button = event.currentTarget;
+            const result = document.getElementById('cliq-status-result');
+            button.disabled = true;
+            button.textContent = 'Checking…';
+            try {
+                const response = await fetch(button.dataset.statusUrl, { headers: { Accept: 'application/json' } });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'Status check failed.');
+                result.textContent = `Gateway: ${data.gatewayStatus}. ${data.message}`;
+            } catch (error) {
+                result.textContent = error.message;
+            } finally {
+                button.disabled = false;
+                button.textContent = 'Check Sandbox status';
+            }
+        });
+    </script>
+}
 </body>
 </html>

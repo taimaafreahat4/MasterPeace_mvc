@@ -606,3 +606,5 @@ body {
 .stock-mind-toast__close { border:0; background:transparent; color:#8590a5; font-size:17px; cursor:pointer; }
 .stock-mind-toast__link { display:inline-block; margin-top:8px; color:#7047ed; font-size:10px; font-weight:800; text-decoration:none; }
 @media(max-width:700px) { .notification-panel { right:0; } .stock-mind-toast { top:76px; width:calc(100vw - 24px); } }
+
+.stockmind-nav-placeholder { display: block; width: 100%; height: 64px; }

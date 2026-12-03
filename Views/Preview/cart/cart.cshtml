@@ -24,7 +24,7 @@
     <link rel="stylesheet" href="@Asset("../responsive.css?v=site-responsive-2", "responsive.css?v=site-responsive-2")">
 </head>
 
-<body>
+<body class="@(Model is null ? "cart-preview" : "cart-mvc")">
 
     <div id="navbar-container">@if (Model is not null) { @await Html.PartialAsync("~/Views/Preview/components/navbar.cshtml") }</div>
 

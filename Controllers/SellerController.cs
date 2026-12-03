@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.EntityFrameworkCore;
 using StockMind.Data;
 using StockMind.Models;
@@ -10,11 +11,26 @@ namespace StockMind.Controllers;
 [Authorize(Roles = "seller")]
 public sealed partial class SellerController(StockMindDb db, IWebHostEnvironment environment, BusinessCalendar calendar) : StockController
 {
+    public override async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
+    {
+        var status = await db.SellerProfiles.AsNoTracking().Where(s => s.UserId == UserId)
+            .Select(s => s.VerificationStatus).SingleOrDefaultAsync();
+        var action = context.RouteData.Values["action"]?.ToString();
+        if (status != "approved" && action != "Index")
+        {
+            context.Result = RedirectToAction(nameof(Index), new { notice = "seller-approval-required" });
+            return;
+        }
+        await next();
+    }
+
     private IQueryable<Product> Products => db.Products.Where(p => p.Seller.UserId == UserId)
         .Include(p => p.Inventory).Include(p => p.Listings).Include(p => p.Category);
 
     public async Task<IActionResult> Index()
     {
+        ViewBag.SellerVerificationStatus = await db.SellerProfiles.AsNoTracking().Where(s => s.UserId == UserId)
+            .Select(s => s.VerificationStatus).SingleAsync();
         var listings = await db.Listings.AsNoTracking().Include(l => l.Product.Category)
             .Where(l => l.Product.Seller.UserId == UserId && l.Product.Status != "archived" && l.Status != "archived")
             .OrderByDescending(l => l.ListingId).ToListAsync();

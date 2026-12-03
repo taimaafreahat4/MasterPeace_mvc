@@ -3,6 +3,7 @@
     Layout = null;
     string Asset(string relative, string path) => Model is null ? relative : Url.Content("~/github-assets/" + path);
     var error = ViewData.ModelState.Values.SelectMany(value => value.Errors).FirstOrDefault()?.ErrorMessage;
+    var notice = StockMind.Models.OperationNotice.Text(Context.Request.Query["notice"].ToString());
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -135,6 +136,7 @@ else
 
                 <h2>Welcome Back <span class="wave">👋</span></h2>
                 <p class="sub">Login to your Stock Mind account</p>
+                @if (notice is not null) { <p class="login-success" role="status">@notice</p> }
 
                 <div class="roles" id="roles">
                     <div class="role-slider"></div>
@@ -186,6 +188,8 @@ else
                             <svg class="eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 6.1A9.8 9.8 0 0 1 12 6c6.5 0 10 6 10 6a17 17 0 0 1-3.2 3.9M6.6 7.6A17 17 0 0 0 2 12s3.5 6 10 6a9.7 9.7 0 0 0 3.4-.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
                         </button>
                     </div>
+
+                    @if (Model is not null) { <a class="forgot-password-link" href="@Url.Action("ForgotPassword", "Account", new { email = Model.Email })">Forgot password?</a> }
 
                     <div class="form-error @(error is null ? null : "show")" id="formError" role="alert">@error</div>
 

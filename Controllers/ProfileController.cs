@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.EntityFrameworkCore;
 using StockMind.Data;
 using StockMind.Models;
@@ -10,6 +11,16 @@ namespace StockMind.Controllers;
 [Authorize]
 public sealed class ProfileController(StockMindDb db) : StockController
 {
+    public override async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
+    {
+        if (User.IsInRole("seller") && !await db.SellerProfiles.AsNoTracking().AnyAsync(s => s.UserId == UserId && s.VerificationStatus == "approved"))
+        {
+            context.Result = RedirectToAction("Index", "Seller", new { notice = "seller-approval-required" });
+            return;
+        }
+        await next();
+    }
+
     private IQueryable<Models.Database.User> Member => db.Users.Include(u => u.SellerProfile).Include(u => u.UserPreference)
         .Where(u => u.UserId == UserId);
 

@@ -1,13 +1,22 @@
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Net.Mail;
 using StockMind.Data;
 
 namespace StockMind.Controllers;
 
 [Authorize(Roles = "admin")]
-public sealed class AdminController(StockMindDb db, CommissionAccountingService accounting, BusinessCalendar calendar) : StockController
+public sealed class AdminController(
+    StockMindDb db,
+    CommissionAccountingService accounting,
+    BusinessCalendar calendar,
+    IConfiguration configuration,
+    IDataProtectionProvider dataProtection) : StockController
 {
+    private readonly IDataProtector emailSecretProtector = dataProtection.CreateProtector("StockMind.Admin.EmailDelivery.SmtpPassword.v1");
+
     public async Task<IActionResult> Index()
     {
         var pending = db.Products.AsNoTracking().Where(p => p.ApprovalStatus == "pending" && p.Status != "archived");
@@ -61,7 +70,7 @@ public sealed class AdminController(StockMindDb db, CommissionAccountingService 
     }
 
     public async Task<IActionResult> Sellers() => View("~/Views/Preview/admin/sellers/sellers.cshtml", await db.SellerProfiles.Include(s => s.User).Include(s => s.Products).Include(s => s.OrderItems).ThenInclude(item => item.Order).AsSplitQuery()
-        .OrderByDescending(s => s.CreatedAt).Take(200).ToListAsync());
+        .OrderBy(s => s.VerificationStatus == "pending" ? 0 : 1).ThenByDescending(s => s.CreatedAt).Take(200).ToListAsync());
 
     public async Task<IActionResult> Products(string? q, string approval = "all")
     {
@@ -138,12 +147,19 @@ public sealed class AdminController(StockMindDb db, CommissionAccountingService 
         await using var transaction = await Commerce.Lock(db);
         var seller = await db.SellerProfiles.FindAsync(id);
         if (seller is null) return NotFound();
-        seller.VerificationStatus = approve ? "approved" : "rejected";
-        db.Notifications.Add(new() { UserId = seller.UserId, Title = "Store verification",
-            Body = $"Your store verification is {seller.VerificationStatus}.", NotificationType = "seller" });
+        var nextStatus = approve ? "approved" : "rejected";
+        var changed = !string.Equals(seller.VerificationStatus, nextStatus, StringComparison.OrdinalIgnoreCase);
+        seller.VerificationStatus = nextStatus;
+        if (changed)
+        {
+            db.Notifications.Add(new() { UserId = seller.UserId, Title = "Store verification",
+                Body = $"Your store verification is {nextStatus}.", NotificationType = "seller" });
+            db.AuditLogs.Add(new() { ActorUserId = UserId, EntityName = "SellerProfile", EntityId = id.ToString(),
+                ActionName = approve ? "seller-approved" : "seller-rejected", CreatedAt = DateTime.UtcNow });
+        }
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
-        return RedirectToAction(returnToSellers ? nameof(Sellers) : nameof(Users));
+        return RedirectToAction(returnToSellers ? nameof(Sellers) : nameof(Users), new { notice = approve ? "seller-approved" : "seller-rejected" });
     }
 
     [HttpGet("/admin/messages/messages.html")]
@@ -291,7 +307,86 @@ public sealed class AdminController(StockMindDb db, CommissionAccountingService 
         return RedirectToAction(nameof(Subscriptions));
     }
 
-    public async Task<IActionResult> Settings() => View(await db.SiteSettings.OrderBy(s => s.SettingKey).ToListAsync());
+    public async Task<IActionResult> Settings()
+    {
+        ViewBag.EmailDelivery = await LoadEmailDeliverySettings();
+        ViewBag.EmailSettingsStatus = TempData["EmailSettingsStatus"];
+        return View(await db.SiteSettings.Where(setting => setting.SettingKey != "email.smtp.password.protected")
+            .OrderBy(setting => setting.SettingKey).ToListAsync());
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> SaveEmailDeliverySettings(Models.AdminEmailDeliverySettingsForm form)
+    {
+        var storedPassword = await db.SiteSettings.AsNoTracking()
+            .Where(setting => setting.SettingKey == "email.smtp.password.protected")
+            .Select(setting => setting.SettingValue).SingleOrDefaultAsync();
+        var passwordAvailable = !string.IsNullOrWhiteSpace(form.Password)
+            || !string.IsNullOrWhiteSpace(storedPassword)
+            || !string.IsNullOrWhiteSpace(configuration["Smtp:Password"]);
+        form.PasswordConfigured = passwordAvailable;
+
+        if (!string.IsNullOrWhiteSpace(form.Username) && !passwordAvailable)
+            ModelState.AddModelError(nameof(form.Password), "Enter the SMTP password once for the site's sending account.");
+
+        if (!string.IsNullOrWhiteSpace(form.FromEmail) && !MailAddress.TryCreate(form.FromEmail, out _))
+            ModelState.AddModelError(nameof(form.FromEmail), "Enter a valid sender email address.");
+
+        if (!ModelState.IsValid)
+        {
+            ViewBag.EmailDelivery = form;
+            ViewBag.EmailSettingsStatus = null;
+            return View("Settings", await db.SiteSettings.Where(setting => setting.SettingKey != "email.smtp.password.protected")
+                .OrderBy(setting => setting.SettingKey).ToListAsync());
+        }
+
+        var values = new Dictionary<string, string?>
+        {
+            ["email.smtp.host"] = form.Host.Trim(),
+            ["email.smtp.port"] = form.Port.ToString(),
+            ["email.smtp.from"] = form.FromEmail.Trim(),
+            ["email.smtp.username"] = form.Username.Trim(),
+            ["email.smtp.ssl"] = form.EnableSsl ? "true" : "false"
+        };
+        if (!string.IsNullOrWhiteSpace(form.Password))
+            values["email.smtp.password.protected"] = emailSecretProtector.Protect(form.Password);
+
+        foreach (var (key, value) in values)
+        {
+            var setting = await db.SiteSettings.FindAsync(key);
+            if (setting is null)
+                db.SiteSettings.Add(new() { SettingKey = key, SettingValue = value, UpdatedByUserId = UserId, UpdatedAt = DateTime.UtcNow });
+            else
+            {
+                setting.SettingValue = value;
+                setting.UpdatedByUserId = UserId;
+                setting.UpdatedAt = DateTime.UtcNow;
+            }
+        }
+
+        db.AuditLogs.Add(new() { ActorUserId = UserId, EntityName = "SiteSettings", EntityId = "email.smtp", ActionName = "email-delivery-configured" });
+        await db.SaveChangesAsync();
+        TempData["EmailSettingsStatus"] = "Email delivery settings saved. Password reset links will now be sent automatically to each user's email.";
+        return RedirectToAction(nameof(Settings));
+    }
+
+    private async Task<Models.AdminEmailDeliverySettingsForm> LoadEmailDeliverySettings()
+    {
+        var keys = new[] { "email.smtp.host", "email.smtp.port", "email.smtp.from", "email.smtp.username", "email.smtp.password.protected", "email.smtp.ssl" };
+        var values = await db.SiteSettings.AsNoTracking().Where(setting => keys.Contains(setting.SettingKey))
+            .ToDictionaryAsync(setting => setting.SettingKey, setting => setting.SettingValue);
+        string? Value(string key, string configKey) => values.TryGetValue(key, out var value) && !string.IsNullOrWhiteSpace(value) ? value : configuration[configKey];
+        return new Models.AdminEmailDeliverySettingsForm
+        {
+            Host = Value("email.smtp.host", "Smtp:Host") ?? "",
+            Port = int.TryParse(Value("email.smtp.port", "Smtp:Port"), out var port) ? port : 587,
+            FromEmail = Value("email.smtp.from", "Smtp:From") ?? "",
+            Username = Value("email.smtp.username", "Smtp:Username") ?? "",
+            EnableSsl = !bool.TryParse(Value("email.smtp.ssl", "Smtp:EnableSsl"), out var ssl) || ssl,
+            PasswordConfigured = values.TryGetValue("email.smtp.password.protected", out var protectedPassword)
+                && !string.IsNullOrWhiteSpace(protectedPassword) || !string.IsNullOrWhiteSpace(configuration["Smtp:Password"])
+        };
+    }
 
     [HttpPost]
     public async Task<IActionResult> Settings(string? key, string? value)

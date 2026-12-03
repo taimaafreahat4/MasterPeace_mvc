@@ -1,4 +1,5 @@
 using StockMind.Security;
+using StockMind.Services;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
@@ -38,6 +39,8 @@ builder.Services.AddSingleton<BusinessCalendar>();
 builder.Services.AddScoped<CommissionAccountingService>();
 builder.Services.AddHostedService<RevenueMaintenanceHostedService>();
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
+builder.Services.AddTransient<IPasswordResetEmailSender, SmtpPasswordResetEmailSender>();
+builder.Services.AddDataProtection();
 builder.Services.AddScoped<DatabaseIdentity>();
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(options =>
 {

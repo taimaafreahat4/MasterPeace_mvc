@@ -6,14 +6,20 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.DataProtection;
 using StockMind.Data;
 using StockMind.Models;
 using StockMind.Models.Database;
+using StockMind.Services;
+using System.Security.Cryptography;
 
 namespace StockMind.Controllers;
 
-public sealed class AccountController(StockMindDb db, IPasswordHasher<User> hasher) : StockController
+public sealed class AccountController(StockMindDb db, IPasswordHasher<User> hasher,
+    IPasswordResetEmailSender emailSender, IDataProtectionProvider protection, ILogger<AccountController> logger) : StockController
 {
+    private readonly ITimeLimitedDataProtector resetProtector = protection.CreateProtector("StockMind.Account.PasswordReset.v1").ToTimeLimitedDataProtector();
+
     public IActionResult Login(string? returnUrl, string? role)
     {
         ViewBag.ReturnUrl = returnUrl;
@@ -97,7 +103,7 @@ public sealed class AccountController(StockMindDb db, IPasswordHasher<User> hash
         });
         if (form.Seller) member.SellerProfile = new SellerProfile
         {
-            StoreName = member.FullName, Country = form.Country.Trim(), City = form.City.Trim()
+            StoreName = member.FullName, Country = form.Country.Trim(), City = form.City.Trim(), VerificationStatus = "pending"
         };
         db.RegistrationProfiles.Add(new RegistrationProfile
         {
@@ -118,6 +124,86 @@ public sealed class AccountController(StockMindDb db, IPasswordHasher<User> hash
     private ViewResult LoginView(AccountForm model) => View("~/Views/Preview/login/login.cshtml", model);
 
     private ViewResult RegistrationView(RegisterForm model) => View("~/Views/Preview/login/signup.cshtml", model);
+
+    [HttpGet]
+    public IActionResult ForgotPassword(string? email = null)
+        => View("~/Views/Preview/login/forgot-password.cshtml", new ForgotPasswordForm { Email = email ?? "" });
+
+    [HttpPost, EnableRateLimiting("account")]
+    public async Task<IActionResult> ForgotPassword(ForgotPasswordForm form, CancellationToken cancellationToken)
+    {
+        if (!ModelState.IsValid) return View("~/Views/Preview/login/forgot-password.cshtml", form);
+        var email = form.Email.Trim().ToLowerInvariant();
+        var member = await db.Users.SingleOrDefaultAsync(u => u.Email == email && u.AccountStatus == "active", cancellationToken);
+        if (member is not null)
+        {
+            var payload = $"{member.UserId}\n{member.PasswordHash}";
+            var token = resetProtector.Protect(payload, TimeSpan.FromMinutes(30));
+            var link = Url.Action(nameof(ResetPassword), "Account", new { email, token }, Request.Scheme);
+            try
+            {
+                await emailSender.SendAsync(member.Email, member.FullName, link!, cancellationToken);
+                ViewBag.Sent = true;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                logger.LogError(ex, "Could not send password reset email.");
+                ViewBag.DeliveryUnavailable = true;
+                ViewBag.EmailSenderNotConfigured = ex is InvalidOperationException;
+            }
+        }
+        else ViewBag.Sent = true;
+
+        return View("~/Views/Preview/login/forgot-password.cshtml", new ForgotPasswordForm { Email = form.Email.Trim() });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> ResetPassword(string? email, string? token, CancellationToken cancellationToken)
+    {
+        var form = new ResetPasswordForm { Email = email?.Trim().ToLowerInvariant() ?? "", Token = token ?? "" };
+        ViewBag.TokenValid = await FindResetUser(form.Email, form.Token, cancellationToken) is not null;
+        return View("~/Views/Preview/login/reset-password.cshtml", form);
+    }
+
+    [HttpPost, EnableRateLimiting("account")]
+    public async Task<IActionResult> ResetPassword(ResetPasswordForm form, CancellationToken cancellationToken)
+    {
+        var member = await FindResetUser(form.Email.Trim().ToLowerInvariant(), form.Token, cancellationToken);
+        if (member is null)
+        {
+            ViewBag.TokenValid = false;
+            ModelState.AddModelError("", "This password reset link is invalid or has expired. Request a new one.");
+            return View("~/Views/Preview/login/reset-password.cshtml", form);
+        }
+        if (!ModelState.IsValid)
+        {
+            ViewBag.TokenValid = true;
+            return View("~/Views/Preview/login/reset-password.cshtml", form);
+        }
+
+        member.PasswordHash = hasher.HashPassword(member, form.Password);
+        member.UpdatedAt = DateTime.UtcNow;
+        await db.SaveChangesAsync(cancellationToken);
+        return RedirectToAction(nameof(Login), new { notice = "password-reset" });
+    }
+
+    private async Task<User?> FindResetUser(string email, string token, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(token)) return null;
+        var member = await db.Users.SingleOrDefaultAsync(u => u.Email == email && u.AccountStatus == "active", cancellationToken);
+        if (member is null) return null;
+        try
+        {
+            var payload = resetProtector.Unprotect(token, out _);
+            var separator = payload.IndexOf('\n');
+            if (separator <= 0 || !long.TryParse(payload[..separator], out var userId) || userId != member.UserId) return null;
+            var issuedAgainstHash = payload[(separator + 1)..];
+            return CryptographicOperations.FixedTimeEquals(System.Text.Encoding.UTF8.GetBytes(issuedAgainstHash),
+                System.Text.Encoding.UTF8.GetBytes(member.PasswordHash)) ? member : null;
+        }
+        catch (CryptographicException) { return null; }
+        catch (ArgumentException) { return null; }
+    }
 
     private async Task<string> RegistrationUsername(string email, string? requested, CancellationToken cancellationToken)
     {
@@ -202,7 +288,7 @@ public sealed class AccountController(StockMindDb db, IPasswordHasher<User> hash
         var role = await db.Roles.SingleAsync(r => r.RoleName == roleName);
         if (await db.Users.AnyAsync(u => u.Email == email)) throw new InvalidOperationException("This email already exists.");
         var member = Create(hasher, role, email, name, password);
-        if (roleName == "seller") member.SellerProfile = new SellerProfile { StoreName = name };
+        if (roleName == "seller") member.SellerProfile = new SellerProfile { StoreName = name, VerificationStatus = "pending" };
         db.Users.Add(member);
         await db.SaveChangesAsync();
         Console.WriteLine("Account created.");

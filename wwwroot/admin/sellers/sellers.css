@@ -337,6 +337,14 @@ body{
 
 }
 
+/* Clear, consistent seller verification actions. */
+.table-container td form{display:flex;align-items:center;gap:8px;min-width:150px}
+.table-container td form button.seller-approve,.table-container td form button.seller-reject{appearance:none;-webkit-appearance:none;display:inline-flex;min-height:36px;align-items:center;justify-content:center;gap:6px;padding:0 12px;border:1px solid #c9eddd;border-radius:9px;background:#effaf5;color:#16805b;font:700 12px "Segoe UI",Arial,sans-serif;white-space:nowrap;cursor:pointer;transition:background .16s,border-color .16s,transform .16s}
+.table-container td form button.seller-approve:hover{transform:translateY(-1px);border-color:#27a978;background:#def5e9}
+.table-container td form button.seller-reject{border-color:#f3d4d7;background:#fff5f5;color:#c34b5b}
+.table-container td form button.seller-reject:hover{transform:translateY(-1px);border-color:#dc7180;background:#ffebed}
+.table-container td form button i{font-size:14px}
+
 
 
 

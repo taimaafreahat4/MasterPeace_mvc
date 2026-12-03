@@ -15,6 +15,10 @@ public static class OperationNotice
         "stock-changed" => "Stock changed. Update your cart.",
         "order-total-limit" => "This order exceeds the supported total. Split it into smaller orders.",
         "seller-pending" => "Approve the seller before publishing their product.",
+        "seller-approved" => "Seller approved. Their store can now appear in the marketplace.",
+        "seller-rejected" => "Seller rejected. Their store remains hidden from the marketplace.",
+        "seller-approval-required" => "Your seller account is awaiting admin approval. Selling tools will unlock after approval.",
+        "password-reset" => "Your password has been updated. Sign in using your new password.",
         _ => null
     };
 }

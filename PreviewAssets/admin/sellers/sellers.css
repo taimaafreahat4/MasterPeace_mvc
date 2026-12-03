@@ -601,3 +601,13 @@ width:100%;
     stroke-width:2.3;
 
 }
+/* Seller review actions: compact, aligned, and clearly differentiated. */
+.table-container td form{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;min-width:154px;margin:0}
+.table-container td form button.seller-approve,.table-container td form button.seller-reject{appearance:none!important;-webkit-appearance:none!important;display:inline-flex!important;min-width:88px;min-height:38px;align-items:center;justify-content:center;gap:7px;margin:0;padding:0 12px;border:1px solid #c9eddd!important;border-radius:10px;background:linear-gradient(180deg,#f4fcf8,#eaf8f1)!important;color:#137b57!important;font:700 12px 'Segoe UI',Arial,sans-serif!important;line-height:1;white-space:nowrap;cursor:pointer;box-shadow:0 2px 5px rgba(20,35,69,.06);transition:background .16s,border-color .16s,box-shadow .16s,transform .16s}
+.table-container td form button.seller-approve:hover{transform:translateY(-1px);border-color:#27a978;background:#def5e9;box-shadow:0 5px 12px rgba(22,128,91,.12)}
+.table-container td form button.seller-reject{border-color:#f2d4d8;background:linear-gradient(180deg,#fff9f9,#fff0f1);color:#c24b5b}
+.table-container td form button.seller-reject:hover{transform:translateY(-1px);border-color:#d96272;background:#ffebed;box-shadow:0 5px 12px rgba(194,75,91,.12)}
+.table-container td form button i{font-size:14px}
+.table-container td form button.seller-approve i,.table-container td form button.seller-reject i{display:inline-block;font-family:"bootstrap-icons"!important;font-style:normal}
+.table-container td form button:focus-visible{outline:3px solid rgba(117,69,233,.28);outline-offset:2px}
+@media(max-width:600px){.table-container td form{flex-wrap:wrap;gap:6px}.table-container td form button.seller-approve,.table-container td form button.seller-reject{min-width:78px;min-height:35px;padding-inline:9px;font-size:11px}}

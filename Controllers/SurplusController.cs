@@ -16,6 +16,7 @@ public sealed class SurplusController(StockMindDb db, IWebHostEnvironment enviro
 
     public async Task<IActionResult> Index(long? productId)
     {
+        if (!await IsApprovedSeller()) return RedirectToAction("Index", "Seller", new { notice = "seller-approval-required" });
         var seller = await SellerSubscriptions.SellerId(db, UserId);
         if (!await SellerSubscriptions.CanRecommend(db, seller, environment.IsDevelopment())) return ChoosePlan(productId);
         var form = new SurplusForm();
@@ -40,6 +41,7 @@ public sealed class SurplusController(StockMindDb db, IWebHostEnvironment enviro
     [HttpPost, RequestSizeLimit(1_700_000)]
     public async Task<IActionResult> Index(SurplusForm form, long? productId, CancellationToken cancellationToken)
     {
+        if (!await IsApprovedSeller(cancellationToken)) return RedirectToAction("Index", "Seller", new { notice = "seller-approval-required" });
         var seller = await SellerSubscriptions.SellerId(db, UserId, cancellationToken);
         if (!await SellerSubscriptions.CanRecommend(db, seller, environment.IsDevelopment(), cancellationToken)) return ChoosePlan(productId);
         if (productId.HasValue && !await Products.AnyAsync(p => p.ProductId == productId, cancellationToken)) return NotFound();
@@ -77,6 +79,9 @@ public sealed class SurplusController(StockMindDb db, IWebHostEnvironment enviro
         await transaction.CommitAsync(cancellationToken);
         return RedirectToAction(nameof(Report), new { id = row.RecommendationId });
     }
+
+    private Task<bool> IsApprovedSeller(CancellationToken cancellationToken = default) => db.SellerProfiles.AsNoTracking()
+        .AnyAsync(s => s.UserId == UserId && s.VerificationStatus == "approved", cancellationToken);
 
     public async Task<IActionResult> Report(long id)
     {

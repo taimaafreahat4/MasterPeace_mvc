@@ -1,6 +1,7 @@
 @model StockMind.Models.SellerDashboard
 @{
     Layout = null;
+    var sellerPending = Model is not null && !string.Equals(ViewBag.SellerVerificationStatus as string, "approved", StringComparison.OrdinalIgnoreCase);
     string Asset(string relative, string path) => Model is null ? relative : Url.Content("~/github-assets/" + path);
 }
 <!DOCTYPE html>
@@ -12,7 +13,7 @@
     <meta name="description" content="Manage your surplus product listings and analyze business decisions with Stock Mind.">
     <title>Seller Dashboard | Stock Mind</title>
     <link rel="stylesheet" href="@Asset("seller-shared.css", "seller/stockmind_seller_center/seller-shared.css")">
-    <link rel="stylesheet" href="@Asset("seller-overview.css", "seller/stockmind_seller_center/seller-overview.css")">
+    <link rel="stylesheet" href="@Asset("seller-overview.css", "seller/stockmind_seller_center/seller-overview.css?v=seller-financial-layout-20261203a")">
     <link rel="stylesheet" href="@Asset("seller-tabs.css", "seller/stockmind_seller_center/seller-tabs.css")">
     <link rel="stylesheet" href="@Asset("../../components/navbar.css?v=navbar-links-glow-1", "components/navbar.css?v=navbar-links-glow-1")">
     <link rel="stylesheet" href="@Asset("../../components/footer.css", "components/footer.css")">
@@ -20,7 +21,7 @@
 </head>
 <body data-seller-page="dashboard">
     <div id="navbar-container"></div>
-    <div id="seller-tabs-mount">@if (Model is not null) { @await Html.PartialAsync("~/Views/Shared/_SellerTabs.cshtml") }</div>
+    <div id="seller-tabs-mount">@if (Model is not null && !sellerPending) { @await Html.PartialAsync("~/Views/Shared/_SellerTabs.cshtml") }</div>
     <main class="sm-page seller-overview-page">
         <header class="sm-heading">
             <div>
@@ -28,31 +29,37 @@
                 <h1>Turn surplus into opportunity.</h1>
                 <p>Analyze a buying decision or publish extra stock as one listing with its total quantity. No piece-by-piece stock tracking needed.</p>
             </div>
-            <div class="seller-overview-actions">
+            @if (!sellerPending) { <div class="seller-overview-actions">
                 <a href="@(Model is null ? "subscription.html?returnTo=ai-tools.html" : Url.Action("Tools", "Seller"))" class="sm-btn sm-btn-secondary">✦ Explore AI tools</a>
                 <a href="@(Model is null ? "marketplace.html?newListing=1" : Url.Action("Listings", "Seller", new { add = true }))" class="sm-btn sm-btn-primary">＋ List surplus stock</a>
-            </div>
+            </div> }
         </header>
-        <section class="sm-grid sm-grid-3" aria-label="Surplus listing overview">
+        @if (sellerPending) { <section class="sm-card seller-approval-pending" role="status"><span class="sm-eyebrow">ACCOUNT REVIEW</span><h2>@(ViewBag.SellerVerificationStatus as string == "rejected" ? "Your seller application was rejected" : "Your seller account is pending approval")</h2><p>@(ViewBag.SellerVerificationStatus as string == "rejected" ? "Your store and seller tools remain unavailable. Contact the administrator to request a review." : "Your account is waiting for administrator approval. Your seller profile, listings, store tools, and seller permissions stay locked until approval.")</p></section> }
+        @if (!sellerPending) { <section class="sm-grid sm-grid-3" aria-label="Surplus listing overview">
             <article class="sm-card seller-overview-metric"><span>My active listings</span><strong id="overview-listing-count">@(Model?.Active.Count ?? 0)</strong><small>Products you published</small></article>
             <article class="sm-card seller-overview-metric"><span>Units offered</span><strong id="overview-unit-count">@(Model?.Units ?? 0)</strong><small>Combined quantities in your listings</small></article>
             <article class="sm-card seller-overview-metric"><span>Potential listing value</span><strong id="overview-value">JOD @((Model?.Value ?? 0m).ToString("N2"))</strong><small>Based on your listed prices and quantities</small></article>
-        </section>
-        @if (Model is not null) {
+        </section> }
+        @if (Model is not null && !sellerPending) {
         <section class="sm-card seller-earnings-card">
             <div class="sm-section-head"><div><span class="sm-eyebrow">EARNINGS &amp; COMMISSIONS</span><h2>Sales financial overview</h2><p>Eligible paid product sales are split 30% platform commission and 70% seller earnings. Commission due is settled separately.</p></div><a href="/SellerFinance" class="sm-btn sm-btn-secondary">Monthly statements</a></div>
-            <div class="sm-grid sm-grid-4 seller-earnings-metrics">
+            <div class="sm-grid seller-earnings-metrics">
                 <article><span>Paid product sales</span><strong>JOD @Model.Finance.NetSales.ToString("N2")</strong><small>Eligible ledgered net sales</small></article>
-                <article><span>Stock Mind commission · 30%</span><strong>JOD @Model.Finance.Commission.ToString("N2")</strong><small>Across eligible sales</small></article>
-                <article><span>Your earnings · 70%</span><strong>JOD @Model.Finance.SellerEarnings.ToString("N2")</strong><small>Before your business costs</small></article>
+                <article><span>Stock Mind commission <b>30%</b></span><strong>JOD @Model.Finance.Commission.ToString("N2")</strong><small>Across eligible sales</small></article>
+                <article><span>Your earnings <b>70%</b></span><strong>JOD @Model.Finance.SellerEarnings.ToString("N2")</strong><small>Before your business costs</small></article>
                 <article><span>Commission due</span><strong>JOD @Model.Finance.CommissionDue.ToString("N2")</strong><small>Confirmed receipts reduce this balance</small></article>
             </div>
-            <div class="seller-earnings-current"><span>This month</span><strong>JOD @Model.Finance.CurrentMonthSales.ToString("N2") sales</strong><span>JOD @Model.Finance.CurrentMonthCommission.ToString("N2") commission</span><span>JOD @Model.Finance.CurrentMonthEarnings.ToString("N2") seller share</span><span>@Model.Finance.SoldUnits.ToString("N0") units · @Model.Finance.PaidOrderCount paid orders</span></div>
+            <div class="seller-earnings-current" aria-label="This month performance">
+                <div><span>This month product sales</span><strong>JOD @Model.Finance.CurrentMonthSales.ToString("N2")</strong></div>
+                <div><span>Platform commission</span><strong>JOD @Model.Finance.CurrentMonthCommission.ToString("N2")</strong></div>
+                <div><span>Your seller share</span><strong>JOD @Model.Finance.CurrentMonthEarnings.ToString("N2")</strong></div>
+                <div><span>Completed sales</span><strong>@Model.Finance.SoldUnits.ToString("N0") units · @Model.Finance.PaidOrderCount orders</strong></div>
+            </div>
             @if (Model.Finance.Statements.Count > 0) { <div class="sm-table-wrap seller-earnings-statements"><table><thead><tr><th>Month</th><th>Net sales</th><th>Commission</th><th>Seller earnings</th><th>Due</th><th>Status</th><th></th></tr></thead><tbody>@foreach (var statement in Model.Finance.Statements.Take(3)) { <tr><td>@statement.StatementMonth.ToString("MMMM yyyy")</td><td>JOD @statement.NetProductSales.ToString("N2")</td><td>JOD @statement.CommissionAmount.ToString("N2")</td><td>JOD @statement.SellerEarnings.ToString("N2")</td><td>JOD @statement.OutstandingAmount.ToString("N2")</td><td>@statement.StatementStatus</td><td><a href="/SellerFinance/Statement/@statement.StatementId">Open</a></td></tr>}</tbody></table></div> }
             else { <p class="sm-empty">No commission statements have been generated yet. Eligible paid orders will appear here.</p> }
         </section>
         }
-        <section class="sm-card seller-overview-listings">
+        @if (!sellerPending) { <section class="sm-card seller-overview-listings">
             <div class="sm-section-head">
                 <div><h2>Your surplus listings</h2><p>Publish a single product entry with the total lot quantity available.</p></div>
                 <a href="@(Model is null ? "marketplace.html" : Url.Action("Listings", "Seller"))" class="sm-btn sm-btn-secondary">Manage listings</a>
@@ -78,7 +85,7 @@
                 <p>Turn extra stock into one clear offer for other buyers and businesses.</p>
                 <a href="@(Model is null ? "marketplace.html?newListing=1" : Url.Action("Listings", "Seller", new { add = true }))" class="sm-btn sm-btn-primary">＋ Create your first listing</a>
             </div>
-        </section>
+        </section> }
         <p class="seller-overview-note" id="dashboard-data-status" role="status" aria-live="polite"></p>
     </main>
     <div id="footer-container"></div>

@@ -145,8 +145,22 @@ Open `http://localhost:5299`. Update the server, database, and authentication se
 
 > `appsettings.json`, `appsettings.Development.json`, and developer-specific project settings are local configuration files and are excluded from Git. Use User Secrets for local development and a protected environment variable or secret manager for deployment.
 
-## Database setup
+### Password reset email configuration
 
+The Forgot password flow sends single-use reset links through SMTP. Configure the site's mail sender once from **Admin → Settings → Password reset email**. Enter the SMTP server, port, sender address, and provider credentials; the password is protected with ASP.NET Data Protection before it is saved. Every account can then request its own reset link from the Forgot password page.
+
+For deployments that manage configuration outside the application, the same values can be supplied as environment variables or User Secrets instead:
+
+- `Smtp__Host`
+- `Smtp__Port` (commonly `587`)
+- `Smtp__Username`
+- `Smtp__Password` (use a provider app password; never commit it)
+- `Smtp__From`
+- `Smtp__EnableSsl` (`true`)
+
+Reset links expire after 30 minutes and become invalid after the password changes. Sending real email still requires a mailbox or transactional email provider authorized to send through the configured SMTP server.
+
+## Database setup
 ### Restore the project database
 
 The repository does not include a `.bak` file. Provide an authorized backup file that SQL Server can read. The restore script creates a new database named `StockMindMVC`, then applies setup scripts `01` through `08` in order. It requires `sqlcmd` and sufficient SQL Server permissions.

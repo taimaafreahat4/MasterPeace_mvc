@@ -2,6 +2,7 @@
 @{
     ViewData["Title"] = "Site settings";
     var settings = Model.ToList();
+    var emailDelivery = ViewBag.EmailDelivery as StockMind.Models.AdminEmailDeliverySettingsForm ?? new StockMind.Models.AdminEmailDeliverySettingsForm();
 }
 
 <header class="page-header settings-page-header">
@@ -21,6 +22,64 @@
         <h2 id="settings-overview-title">Configuration overview</h2>
         <p>Values are saved individually. Only settings used by an application feature affect that feature.</p>
     </div>
+</section>
+
+<section class="setting-card email-delivery-card" aria-labelledby="email-delivery-title">
+    <div class="setting-card-heading">
+        <span class="setting-card-icon"><span class="bi bi-envelope-check" aria-hidden="true"></span></span>
+        <div>
+            <h2 id="email-delivery-title">Password reset email</h2>
+            <p>Configure the site's sender once. Every user can then request a reset link to their own email address.</p>
+        </div>
+    </div>
+    <p class="email-provider-hint"><span class="bi bi-lightbulb" aria-hidden="true"></span><span><strong>Using Gmail?</strong> Use <code>smtp.gmail.com</code>, port <code>587</code>, SSL/TLS enabled, your full Gmail address as username, and a Google app password.</span></p>
+    @if (ViewBag.EmailSettingsStatus is string emailStatus)
+    {
+        <p class="email-settings-status" role="status"><span class="bi bi-check-circle" aria-hidden="true"></span> @emailStatus</p>
+    }
+    <div asp-validation-summary="All" class="email-settings-validation" role="alert"></div>
+    <form asp-action="SaveEmailDeliverySettings" method="post" class="setting-editor email-delivery-form">
+        @Html.AntiForgeryToken()
+        <div class="email-delivery-fields">
+            <div class="setting-field">
+                <label for="smtp-host">SMTP server</label>
+                <input id="smtp-host" name="Host" type="text" value="@emailDelivery.Host" maxlength="255" placeholder="smtp.gmail.com" autocomplete="url" required>
+                <small>Provided by the email service used by Stock Mind.</small>
+            </div>
+            <div class="setting-field">
+                <label for="smtp-port">Port</label>
+                <input id="smtp-port" name="Port" type="number" value="@emailDelivery.Port" min="1" max="65535" required>
+                <small>Usually 587 with encryption enabled.</small>
+            </div>
+            <div class="setting-field">
+                <label for="smtp-from">Sender email</label>
+                <input id="smtp-from" name="FromEmail" type="email" value="@emailDelivery.FromEmail" maxlength="255" placeholder="no-reply@example.com" autocomplete="email" required>
+                <small>Users will see this address as the sender.</small>
+            </div>
+            <div class="setting-field">
+                <label for="smtp-username">SMTP username</label>
+                <input id="smtp-username" name="Username" type="text" value="@emailDelivery.Username" maxlength="255" autocomplete="username">
+                <small>Usually the sender email address.</small>
+            </div>
+            <div class="setting-field">
+                <label for="smtp-password">SMTP password or app password</label>
+                <input id="smtp-password" name="Password" type="password" maxlength="1000" autocomplete="new-password" placeholder="@(emailDelivery.PasswordConfigured ? "Saved securely · leave blank to keep it" : "Enter the site's email service password")">
+                <small>The password is encrypted before it is stored. It is never displayed after saving.</small>
+            </div>
+            <div class="setting-field">
+                <label for="smtp-ssl">Connection security</label>
+                <select id="smtp-ssl" name="EnableSsl">
+                    <option value="true" selected="@emailDelivery.EnableSsl">SSL/TLS enabled</option>
+                    <option value="false" selected="@(!emailDelivery.EnableSsl)">SSL/TLS disabled</option>
+                </select>
+                <small>Keep enabled for port 587 or 465.</small>
+            </div>
+        </div>
+        <div class="setting-card-footer">
+            <span><span class="bi bi-info-circle" aria-hidden="true"></span> This is a one-time site setup. Users only enter their own email on the recovery page.</span>
+            <button type="submit"><span class="bi bi-check2" aria-hidden="true"></span> Save email setup</button>
+        </div>
+    </form>
 </section>
 
 @if (settings.Count == 0)

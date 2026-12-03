@@ -40,6 +40,17 @@
 .settings-empty>.bi{display:grid;width:52px;height:52px;place-items:center;border-radius:16px;background:#f2edff;color:var(--admin-theme-purple);font-size:21px}
 .settings-empty h2{margin:5px 0 0;color:#142345;font-size:17px}
 .settings-empty p{margin:0;color:#78859b;font-size:13px}
+.email-delivery-card{margin:18px 0 22px}
+.email-provider-hint{display:flex;align-items:flex-start;gap:10px;margin:18px 0 0;padding:12px 14px;border:1px solid #e8e1ff;border-radius:11px;background:#faf8ff;color:#68758d;font-size:12px;line-height:1.55}
+.email-provider-hint>.bi{flex:none;margin-top:1px;color:var(--admin-theme-purple);font-size:15px}
+.email-provider-hint strong{color:#263652}
+.email-provider-hint code{padding:2px 5px;border-radius:5px;background:#f0ebff;color:#5c34ba;font-size:11px}
+.email-delivery-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.email-settings-status{display:flex;align-items:flex-start;gap:8px;margin:18px 0;padding:12px 14px;border:1px solid #bcebd9;border-radius:11px;background:#effbf6;color:#087b58;font-size:13px;line-height:1.5}
+.email-settings-status .bi{flex:none;margin-top:1px}
+.email-settings-validation:empty{display:none}
+.email-settings-validation:not(:empty){margin:16px 0;padding:12px 14px;border:1px solid #ffd2d2;border-radius:11px;background:#fff5f5;color:#b33131;font-size:13px}
+.email-delivery-form{margin-top:20px}
 @media(max-width:1050px){.settings-grid{grid-template-columns:1fr}}
-@media(max-width:700px){.settings-page-header{align-items:flex-start;flex-direction:column}.settings-count{min-height:42px}.admin-section-nav{margin-inline:-2px;padding:6px}.admin-section-nav a{min-height:38px;padding-inline:11px;font-size:12px}.settings-overview{align-items:flex-start;padding:15px}.setting-card{padding:17px}.setting-card-footer{align-items:flex-start;flex-direction:column}.setting-card-footer button{width:100%}}
+@media(max-width:700px){.settings-page-header{align-items:flex-start;flex-direction:column}.settings-count{min-height:42px}.admin-section-nav{margin-inline:-2px;padding:6px}.admin-section-nav a{min-height:38px;padding-inline:11px;font-size:12px}.settings-overview{align-items:flex-start;padding:15px}.setting-card{padding:17px}.setting-card-footer{align-items:flex-start;flex-direction:column}.setting-card-footer button{width:100%}.email-delivery-fields{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.setting-card,.setting-card-footer button,.admin-section-nav a{transition:none}}

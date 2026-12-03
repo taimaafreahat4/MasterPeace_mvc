@@ -13,7 +13,7 @@
 <head>
     <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Premium plans | Stock Mind</title>
-    <link rel="stylesheet" href="/seller/stockmind_seller_center/subscription.css">
+    <link rel="stylesheet" href="/seller/stockmind_seller_center/subscription.css?v=plans-layout-20261203-2">
     <link rel="stylesheet" href="/css/stock-brand.css">
     <link rel="stylesheet" href="/components/footer.css">
 </head>
@@ -21,36 +21,66 @@
 <partial name="_StockNavigation" />
 <main class="sub-page">
     <section class="hero"><div class="hero__inner">
-        <span class="pill">STOCK MIND &middot; FREEMIUM</span>
+        <span class="pill"><span aria-hidden="true">✦</span> SELLER PLANS</span>
         <h1>Start free. <span>Grow with Premium.</span></h1>
-        <p>Review the free option or choose a Premium plan for continued AI Recommendations and demand forecasts.</p>
+        <p>Choose the AI access that fits your business. Review your free analysis or select a one-time Premium plan.</p>
+        <a class="hero__jump" href="#premium-plans">Compare plans <span aria-hidden="true">↓</span></a>
     </div></section>
     <section class="plans">
         @if (active is not null || next is not null || pending || Context.Request.Query.ContainsKey("required"))
         {
-            <div class="subscription-status" role="status">
+            <section class="subscription-status @(active is not null ? "is-active" : pending ? "is-pending" : "")" role="status">
+                <span class="subscription-status__icon" aria-hidden="true">@(active is not null ? "✓" : pending ? "…" : "i")</span>
+                <div class="subscription-status__copy">
+                    @if (active is not null)
+                    {
+                        <strong>Premium is active</strong>
+                        <p>Your current plan is available through <b>@active.EndAt.ToString("MMMM d, yyyy")</b>.</p>
+                    }
+                    else if (pending)
+                    {
+                        <strong>Subscription awaiting confirmation</strong>
+                        <p>Your Premium access will begin after the request is confirmed.</p>
+                    }
+                    else if (Context.Request.Query.ContainsKey("required"))
+                    {
+                        <strong>Continue to AI Recommendations</strong>
+                        <p>Use your free analysis or choose a Premium plan to continue.</p>
+                    }
+                    @if (next is not null)
+                    {
+                        <p class="subscription-status__next">Your next plan begins <b>@next.StartAt.ToString("MMMM d, yyyy")</b>.</p>
+                    }
+                </div>
                 @if (active is not null)
                 {
-                    <p>Premium is active until @active.EndAt.ToString("MMMM d, yyyy"). <a asp-controller="Surplus" asp-action="Index" asp-route-productId="@Model.ProductId">Open AI Recommendations</a></p>
+                    <a class="subscription-status__action" asp-controller="Surplus" asp-action="Index" asp-route-productId="@Model.ProductId">Open AI Recommendations <span aria-hidden="true">→</span></a>
                 }
-                @if (next is not null) { <p>Your next plan starts @next.StartAt.ToString("MMMM d, yyyy").</p> }
-                @if (pending) { <p>Your subscription request is awaiting confirmation.</p> }
-                @if (active is null && Context.Request.Query.ContainsKey("required")) { <p>Choose a plan to continue to AI Recommendations.</p> }
-            </div>
+            </section>
         }
         <section class="freemium-overview" aria-label="Free plan">
-            <div><span class="free-plan-label">FREE PLAN &middot; JOD 0</span>
+            <div class="free-plan-mark" aria-hidden="true">✦</div>
+            <div class="free-plan-copy">
+                <span class="free-plan-label">FREE PLAN <span>·</span> JOD 0</span>
                 <h2>Try AI Recommendations once for free</h2>
-                <p>@(Model.FreeUsed ? "You have used your free analysis." : "Includes a demand forecast when you provide recent sales.") Marketplace and seller dashboard stay free.</p>
+                <p>@(Model.FreeUsed ? "Your free analysis has been used." : "Includes one analysis and a demand forecast when recent sales are available.") The marketplace and seller dashboard remain free.</p>
             </div>
             @if (!Model.FreeUsed && active is null)
             {
-                <form asp-action="StartFreePlan" method="post">
+                <form class="free-plan-action" asp-action="StartFreePlan" method="post">
                     <input name="productId" type="hidden" value="@Model.ProductId">
-                    <button class="free-plan-button">Continue with the Free plan &#8594;</button>
+                    <button class="free-plan-button">Use my free analysis <span aria-hidden="true">→</span></button>
                 </form>
             }
+            else if (active is null)
+            {
+                <a class="free-plan-button free-plan-button--secondary" href="#premium-plans">Compare Premium plans <span aria-hidden="true">→</span></a>
+            }
         </section>
+        <div class="plans-heading" id="premium-plans">
+            <div><span class="plans-heading__eyebrow">PREMIUM ACCESS</span><h2>Choose your plan</h2><p>All plans are one-time purchases with no automatic renewal.</p></div>
+            <span class="plans-heading__currency">Prices in JOD</span>
+        </div>
         <div class="plans__grid">
         @foreach (var plan in Model.Plans)
         {
@@ -62,11 +92,16 @@
                 <div class="plan__head"><h2 class="plan__name">@plan.DurationMonths @(plan.DurationMonths == 1 ? "month" : "months")</h2>
                     @if (savings > 0) { <span class="plan__save">Save @percent%</span> }
                 </div>
-                <div class="plan__price"><strong class="plan__amount">@plan.Price.ToString("0.##")</strong> <span class="plan__per">@plan.Currency / @(plan.DurationMonths == 1 ? "month" : $"{plan.DurationMonths} months")</span></div>
+                <div class="plan__price"><strong class="plan__currency">@plan.Currency</strong><strong class="plan__amount">@plan.Price.ToString("0.##")</strong></div>
+                <span class="plan__per">for @(plan.DurationMonths == 1 ? "1 month" : $"{plan.DurationMonths} months")</span>
                 <p class="plan__sub">@(savings > 0 ? $"{plan.Currency} {plan.Price / plan.DurationMonths:N2} per month · save {plan.Currency} {savings:0.##}" : "Flexible access, one month at a time.")</p>
                 @if (!pending && next is null)
                 {
-                    <a class="plan__btn" asp-action="PlanCheckout" asp-route-id="@plan.PlanId" asp-route-productId="@Model.ProductId">Continue with plan &#8594;</a>
+                    <a class="plan__btn" asp-action="PlanCheckout" asp-route-id="@plan.PlanId" asp-route-productId="@Model.ProductId">Choose this plan <span aria-hidden="true">→</span></a>
+                }
+                else
+                {
+                    <span class="plan__btn is-disabled" aria-disabled="true">@(pending ? "Request pending" : "Next plan scheduled")</span>
                 }
                 <div class="plan__divider"></div>
                 <ul class="plan__features">

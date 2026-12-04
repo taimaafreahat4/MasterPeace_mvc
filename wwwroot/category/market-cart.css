@@ -21,3 +21,44 @@
 .market-cart-toast.is-error { border-color: #f1c8ce; color: #a52f42; }
 .market-cart-toast.is-error::before { content: "!"; background: #fff0f2; color: #b52d45; }
 form[data-cart-add-form] button:disabled { cursor: wait; opacity: .78; }
+
+.seller-market-cart-form button:disabled{cursor:wait;opacity:.75}
+.market-product-page{width:min(1200px,calc(100% - 40px));margin:0 auto;padding:30px 0 70px}
+.market-product-breadcrumb{display:flex;flex-wrap:wrap;gap:9px;margin-bottom:18px;color:#8a93a8;font-size:13px}
+.market-product-breadcrumb a{color:#6d3bd3;font-weight:700;text-decoration:none}
+.market-product-detail{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:clamp(24px,5vw,64px);align-items:start;padding:clamp(20px,3vw,36px);border:1px solid #e6e2f0;border-radius:24px;background:#fff;box-shadow:0 18px 50px rgba(20,29,65,.07)}
+.market-product-media{position:sticky;top:100px;display:grid;place-items:center;min-height:400px;max-height:560px;overflow:hidden;border:1px solid #eeeaf5;border-radius:20px;background:linear-gradient(145deg,#faf9fd,#f2eff8)}
+.market-product-media .photo{width:100%;height:100%;min-height:400px;max-height:560px;margin:0;padding:20px;object-fit:contain;background:transparent}
+.market-product-media .product-photo-placeholder{min-height:400px}
+.market-product-info{min-width:0;padding:8px 0}
+.market-product-category{display:inline-flex;padding:7px 11px;border-radius:999px;background:#f1eaff;color:#6d3bd3;font-size:11px;font-weight:800}
+.market-product-info h1{margin:16px 0 8px;color:#122247;font-size:clamp(30px,4vw,42px);line-height:1.12;letter-spacing:-1.2px;overflow-wrap:anywhere}
+.market-product-seller{margin:0 0 18px;color:#77839c;font-size:14px}
+.market-product-description{margin:0 0 20px;color:#626f88;font-size:14px;line-height:1.8}
+.market-product-price{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:0 0 14px;color:#142345;font-size:30px;font-weight:850;letter-spacing:-.7px}
+.market-product-price small{color:#79859c;font-size:13px;font-weight:600;letter-spacing:0}
+.market-product-stock{display:flex;align-items:center;gap:8px;margin:0 0 22px;color:#66728b;font-size:13px}
+.market-product-stock i{color:#1c9a6b}
+.market-detail-cart-form{display:grid;grid-template-columns:minmax(120px,.65fr) minmax(0,1fr);gap:12px;align-items:end;padding:18px;border:1px solid #e9e4f2;border-radius:16px;background:#fbfaff}
+.market-detail-cart-form label{display:grid;gap:7px;color:#4d5b75;font-size:12px;font-weight:800}
+.market-detail-cart-form input[type=number]{box-sizing:border-box;width:100%;min-width:0;height:48px;padding:10px 12px;border:1px solid #dfe2ee;border-radius:12px;background:#fff;color:#102247;font:inherit;font-size:15px}
+.market-detail-cart-form input:focus{outline:0;border-color:#a78aec;box-shadow:0 0 0 4px rgba(113,53,232,.12)}
+.market-detail-cart-form button{min-height:48px}
+.market-detail-cart-form .market-order-now{grid-column:1/-1;width:100%;border:1px solid #e1d8f5;background:#fff;color:#6633c9}
+.market-detail-cart-form .market-order-now:hover{background:#f3edff}
+.market-detail-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.market-detail-actions form{margin:0}
+.market-detail-login{display:inline-flex;justify-content:center;margin-top:10px}
+.market-detail-reviews{margin-top:28px}
+.market-detail-reviews .market-review{margin-top:12px;padding:18px;border:1px solid #e7e4ef;border-radius:16px;background:#fff}
+.market-detail-reviews .market-review p{margin:8px 0 0;color:#65718b}
+.market-detail-unavailable{padding:14px 16px;border:1px solid #f0d6d6;border-radius:12px;background:#fff6f6;color:#a14954;font-weight:700}
+@media(max-width:760px){.market-product-page{width:calc(100% - 26px);padding:22px 0 48px}.market-product-detail{grid-template-columns:1fr;gap:22px;padding:17px;border-radius:18px}.market-product-media{position:relative;top:auto;min-height:280px;max-height:420px}.market-product-media .photo,.market-product-media .product-photo-placeholder{min-height:280px;max-height:420px}.market-product-info{padding:0}.market-product-info h1{font-size:30px}.market-detail-cart-form{grid-template-columns:1fr 1.3fr}}
+@media(max-width:420px){.market-detail-cart-form{grid-template-columns:1fr}.market-detail-cart-form .market-order-now{grid-column:auto}}
+@media(prefers-reduced-motion:reduce){.market-cart-toast{transition:none}}
+
+.favorite-cart-form{display:grid;grid-template-columns:minmax(82px,.65fr) minmax(0,1fr);gap:9px;align-items:end;width:100%;margin:8px 0 0}
+.favorite-cart-form label{display:grid;gap:5px;color:#69758d;font-size:11px;font-weight:750}
+.favorite-cart-form input[type=number]{box-sizing:border-box;width:100%;min-width:0;height:40px;padding:7px 9px;border:1px solid #ddd8ea;border-radius:10px;background:#fff;color:#172546;font:inherit}
+.favorite-cart-form .cart-btn{width:100%;min-height:40px}
+@media(max-width:430px){.favorite-cart-form{grid-template-columns:1fr}}

@@ -7,7 +7,7 @@ public partial class AddRegistrationProfiles : Migration
     protected override void Up(MigrationBuilder migrationBuilder)
     {
         migrationBuilder.Sql("""
-            IF DB_NAME() <> N'StockMindDB'
+            IF DB_NAME() NOT IN (N'StockMindDB', N'StockMindMVC')
                 THROW 51000, N'This migration requires StockMindDB.', 1;
 
             IF OBJECT_ID(N'dbo.RegistrationProfiles', N'U') IS NULL

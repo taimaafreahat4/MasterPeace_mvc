@@ -165,7 +165,8 @@ document.addEventListener("DOMContentLoaded", () => {
             id: String(item.id),
             name: String(item.name || item.title || "Seller Product"),
             price: unitPrice,
-            lotPrice: sellingMethod === "whole_lot" ? Number(item.lotPrice) || unitPrice * quantity : null,
+            lotPrice: sellingMethod === "whole_lot" ? Number(item.lotPrice) || unitPrice * Number(item.lotUnits || quantity) : null,
+            lotUnits: sellingMethod === "whole_lot" ? Math.max(1, Math.floor(Number(item.lotUnits) || quantity || 1)) : null,
             sellingMethod,
             oldPrice: Number(item.oldPrice) || 0,
             minimumOrder: sellingMethod === "whole_lot" ? 1 : Math.max(1, Math.floor(Number(item.minOrder) || 1)),
@@ -212,7 +213,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function getPrice(product) {
         if (product?.sellingMethod === "whole_lot") {
-            return Number(product.price) * Number(product.quantity || 0);
+            return Number(product.lotPrice) || Number(product.price) * Number(product.lotUnits || product.quantity || 1);
         }
         return Number(product.price) || 0;
     }
@@ -342,55 +343,59 @@ function updateCartCount() {
             return;
         }
 
-        if (databaseMarket) {
-            const accountRole = window.stockMindDatabaseHome?.user?.role;
-            if (accountRole === "admin") {
-                showNotice("Administrator accounts cannot place marketplace orders.");
-                return;
-            }
-            submitDatabaseAction(databaseMarket.cartUrl, { id: product.id, quantity, add: true });
+        const accountRole = databaseMarket && window.stockMindDatabaseHome?.user?.role;
+        if (accountRole === "admin") {
+            showNotice("Administrator accounts cannot place marketplace orders.");
             return;
         }
 
         const minimum = getMinimum(product);
-        const amount = product.sellingMethod === "whole_lot" ? 1 : Math.max(
-            minimum,
-            Math.floor(Number(quantity) || minimum)
-        );
-
-        if (
-            product.sellerProduct &&
-            amount > Number(product.quantity)
-        ) {
-            showNotice(
-                `Only ${product.quantity} units are available.`
-            );
+        const amount = product.sellingMethod === "whole_lot"
+            ? 1
+            : Math.max(minimum, Math.floor(Number(quantity) || minimum));
+        const availableUnits = Number(product.quantity) || 0;
+        const unitsPerPurchase = product.sellingMethod === "whole_lot"
+            ? Math.max(1, Math.floor(Number(product.lotUnits) || availableUnits || 1))
+            : amount;
+        if (product.sellerProduct && unitsPerPurchase > availableUnits) {
+            showNotice("Only " + availableUnits + " units are available.");
             return;
         }
 
-        const cart = getCart();
-        const existing = cart.find(
-            item => String(item.id) === String(product.id)
-        );
+        const cart = databaseMarket ? [] : getCart();
+        const existing = cart.find(item => String(item.id) === String(product.id));
+        if (!databaseMarket && existing && product.sellingMethod === "whole_lot") {
+            showNotice("This complete lot is already in your cart.");
+            return;
+        }
+        if (!databaseMarket && existing && Number(existing.quantity || 0) + amount > availableUnits) {
+            showNotice("Only " + availableUnits + " units are available.");
+            return;
+        }
+
+        const lotUnits = Math.max(1, Math.floor(Number(product.lotUnits) || availableUnits || 1));
+        const purchaseDescription = product.sellingMethod === "whole_lot"
+            ? "one complete lot (" + lotUnits + " units)"
+            : amount + " unit" + (amount === 1 ? "" : "s");
+        const total = getPrice(product) * amount;
+        if (!window.confirm(
+            "Add " + purchaseDescription + " of \"" + product.name + "\" to your cart?\nEstimated total: " + money(total)
+        )) {
+            return;
+        }
+
+        if (databaseMarket) {
+            submitDatabaseAction(databaseMarket.cartUrl, {
+                id: product.id,
+                quantity: amount,
+                add: true,
+                returnUrl: databaseMarket.returnUrl
+            });
+            return;
+        }
 
         if (existing) {
-            if (product.sellingMethod === "whole_lot") {
-                showNotice("This complete lot is already in your cart.");
-                return;
-            }
-            const newQuantity = Number(existing.quantity || 0) + amount;
-
-            if (
-                product.sellerProduct &&
-                newQuantity > Number(product.quantity)
-            ) {
-                showNotice(
-                    `Only ${product.quantity} units are available.`
-                );
-                return;
-            }
-
-            existing.quantity = newQuantity;
+            existing.quantity = Number(existing.quantity || 0) + amount;
         } else {
             cart.push({
                 id: product.id,
@@ -399,9 +404,9 @@ function updateCartCount() {
                 unitPrice: Number(product.price) || 0,
                 minimum: minimum,
                 quantity: amount,
-                maxQuantity: product.sellingMethod === "whole_lot" ? 1 : Number(product.quantity) || undefined,
+                maxQuantity: product.sellingMethod === "whole_lot" ? 1 : availableUnits || undefined,
                 sellingMethod: product.sellingMethod || "regular",
-                lotUnits: product.sellingMethod === "whole_lot" ? Number(product.quantity) : null,
+                lotUnits: product.sellingMethod === "whole_lot" ? lotUnits : null,
                 marketplaceListingId: product.marketplaceListingId || null,
                 sellerId: product.sellerId || "",
                 sellerEmail: product.sellerEmail || "",
@@ -413,9 +418,8 @@ function updateCartCount() {
         }
 
         saveCart(cart);
-        showNotice(`${product.name} added to your cart.`);
+        showNotice(product.name + " added to your cart.");
     }
-
     // =========================
     // PRODUCT LIST
     // =========================
@@ -735,10 +739,12 @@ imageBox.appendChild(favoriteButton);
         cartButton.type = "button";
         const unavailable = product.status === "sold" || product.status === "reserved" || (product.sellerProduct && Number(product.quantity) <= 0);
         cartButton.disabled = unavailable;
-        cartButton.textContent = unavailable ? (product.status === "reserved" ? "Reserved" : "Sold out") : product.sellingMethod === "whole_lot" ? "Buy entire lot" : "Add to Cart";
+        cartButton.textContent = unavailable ? (product.status === "reserved" ? "Reserved" : "Sold out") : product.sellingMethod === "whole_lot" ? "Review complete lot" : "Choose quantity";
         cartButton.setAttribute(
             "aria-label",
-            `Add ${product.name} to cart`
+            product.sellingMethod === "whole_lot"
+                ? `Review ${product.name} and choose the complete lot`
+                : `View ${product.name} details and choose a quantity`
         );
 
 
@@ -823,7 +829,7 @@ imageBox.appendChild(favoriteButton);
         card.append(imageBox, info);
 
         cartButton.addEventListener("click", () => {
-            addProductToCart(product, getMinimum(product), category);
+            openProductDetails(product, category);
         });
 
         detailsButton.addEventListener("click", () => {

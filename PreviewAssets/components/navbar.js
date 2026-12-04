@@ -78,6 +78,10 @@ function initStockMindNavbar() {
     if (guestButtons) guestButtons.hidden = isLoggedIn;
     if (userProfile)  userProfile.hidden  = !isLoggedIn;
 
+    // Bind the mobile navigation before optional counters/inbox code. A failure
+    // in another navbar widget must never leave the menu button inert.
+    setupNavbarMobileMenu();
+
     // Keep Navbar cart working even when served from a nested project folder.
     const cartLink = document.querySelector(".navbar-cart-link");
     if (cartLink) {
@@ -87,7 +91,6 @@ function initStockMindNavbar() {
     updateNavbarCartCount();
     updateNavbarFavoriteCount();
     setupNavbarNotifications();
-    setupNavbarMobileMenu();
 
     if (!isLoggedIn) {
         closeProfileDropdown();
@@ -618,14 +621,18 @@ function setupNavbarMobileMenu() {
         navInner.classList.remove("mobile-open");
         mobileMenu.setAttribute("aria-expanded", "false");
     }
-    mobileMenu.addEventListener("click", () => {
+    mobileMenu.addEventListener("click", event => {
+        event.preventDefault();
+        event.stopPropagation();
         const isOpen = navInner.classList.toggle("mobile-open");
         mobileMenu.setAttribute("aria-expanded", String(isOpen));
+        mobileMenu.setAttribute("aria-label", isOpen ? "Close navigation menu" : "Open navigation menu");
     });
     navInner.querySelector("#navLinks")?.addEventListener("click", event => {
         if (event.target.closest("a")) closeMenu();
     });
     document.addEventListener("click", event => {
+        if (event.target.closest("#mobileMenu")) return;
         if (!navInner.contains(event.target)) closeMenu();
     });
     navInner.addEventListener("keydown", event => {

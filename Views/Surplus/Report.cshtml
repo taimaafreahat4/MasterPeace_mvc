@@ -5,7 +5,7 @@
     var stock = Model.QuantityOnHand ?? 0;
 }
 <section class="analysis-frame">
-<header><div><p class="sm-eyebrow">ACTION CENTER</p><h1>Recommended actions</h1><p>Review stock on hand and a forecast based on your recent sales.</p></div><a asp-action="Index" class="sm-btn sm-btn-secondary">New analysis</a></header>
+<header><div><p class="sm-eyebrow">ACTION CENTER · @(forecast?.Model ?? "LOCAL AI")</p><h1>Recommended actions</h1><p>Ollama considered your store profile, inventory, category sales, and the product's recent sales evidence.</p></div><a asp-action="Index" class="sm-btn sm-btn-secondary">New analysis</a></header>
 <div class="analysis-single">
 <article class="analysis-card analysis-identity">
 @if (Model.Photo is not null) { <img alt="Product photo" src="@Url.Action("Photo", new { id = Model.RecommendationId })"> }
@@ -22,15 +22,18 @@
     var max = Math.Max(1, Math.Max(forecast.RecentSales ?? 0, forecast.High ?? 0));
     <p>Projected @forecast.HorizonDays-day range: @forecast.Low–@forecast.High units.</p>
     <div class="analysis-chart">
-    <div><strong>@forecast.RecentSales</strong><span style="--bar:@((forecast.RecentSales ?? 0) * 100 / max)%"></span><small>Recent 30 days</small></div>
+    <div><strong>@forecast.RecentSales</strong><span style="--bar:@((forecast.RecentSales ?? 0) * 100 / max)%"></span><small>@(forecast.SalesAreFromOrderHistory ? "Delivered orders · 30 days" : "Seller-reported · 30 days")</small></div>
     <div><strong>@demand</strong><span style="--bar:@(demand * 100 / max)%"></span><small>Forecast midpoint</small></div>
     </div>
 } else { <p>Enter recorded sales from the last 30 days to estimate demand. Quantity alone cannot predict sales.</p> }
 </article>
-<article class="analysis-card analysis-highlight"><h3>What the forecast suggests</h3><p>@Model.SuggestedAction</p><p>Available stock: @stock units.</p><a asp-controller="Seller" asp-action="Listings">Manage surplus listings →</a></article>
+<article class="analysis-card analysis-highlight"><h3>What the forecast suggests</h3><p>@Model.SuggestedAction</p><p>Available stock: @stock units.</p>
+@if (!string.IsNullOrWhiteSpace(forecast?.Reasoning)) { <p>@forecast.Reasoning</p> }
+@if (!string.IsNullOrWhiteSpace(forecast?.PricingGuidance)) { <p><strong>Pricing guidance:</strong> @forecast.PricingGuidance</p> }
+<p>Model confidence: @(forecast?.Confidence?.ToString() ?? "—")%</p><a asp-controller="Seller" asp-action="Listings">Manage surplus listings →</a></article>
 </div>
-<article class="analysis-card"><p class="sm-eyebrow">FORECAST WORKFLOW</p><h3>How this forecast is produced</h3>
-<ol class="analysis-workflow"><li>Read stock</li><li>Review recent sales</li><li>Project demand</li><li>Compare stock and demand</li><li>Suggest an action</li></ol>
-<p>The estimate scales the last 30 days of sales to the selected period. It is sensitive to changes in demand.</p>
+<article class="analysis-card"><p class="sm-eyebrow">LOCAL MODEL · @(forecast?.Model ?? "OLLAMA")</p><h3>How this recommendation is produced</h3>
+<ol class="analysis-workflow"><li>Read this store's inventory</li><li>Review delivered sales data</li><li>Consider product age and condition</li><li>Forecast only when there is sales evidence</li><li>Compare the forecast with current stock</li></ol>
+<p>The model runs locally through Ollama and uses only the store and product data supplied to it. Forecasts are estimates and are not guarantees.</p>
 </article>
 </div></section>

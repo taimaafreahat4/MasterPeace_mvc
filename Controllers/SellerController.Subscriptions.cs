@@ -9,18 +9,20 @@ namespace StockMind.Controllers;
 
 public sealed partial class SellerController
 {
-    public async Task<IActionResult> Plans(long? productId)
+    public async Task<IActionResult> Plans(long? productId, bool required = false)
     {
         var seller = await SellerSubscriptions.SellerId(db, UserId);
-        var free = await db.Set<SellerFreePlan>().FindAsync(seller);
+        var remaining = await SellerSubscriptions.FreeTrialsRemaining(db, seller);
         ViewBag.Demo = environment.IsDevelopment();
         var history = await db.Subscriptions.AsNoTracking().Include(s => s.Plan).Include(s => s.Payments)
             .Where(s => s.SellerId == seller).OrderByDescending(s => s.EndAt).ToListAsync();
         var reports = await db.RecommendationAnalyses.AsNoTracking().Where(r => r.SellerId == seller)
             .OrderByDescending(r => r.RecommendationId)
             .Select(r => new SellerAnalysisSummary(r.RecommendationId, r.ProductName, r.SuggestedAction)).Take(20).ToListAsync();
+        ViewBag.PremiumActive = await SellerSubscriptions.HasPremium(db, seller, DateTime.UtcNow, environment.IsDevelopment());
+        ViewBag.Required = required;
         return View(new SellerPlans(await SellerSubscriptions.Plans(db).ToListAsync(), history,
-            free?.RecommendationUsedAt is not null, productId, reports));
+            remaining, productId, reports));
     }
 
     [HttpPost]
@@ -33,11 +35,16 @@ public sealed partial class SellerController
         {
             db.Add(new SellerFreePlan { SellerId = seller });
             await db.SaveChangesAsync();
+            free = await db.Set<SellerFreePlan>().FindAsync(seller);
+        }
+        if ((free?.AiTrialRunsUsed ?? 0) >= 2
+            && !await SellerSubscriptions.HasPremium(db, seller, DateTime.UtcNow, environment.IsDevelopment()))
+        {
+            await transaction.CommitAsync();
+            return RedirectToAction(nameof(Plans), new { productId, required = true });
         }
         await transaction.CommitAsync();
-        return free?.RecommendationUsedAt is not null
-            ? RedirectToAction(nameof(Plans), new { productId })
-            : RedirectToAction("Index", "Surplus", new { productId });
+        return RedirectToAction(nameof(Tools), new { selected = true, productId });
     }
 
     [HttpGet]
@@ -167,7 +174,7 @@ public sealed partial class SellerController
             .SingleOrDefaultAsync(c => c.CheckoutId == id && c.Subscription.Seller.UserId == UserId);
         if (checkout is null) return NotFound();
         ViewBag.ProductId = productId;
-        ViewBag.CanRecommend = await SellerSubscriptions.CanRecommend(db, checkout.Subscription.SellerId, environment.IsDevelopment());
+        ViewBag.CanRecommend = await SellerSubscriptions.CanUseAi(db, checkout.Subscription.SellerId, environment.IsDevelopment());
         ViewBag.JoPaccSandboxAvailable = joPacc.SandboxEnabled;
         return View(checkout);
     }

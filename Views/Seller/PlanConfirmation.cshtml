@@ -51,7 +51,7 @@
         <div class="confirmation-actions">
             @if (ViewBag.CanRecommend == true)
             {
-                <a class="confirmation-button" asp-controller="Surplus" asp-action="Index" asp-route-productId="@ViewBag.ProductId">Open AI Recommendations &#8594;</a>
+                <a class="confirmation-button" asp-controller="Seller" asp-action="Tools" asp-route-selected="true" asp-route-productId="@ViewBag.ProductId">Continue to AI tools &#8594;</a>
             }
             <a class="confirmation-secondary" asp-action="Plans" asp-route-productId="@ViewBag.ProductId">View plans</a>
         </div>

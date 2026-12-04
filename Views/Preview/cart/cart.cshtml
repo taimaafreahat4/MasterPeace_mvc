@@ -19,9 +19,10 @@
     <title>Stock Mind | Shopping Cart</title>
 
     <link rel="stylesheet" href="@Asset("cart.css?v=cart-actions-20261203", "cart/cart.css?v=cart-actions-20261203")">
-    <link rel="stylesheet" href="@Asset("../components/navbar.css?v=navbar-links-glow-1", "components/navbar.css?v=navbar-links-glow-1")">
+    <link rel="stylesheet" href="@Asset("../components/navbar.css?v=mobile-menu-2", "components/navbar.css?v=mobile-menu-2")">
     <link rel="stylesheet" href="@Asset("../components/footer.css", "components/footer.css")">
     <link rel="stylesheet" href="@Asset("../responsive.css?v=site-responsive-2", "responsive.css?v=site-responsive-2")">
+    @if (Model is not null) { <link rel="stylesheet" href="/css/stock-brand.css?v=db-product-photo-1"> }
 </head>
 
 <body class="@(Model is null ? "cart-preview" : "cart-mvc")">
@@ -64,10 +65,9 @@
     @foreach (var item in Model ?? Array.Empty<CartItem>())
     {
         var listing = item.Listing;
-                var image = StockMind.Models.ProductPresentation.Image(listing.Product);
         <article class="cart-item">
             <div class="cart-item-image">
-                <img src="@image" alt="@listing.Product.ProductName" loading="lazy">
+                <partial name="_Photo" model="listing.Product" />
             </div>
             <div class="cart-item-info">
                 <h3 class="cart-item-name">@listing.Product.ProductName</h3>
@@ -203,7 +203,7 @@
             .catch(error => console.error(error));
     </script>
 @if (Model is not null) { @await Html.PartialAsync("~/Views/Shared/_GitHubSession.cshtml") }
-<script src="@Asset("../components/navbar.js?v=cart-unified-nav-2", "components/navbar.js?v=cart-unified-nav-2")"></script>
+<script src="@Asset("../components/navbar.js?v=mobile-menu-2", "components/navbar.js?v=mobile-menu-2")"></script>
 @if (Model is null)
 {
     <script src="@Asset("../components/load-navbar.js", "components/load-navbar.js")"></script>

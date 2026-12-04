@@ -6,11 +6,13 @@
     var listings = controller == "Seller" && action is "Listings" or "Edit";
     var communications = controller == "SellerCommunication";
     var earnings = controller == "SellerFinance";
+    var locations = controller == "SellerLocations";
 }
 <nav class="sm-seller-tabs" aria-label="Seller navigation">
     <div class="sm-seller-tabs__inner">
         <a class="sm-seller-tab @(dashboard ? "is-active" : "")" href="/Seller"><span class="sm-seller-tab__icon" aria-hidden="true">⌂</span><span>Dashboard</span></a>
         <a class="sm-seller-tab @(tools ? "is-active" : "")" href="/Seller/Tools"><span class="sm-seller-tab__icon" aria-hidden="true">✧</span><span>AI Tools</span></a>
+        <a class="sm-seller-tab @(locations ? "is-active" : "")" href="/SellerLocations"><span class="sm-seller-tab__icon" aria-hidden="true">⌖</span><span>Locations</span></a>
         <a class="sm-seller-tab @(listings ? "is-active" : "")" href="/Seller/Listings"><span class="sm-seller-tab__icon" aria-hidden="true">◇</span><span>Surplus listings</span></a>
         <a class="sm-seller-tab @(communications ? "is-active" : "")" href="/SellerCommunication"><span class="sm-seller-tab__icon" aria-hidden="true">✉</span><span>Messages</span>@await Component.InvokeAsync("SellerUnreadMessages")</a>
         <a class="sm-seller-tab @(earnings ? "is-active" : "")" href="/SellerFinance"><span class="sm-seller-tab__icon" aria-hidden="true">JOD</span><span>Earnings</span></a>

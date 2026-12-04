@@ -4,7 +4,7 @@
    Admin: no tab, logs in with email + password only
 ===================================================== */
 
-let role = "Buyer";
+let role = null;
 const fromCart = new URLSearchParams(location.search).get("from") === "cart";
 if (fromCart) document.getElementById("signupLink").href = "signup.html?role=buyer&from=cart";
 
@@ -31,14 +31,17 @@ const heroBox    = document.getElementById("heroBox");
 function setRole(newRole, animate = true) {
 
     role = newRole;
-    if (databaseRole && animate) databaseRole.value = newRole.toLowerCase();
+    if (databaseRole && animate) databaseRole.value = newRole ? newRole.toLowerCase() : "";
 
     buyer.classList.toggle("active", newRole === "Buyer");
     seller.classList.toggle("active", newRole === "Seller");
+    buyer.setAttribute("aria-pressed", String(newRole === "Buyer"));
+    seller.setAttribute("aria-pressed", String(newRole === "Seller"));
+    rolesBox.classList.toggle("has-selection", Boolean(newRole));
 
     rolesBox.style.setProperty("--i", newRole === "Buyer" ? 0 : 1);
 
-    const text = "Login as " + newRole;
+    const text = newRole ? "Login as " + newRole : "Choose a role to continue";
 
     if (!animate) {
         title.textContent = text;
@@ -66,7 +69,7 @@ seller.addEventListener("click", () => setRole("Seller"));
 
     const wanted = (fromUrl || fromStore || "").toLowerCase();
 
-    setRole(wanted === "seller" ? "Seller" : "Buyer", false);
+    setRole(wanted === "seller" ? "Seller" : wanted === "buyer" ? "Buyer" : null, false);
 
     if (!databaseRole && fromStore) localStorage.removeItem("requestedRole");
 
@@ -110,6 +113,9 @@ function clearError() {
 
 emailInput.addEventListener("input", () => {
     clearError();
+    // In database mode, never guess or reveal a user's role from local browser data.
+    // The server verifies credentials and remains the source of truth.
+    if (databaseRole) return;
     const email = emailInput.value.trim().toLowerCase();
     let registered = [];
     try {
@@ -263,8 +269,13 @@ loginForm.addEventListener("submit", e => {
     /* Admin can login from the page directly (no role tab),
        Buyer / Seller must match the selected tab */
 
+    if (!isAdmin && !role) {
+        showError("Choose Buyer or Seller to sign in.");
+        return;
+    }
+
     if (!isAdmin && userRole !== role.toLowerCase()) {
-        showError("You cannot login with this role.");
+        showError("This account cannot sign in with the selected role.");
         return;
     }
 

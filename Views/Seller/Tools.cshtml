@@ -2,6 +2,7 @@
     Layout = null;
     var premiumActive = ViewBag.PremiumActive == true;
     var canRecommend = ViewBag.CanRecommend == true;
+    var trialsRemaining = (int?)ViewBag.FreeTrialsRemaining ?? 0;
 }
 <!doctype html>
 <html lang="en">
@@ -25,19 +26,23 @@
     <header class="ai-tools-hero">
       <span class="ai-tools-eyebrow"><span></span> STOCK MIND INTELLIGENCE</span>
       <h1 id="ai-tools-title">Choose your next<br><em>smart move.</em></h1>
-      <p>Two AI workflows for two different decisions: evaluate stock before you buy, or find the next step for surplus you already own.</p>
+      <p>Explore two Ollama workflows for purchase and surplus decisions, with a separate data-based forecast across your locations.</p>
     </header>
 
     <div class="ai-tools-plan" id="ai-tools-plan" role="status" aria-live="polite">
       <span class="ai-tools-plan__icon" aria-hidden="true">✦</span>
       <div class="ai-tools-plan__copy">
-        <strong>@(premiumActive ? "Premium is active" : canRecommend ? "Your free recommendation is available" : "Your free recommendation has been used")</strong>
-        <span>@(premiumActive ? "Recommendations and demand forecasts are available during your plan." : canRecommend ? "Analyze a purchase anytime, and try one surplus recommendation for free." : "Purchase analysis remains available. Premium continues recommendations and demand forecasts.")</span>
+        <strong>@(premiumActive ? "Premium is active" : $"{trialsRemaining} of 2 free AI runs remaining")</strong>
+        <span>@(premiumActive ? "Both AI tools are available during your plan." : "Free runs are shared by the two tools and count only after a report is saved successfully.") Run analyses locally with Ollama using your store profile, inventory, and sales history.</span>
       </div>
       <a class="ai-tools-plan__link" href="/Seller/Plans">Compare plans <span aria-hidden="true">→</span></a>
     </div>
+    @if (ViewBag.NeedsLocationSetup == true)
+    {
+      <a class="ai-tools-location-setup" asp-controller="SellerLocations" asp-action="Index"><strong>Set up your stock locations</strong><span>Assign existing stock to a primary location, then add branches as needed.</span><span aria-hidden="true">→</span></a>
+    }
 
-    <section class="ai-tools-grid" aria-label="Choose an AI workflow">
+    <section class="ai-tools-grid ai-tools-grid--three" aria-label="Choose an AI workflow">
       <article class="ai-tool-card ai-tool-card--analysis">
         <div class="ai-tool-card__top">
           <span class="ai-tool-icon" aria-hidden="true">◈</span>
@@ -51,7 +56,7 @@
           <li><span aria-hidden="true">✓</span> Suggested starting quantity</li>
         </ul>
         <div class="ai-tool-meta"><span>Best for</span><strong>Planning your next purchase</strong></div>
-        <a class="ai-tool-button" href="/Purchase">Analyze before you buy <span aria-hidden="true">→</span></a>
+        <a class="ai-tool-button" asp-controller="Purchase" asp-action="Index">Analyze before you buy <span aria-hidden="true">→</span></a>
       </article>
 
       <article class="ai-tool-card ai-tool-card--recommend">
@@ -66,12 +71,21 @@
           <li><span aria-hidden="true">✓</span> Recommended next steps</li>
           <li><span aria-hidden="true">✓</span> Demand forecast from sales history</li>
         </ul>
-        <div class="ai-tool-meta"><span>Availability</span><strong>@(premiumActive ? "Premium active" : canRecommend ? "Free analysis available" : "Premium plan required")</strong></div>
-        <a class="ai-tool-button" href="@(canRecommend ? "/Surplus" : "/Seller/Plans?required=true")">@(canRecommend ? "Get recommendations" : "View Premium plans") <span aria-hidden="true">→</span></a>
+        <div class="ai-tool-meta"><span>Availability</span><strong>@(premiumActive ? "Premium active" : canRecommend ? $"{trialsRemaining} free run(s)" : "Choose a plan")</strong></div>
+        <a class="ai-tool-button" asp-controller="Surplus" asp-action="Center" asp-route-productId="@ViewBag.ProductId">Get recommendations <span aria-hidden="true">→</span></a>
+      </article>
+
+      <article class="ai-tool-card ai-tool-card--forecast">
+        <div class="ai-tool-card__top"><span class="ai-tool-icon" aria-hidden="true">↗</span><span class="ai-tool-label">SALES HISTORY · PLANNING</span></div>
+        <h2>Demand Forecast</h2>
+        <p>Compare delivered sales with available, reserved, and incoming stock across all locations or one verified branch.</p>
+        <ul class="ai-tool-highlights" aria-label="Forecast includes"><li><span aria-hidden="true">✓</span> 7, 30, 60, or 90-day planning horizon</li><li><span aria-hidden="true">✓</span> Per-location stock and recorded sales</li><li><span aria-hidden="true">✓</span> Clear data gaps and assumptions</li></ul>
+        <div class="ai-tool-meta"><span>Uses</span><strong>No Ollama trial</strong></div>
+        <a class="ai-tool-button" asp-controller="DemandForecast" asp-action="Index" asp-route-productId="@ViewBag.ProductId">Open demand forecast <span aria-hidden="true">→</span></a>
       </article>
     </section>
 
-    <p class="ai-tools-footnote">Choose Analysis for a purchase you are considering. Choose Recommendations for surplus already in your inventory. Your marketplace access and seller dashboard remain available on the free plan.</p>
+    <p class="ai-tools-footnote">Your two free AI runs are shared by Analysis and Recommendations. Demand Forecast uses the same seller-owned delivered sales and inventory records but is calculated by a transparent local rule, so it does not use an Ollama run. Your marketplace and seller dashboard remain available on the free plan.</p>
   </main>
   <partial name="_StockFooter" />
 </body>

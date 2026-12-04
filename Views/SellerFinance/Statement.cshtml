@@ -1,11 +1,177 @@
 @model StockMind.Models.StatementDetail
-@{ ViewData["Title"] = "Monthly statement"; var statement = Model.Statement; }
-<main class="sm-page seller-finance-page">
- <header class="sm-heading"><div><span class="sm-eyebrow">MONTHLY STATEMENT</span><h1>@statement.StatementMonth.ToString("MMMM yyyy")</h1><p>@statement.StoreNameSnapshot · @statement.StatementStatus</p></div><a class="sm-btn sm-btn-secondary" asp-action="Index">All statements</a></header>
- <section class="seller-finance-summary"><article><span>Net sales</span><strong>JOD @statement.NetProductSales.ToString("N2")</strong></article><article><span>Commission · 30%</span><strong>JOD @statement.CommissionAmount.ToString("N2")</strong></article><article><span>Seller earnings · 70%</span><strong>JOD @statement.SellerEarnings.ToString("N2")</strong></article><article><span>Commission due</span><strong>JOD @statement.OutstandingAmount.ToString("N2")</strong></article></section>
- <p class="seller-finance-note">This statement was generated @statement.GeneratedAt.ToString("yyyy-MM-dd HH:mm") UTC. A later refund or correction is recorded as a separate adjustment instead of changing a finalized statement.</p>
- <section class="sm-card"><div class="sm-section-head"><div><h2>Commission ledger entries</h2><p>Each row is based on the original order line and verified payment.</p></div></div><div class="sm-table-wrap"><table><thead><tr><th>Date</th><th>Type</th><th>Order item</th><th>Units</th><th>Net sales</th><th>Commission</th><th>Your share</th><th>Payment</th></tr></thead><tbody>
- @foreach (var entry in Model.Entries) { <tr><td>@entry.EligibilityAt.ToString("yyyy-MM-dd HH:mm") UTC</td><td>@entry.EntryType</td><td>@entry.OrderId · @entry.ProductNameSnapshot</td><td>@entry.Quantity</td><td>JOD @entry.NetProductSales.ToString("N2")</td><td>JOD @entry.CommissionAmount.ToString("N2")</td><td>JOD @entry.SellerEarnings.ToString("N2")</td><td>@entry.PaymentStatusSnapshot</td></tr> }
- </tbody></table></div></section>
- <section class="sm-card"><div class="sm-section-head"><div><h2>Confirmed commission receipts</h2><p>Verified receipts that reduce commission due.</p></div></div><div class="sm-table-wrap"><table><thead><tr><th>Date</th><th>Amount</th><th>Method</th><th>Reference</th></tr></thead><tbody>@foreach (var receipt in Model.Settlements) { <tr><td>@receipt.ConfirmedAt?.ToString("yyyy-MM-dd HH:mm") UTC</td><td>JOD @receipt.Amount.ToString("N2")</td><td>@receipt.PaymentMethod</td><td>@receipt.ExternalReference</td></tr> }</tbody></table></div></section>
-</main>
+@{
+    var statement = Model.Statement;
+    var statusClass = string.Equals(statement.StatementStatus, "Finalized", StringComparison.OrdinalIgnoreCase)
+        ? "is-finalized"
+        : "is-pending";
+    var statusIcon = statusClass == "is-finalized" ? "fa-circle-check" : "fa-hourglass-half";
+    ViewData["Title"] = $"{statement.StatementMonth:MMMM yyyy} statement";
+}
+
+<div class="seller-finance-page seller-statement-page">
+    <header class="seller-statement-hero">
+        <div class="seller-statement-hero__copy">
+            <nav class="seller-statement-breadcrumb" aria-label="Breadcrumb">
+                <a asp-action="Index"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Earnings &amp; commissions</a>
+                <span aria-hidden="true">/</span>
+                <span>Statement details</span>
+            </nav>
+            <span class="sm-eyebrow">MONTHLY STATEMENT</span>
+            <h1>@statement.StatementMonth.ToString("MMMM yyyy")</h1>
+            <p class="seller-statement-intro">A clear breakdown of your store sales, commission, and confirmed receipts for this month.</p>
+            <div class="seller-statement-meta">
+                <span class="seller-finance-status @statusClass">
+                    <i class="fa-solid @statusIcon" aria-hidden="true"></i>
+                    @statement.StatementStatus
+                </span>
+                <span><i class="fa-solid fa-store" aria-hidden="true"></i> @statement.StoreNameSnapshot</span>
+            </div>
+        </div>
+        <a class="sm-btn sm-btn-secondary seller-statement-back" asp-action="Index">
+            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+            <span>All statements</span>
+        </a>
+        <span class="seller-statement-hero__decoration" aria-hidden="true"></span>
+    </header>
+
+    <section class="seller-finance-summary seller-statement-summary" aria-label="Statement financial summary">
+        <article class="seller-finance-metric seller-statement-metric seller-statement-metric--sales">
+            <span class="seller-finance-metric__icon" aria-hidden="true"><i class="fa-solid fa-arrow-trend-up"></i></span>
+            <span class="seller-finance-metric__label">Net product sales</span>
+            <strong>JOD @statement.NetProductSales.ToString("N2")</strong>
+            <small>Eligible sales recorded this month</small>
+        </article>
+        <article class="seller-finance-metric seller-statement-metric seller-statement-metric--commission">
+            <span class="seller-finance-metric__icon" aria-hidden="true"><i class="fa-solid fa-percent"></i></span>
+            <span class="seller-finance-metric__label">Platform commission <b>30%</b></span>
+            <strong>JOD @statement.CommissionAmount.ToString("N2")</strong>
+            <small>Commission on eligible sales</small>
+        </article>
+        <article class="seller-finance-metric seller-statement-metric seller-statement-metric--earnings">
+            <span class="seller-finance-metric__icon" aria-hidden="true"><i class="fa-solid fa-wallet"></i></span>
+            <span class="seller-finance-metric__label">Your earnings <b>70%</b></span>
+            <strong>JOD @statement.SellerEarnings.ToString("N2")</strong>
+            <small>Your share of net product sales</small>
+        </article>
+        <article class="seller-finance-metric seller-statement-metric seller-statement-metric--due">
+            <span class="seller-finance-metric__icon" aria-hidden="true"><i class="fa-regular fa-clock"></i></span>
+            <span class="seller-finance-metric__label">Commission outstanding</span>
+            <strong>JOD @statement.OutstandingAmount.ToString("N2")</strong>
+            <small>Remaining commission balance</small>
+        </article>
+    </section>
+
+    <aside class="seller-finance-note seller-statement-note">
+        <span class="seller-finance-note__icon" aria-hidden="true"><i class="fa-solid fa-lock"></i></span>
+        <p><strong>Statement record</strong> Generated @statement.GeneratedAt.ToString("dd MMM yyyy, HH:mm") UTC. Later refunds or corrections appear as separate adjustments, preserving this statement's original record.</p>
+    </aside>
+
+    <section class="sm-card seller-finance-statements seller-statement-card">
+        <div class="sm-section-head seller-finance-section-head seller-statement-section-head">
+            <div>
+                <span class="sm-eyebrow">SALES BREAKDOWN</span>
+                <h2>Commission ledger entries</h2>
+                <p>Each entry is linked to an original order line and its verified payment.</p>
+            </div>
+            <span class="seller-finance-timezone"><i class="fa-regular fa-clock" aria-hidden="true"></i> UTC timestamps</span>
+        </div>
+
+        @if (Model.Entries.Count == 0)
+        {
+            <div class="seller-finance-empty seller-statement-empty">
+                <span class="seller-finance-empty__icon" aria-hidden="true"><i class="fa-solid fa-receipt"></i></span>
+                <strong>No ledger entries</strong>
+                <p>Eligible paid sales for this statement will appear here.</p>
+            </div>
+        }
+        else
+        {
+            <div class="sm-table-wrap seller-finance-table-wrap seller-statement-table-wrap">
+                <table class="seller-finance-table seller-statement-table" aria-label="Commission ledger entries">
+                    <thead>
+                        <tr>
+                            <th scope="col">Date</th>
+                            <th scope="col">Order item</th>
+                            <th scope="col">Units</th>
+                            <th scope="col">Net sales</th>
+                            <th scope="col">Commission</th>
+                            <th scope="col">Your share</th>
+                            <th scope="col">Payment</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var entry in Model.Entries)
+                        {
+                            <tr>
+                                <td>
+                                    <strong>@entry.EligibilityAt.ToString("dd MMM yyyy")</strong>
+                                    <small>@entry.EligibilityAt.ToString("HH:mm") UTC</small>
+                                </td>
+                                <td class="seller-statement-order">
+                                    <strong>Order #@entry.OrderId</strong>
+                                    <small>@entry.ProductNameSnapshot</small>
+                                </td>
+                                <td>@entry.Quantity</td>
+                                <td>JOD @entry.NetProductSales.ToString("N2")</td>
+                                <td>JOD @entry.CommissionAmount.ToString("N2")</td>
+                                <td><strong>JOD @entry.SellerEarnings.ToString("N2")</strong></td>
+                                <td><span class="seller-statement-payment">@entry.PaymentStatusSnapshot</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <section class="sm-card seller-finance-statements seller-statement-card">
+        <div class="sm-section-head seller-finance-section-head seller-statement-section-head">
+            <div>
+                <span class="sm-eyebrow">PAYMENT HISTORY</span>
+                <h2>Confirmed commission receipts</h2>
+                <p>Verified payments that reduce your outstanding commission balance.</p>
+            </div>
+        </div>
+
+        @if (Model.Settlements.Count == 0)
+        {
+            <div class="seller-finance-empty seller-statement-empty">
+                <span class="seller-finance-empty__icon" aria-hidden="true"><i class="fa-solid fa-money-bill-transfer"></i></span>
+                <strong>No confirmed receipts</strong>
+                <p>Confirmed commission payments will be listed here.</p>
+            </div>
+        }
+        else
+        {
+            <div class="sm-table-wrap seller-finance-table-wrap seller-statement-table-wrap">
+                <table class="seller-finance-table seller-statement-table seller-statement-receipts" aria-label="Confirmed commission receipts">
+                    <thead>
+                        <tr>
+                            <th scope="col">Confirmed</th>
+                            <th scope="col">Amount</th>
+                            <th scope="col">Payment method</th>
+                            <th scope="col">Reference</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var receipt in Model.Settlements)
+                        {
+                            <tr>
+                                <td>
+                                    <strong>@receipt.ConfirmedAt?.ToString("dd MMM yyyy")</strong>
+                                    @if (receipt.ConfirmedAt.HasValue)
+                                    {
+                                        <small>@receipt.ConfirmedAt.Value.ToString("HH:mm") UTC</small>
+                                    }
+                                </td>
+                                <td><strong>JOD @receipt.Amount.ToString("N2")</strong></td>
+                                <td>@receipt.PaymentMethod</td>
+                                <td>@(string.IsNullOrWhiteSpace(receipt.ExternalReference) ? "—" : receipt.ExternalReference)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</div>

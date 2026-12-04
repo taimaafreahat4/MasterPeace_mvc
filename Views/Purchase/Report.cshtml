@@ -6,34 +6,266 @@
     var quantity = Model.PurchaseQuantity ?? 0;
     var cost = Model.PurchaseUnitCost ?? 0;
     var price = Model.ExpectedSellingPrice ?? 0;
-    var margin = price > 0 ? (price - cost) / price * 100 : 0;
+    var unitProfit = price - cost;
+    var margin = price > 0 ? unitProfit / price * 100 : 0;
+    var markup = cost > 0 ? unitProfit / cost * 100 : 0;
+    var investment = quantity * cost;
+    var fullRevenue = quantity * price;
+    var fullGrossProfit = quantity * unitProfit;
+    decimal? breakEvenUnits = price > 0 ? Math.Ceiling(investment / price) : null;
+    var confidence = Math.Clamp(scenario?.Confidence ?? 0, 0, 100);
+    var riskScore = Math.Clamp(Model.RiskScore ?? 0, 0, 100);
+    var riskLabel = riskScore < 35 ? "Low" : riskScore < 65 ? "Moderate" : "High";
+    var confidenceLabel = scenario?.Confidence is null ? "Not estimated" : confidence >= 70 ? "Higher" : confidence >= 40 ? "Moderate" : "Low";
+    var suggestedOrder = scenario?.SuggestedOrderQuantity ?? scenario?.Starting;
+    var recommendation = string.IsNullOrWhiteSpace(Model.Recommendation)
+        || string.Equals(Model.Recommendation.Trim(), "short action", StringComparison.OrdinalIgnoreCase)
+        ? margin <= 0 ? "Revise cost or selling price before ordering" : "Validate demand before committing to the full quantity"
+        : Model.Recommendation;
+    var risks = scenario?.KeyRisks?.Where(x => !string.IsNullOrWhiteSpace(x)).ToList() ?? new List<string>();
+    if (risks.Count == 0)
+    {
+        if (scenario?.MonthlyUnits is null) risks.Add("There is not enough evidence for a reliable monthly demand forecast.");
+        if (confidence < 40) risks.Add("The model confidence is low, so the recommendation should be treated as a first assessment.");
+        if (scenario?.SimilarSales is null || scenario.SimilarSales == "Unknown") risks.Add("Sales of comparable products were not supplied.");
+    }
+    var nextSteps = scenario?.NextSteps?.Where(x => !string.IsNullOrWhiteSpace(x)).ToList() ?? new List<string>();
+    if (nextSteps.Count == 0)
+    {
+        if (scenario?.MonthlyUnits is null)
+        {
+            nextSteps.Add("Ask the supplier for a sample or its minimum order quantity before committing to the full amount.");
+            nextSteps.Add("Add sales and current stock for similar products to improve the demand estimate.");
+            nextSteps.Add("Confirm daily visitors and target customers in your store profile.");
+        }
+        else
+        {
+            nextSteps.Add("Compare the model's starting quantity with the supplier's minimum order.");
+            nextSteps.Add("Recheck profit after shipping, marketplace fees, discounts, and returns.");
+        }
+    }
 }
+
 <section class="analysis-frame">
-<header><div><p class="sm-eyebrow">YOUR BUYING REPORT</p><h1>Product analysis results</h1><p>Saved to your seller account.</p></div><a asp-action="Index" class="sm-btn sm-btn-secondary">Analyze another product</a></header>
-<div class="analysis-layout report-layout">
-<div>
-<article class="analysis-card analysis-identity">
-@if (Model.Photo is not null) { <img alt="Product photo" src="@Url.Action("Photo", new { id = Model.AnalysisId })"> }
-<div><p class="sm-eyebrow">PRODUCT REVIEW</p><h2>@Model.ProductName</h2><p>@Model.Category?.CategoryName · @Model.StoreLocation</p></div></article>
-<div class="analysis-metrics"><article><strong>@quantity</strong>Planned quantity</article>
-<article><strong>@(scenario?.Starting.ToString() ?? "—")</strong>Suggested starting quantity</article>
-<article><strong>@margin.ToString("N1")%</strong>Gross margin</article></div>
-<article class="analysis-card"><h3>Illustrative demand outlook</h3>
-@if (scenario?.MonthlyUnits is int monthly) {
-<p>@monthly units per month assuming 4% of visitors buy one unit. Six-month cumulative scenario.</p>
-<div class="analysis-chart" aria-label="Illustrative cumulative demand">
-@for (var month = 1; month <= 6; month++) { <div><strong>@(monthly * month)</strong><span style="--bar:@(monthly == 0 ? 0 : month * 100 / 6)%"></span><small>Month @month</small></div> }
-</div>
-} else { <p>Add daily visitors to estimate demand from foot traffic.</p> }
-</article></div>
-<div><article class="analysis-card analysis-highlight"><p class="sm-eyebrow">RECOMMENDATION</p><h2>@Model.Recommendation</h2><p>Risk indicator: @(Model.RiskScore?.ToString("N0") ?? "—") / 100</p></article>
-<article class="analysis-card"><h3>Why this recommendation?</h3><dl class="analysis-factors">
-<div><dt>Estimated investment</dt><dd>JOD @((quantity * cost).ToString("N2"))</dd></div>
-<div><dt>Expected gross profit</dt><dd>JOD @((quantity * (price - cost)).ToString("N2"))</dd></div>
-<div><dt>Season and past sales</dt><dd>@(scenario?.Season ?? "Unknown") · @(scenario?.SimilarSales ?? "Unknown")</dd></div>
-<div><dt>Store and customers</dt><dd>@Model.StoreType · @Model.TargetCustomers</dd></div>
-</dl></article></div></div>
-<footer class="analysis-actions"><div><strong>Analysis saved</strong><p>Review the estimate before placing an order with your supplier.</p></div><a class="sm-btn sm-btn-secondary" asp-action="Download" asp-route-id="@Model.AnalysisId">Download report ↓</a><a class="sm-btn sm-btn-secondary" asp-action="Index" asp-route-analysisId="@Model.AnalysisId">Edit details</a></footer>
+    <header>
+        <div>
+            <p class="sm-eyebrow">BUYING REPORT · BEFORE YOU ORDER</p>
+            <h1>Product purchase analysis</h1>
+            <p>Review the money, demand evidence, and risks before committing to this order.</p>
+        </div>
+        <a asp-action="Index" class="sm-btn sm-btn-secondary">Analyze another product</a>
+    </header>
+
+    <div class="analysis-single">
+        <aside class="analysis-difference" aria-label="How this tool differs from recommendations">
+            <div><strong>Purchase analysis</strong><span>Evaluates a product you are considering buying.</span></div>
+            <span class="analysis-difference__divider" aria-hidden="true">→</span>
+            <div><strong>AI Recommendations</strong><span>Suggests actions for surplus stock you already own.</span></div>
+            <a asp-controller="Surplus" asp-action="Index">Analyze existing stock</a>
+        </aside>
+
+        <article class="analysis-card analysis-identity">
+            @if (Model.Photo is not null) { <img alt="Product photo" src="@Url.Action("Photo", new { id = Model.AnalysisId })"> }
+            <div>
+                <p class="sm-eyebrow">PRODUCT UNDER REVIEW</p>
+                <h2>@Model.ProductName</h2>
+                <p>@Model.Category?.CategoryName · @Model.StoreLocation</p>
+            </div>
+        </article>
+
+        <div class="analysis-metrics analysis-metrics-four">
+            <article><strong>@quantity.ToString("N0")</strong>Planned order quantity<small>Your input · not an AI quantity recommendation</small></article>
+            <article><strong>@(suggestedOrder?.ToString("N0") ?? "—")</strong>@(scenario?.ProductId is null ? "Suggested starting quantity" : "Suggested purchase quantity")<small>Calculated from recorded product demand and usable stock when available</small></article>
+            <article><strong>@margin.ToString("N1")%</strong>Gross margin<small>Before fees and other costs</small></article>
+            <article><strong>JOD @unitProfit.ToString("N2")</strong>Gross profit per item<small>Expected price minus unit cost</small></article>
+        </div>
+
+        <div class="analysis-layout report-layout purchase-report-layout">
+            <div class="analysis-column">
+                <article class="analysis-card">
+                    <p class="sm-eyebrow">FINANCIAL BREAKDOWN</p>
+                    <h3>What this order means financially</h3>
+                    <div class="analysis-financial-grid">
+                        <div><span>Total purchase cost</span><strong>JOD @investment.ToString("N2")</strong></div>
+                        <div><span>Revenue if all units sell</span><strong>JOD @fullRevenue.ToString("N2")</strong></div>
+                        <div><span>Gross profit if all units sell</span><strong class="@(fullGrossProfit < 0 ? "analysis-negative" : "")">JOD @fullGrossProfit.ToString("N2")</strong></div>
+                    </div>
+                    <dl class="analysis-factors purchase-factors">
+                        <div><dt>Cost per item</dt><dd>JOD @cost.ToString("N2")</dd></div>
+                        <div><dt>Expected selling price</dt><dd>JOD @price.ToString("N2")</dd></div>
+                        <div><dt>Markup on cost</dt><dd>@markup.ToString("N1")%</dd></div>
+                        @if (breakEvenUnits is decimal breakEven)
+                        {
+                            <div><dt>Units to recover purchase cost</dt><dd>@breakEven.ToString("N0") units</dd></div>
+                        }
+                    </dl>
+                    @if (breakEvenUnits is decimal requiredUnits && requiredUnits > quantity)
+                    {
+                        <p class="analysis-warning"><strong>Price warning:</strong> at the entered selling price, even selling all planned units would not recover the purchase cost.</p>
+                    }
+                    else
+                    {
+                        <p class="analysis-note">Break-even covers the product purchase cost only. Shipping, fees, taxes, discounts, returns, and unsold stock are not included.</p>
+                    }
+                </article>
+
+                @if (scenario?.Forecast is { } stockForecast)
+                {
+                    <article class="analysis-card">
+                        <p class="sm-eyebrow">STOCK COVERAGE · @stockForecast.ScopeName</p>
+                        <h3>Compare stock with replenishment demand</h3>
+                        <div class="analysis-financial-grid">
+                            <div><span>Available</span><strong>@stockForecast.Available units</strong></div>
+                            <div><span>Reserved</span><strong>@stockForecast.Reserved units</strong></div>
+                            <div><span>Incoming</span><strong>@stockForecast.Incoming units</strong></div>
+                        </div>
+                        <dl class="analysis-factors purchase-factors">
+                            <div><dt>Supplier lead time</dt><dd>@scenario.SupplierLeadTimeDays days</dd></div>
+                            <div><dt>Demand during lead time</dt><dd>@(scenario.DemandDuringLeadTime?.ToString("N0") ?? "Insufficient evidence")</dd></div>
+                            <div><dt>@stockForecast.HorizonDays-day forecast</dt><dd>@(stockForecast.ForecastMidpoint?.ToString("N0") ?? "Insufficient evidence")</dd></div>
+                            <div><dt>Suggested order quantity</dt><dd>@(scenario.SuggestedOrderQuantity?.ToString("N0") ?? "Not estimated")</dd></div>
+                        </dl>
+                        <p class="analysis-note">Usable stock subtracts reserved units and includes recorded incoming stock. The suggestion adds a 20% planning buffer to one month of the observed sales run rate, then subtracts usable and incoming stock; it is capped at your entered quantity.</p>
+                    </article>
+                }
+
+                <article class="analysis-card">
+                    <p class="sm-eyebrow">SENSITIVITY CHECK · NOT A DEMAND FORECAST</p>
+                    <h3>If only part of the order sells</h3>
+                    <p>These cases show the financial effect of different sell-through rates. They do not predict how many units customers will buy.</p>
+                    <div class="analysis-scenario-wrap">
+                        <table class="analysis-scenario-table">
+                            <thead><tr><th>Sold</th><th>Units sold</th><th>Revenue</th><th>Gross profit on sold items</th><th>Still in stock</th></tr></thead>
+                            <tbody>
+                            @foreach (var sellThrough in new[] { 25, 50, 75, 100 })
+                            {
+                                var unitsSold = (int)Math.Ceiling(quantity * sellThrough / 100m);
+                                var salesRevenue = unitsSold * price;
+                                var soldProfit = unitsSold * unitProfit;
+                                <tr>
+                                    <th scope="row">@sellThrough%</th>
+                                    <td>@unitsSold.ToString("N0")</td>
+                                    <td>JOD @salesRevenue.ToString("N2")</td>
+                                    <td class="@(soldProfit < 0 ? "analysis-negative" : "")">JOD @soldProfit.ToString("N2")</td>
+                                    <td>@Math.Max(0, quantity - unitsSold).ToString("N0")</td>
+                                </tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="analysis-note">Gross profit is calculated only on units sold and before operating costs. Unsold units remain inventory; their future sale is not assumed.</p>
+                </article>
+
+                <article class="analysis-card">
+                    <p class="sm-eyebrow">DEMAND EVIDENCE</p>
+                    <h3>Local AI demand outlook</h3>
+                    @if (scenario?.MonthlyUnits is int monthly)
+                    {
+                        <p>Estimated demand is @monthly units per month from the supplied store, category, visitor, and sales context. Treat it as an estimate, not a guarantee.</p>
+                        @if (scenario is not null && (scenario.CategoryUnitsSoldLast90Days is not null || scenario.CategoryStockOnHand is not null))
+                        {
+                            <div class="analysis-evidence-chips">
+                                @if (scenario.CategoryUnitsSoldLast90Days is int sales) { <span>@sales.ToString("N0") category units sold · last 90 days</span> }
+                                @if (scenario.CategoryStockOnHand is int stock) { <span>@stock.ToString("N0") category units in stock</span> }
+                                @if (scenario.StoreVisitorsPerDay is int visitors) { <span>@visitors.ToString("N0") average visitors per day</span> }
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="analysis-data-note">
+                            <strong>No reliable monthly forecast is available yet.</strong>
+                            <p>@(scenario?.DemandEvidence ?? scenario?.Reasoning ?? "The saved analysis does not contain enough sales or visitor evidence to estimate demand.")</p>
+                        </div>
+                        @if (scenario is not null && (scenario.CategoryUnitsSoldLast90Days is not null || scenario.CategoryStockOnHand is not null))
+                        {
+                            <div class="analysis-evidence-chips">
+                                @if (scenario.CategoryUnitsSoldLast90Days is int sales) { <span>@sales.ToString("N0") category units sold · last 90 days</span> }
+                                @if (scenario.CategoryStockOnHand is int stock) { <span>@stock.ToString("N0") category units in stock</span> }
+                                @if (scenario.StoreVisitorsPerDay is int visitors) { <span>@visitors.ToString("N0") average visitors per day</span> }
+                            </div>
+                        }
+                    }
+                </article>
+            </div>
+
+            <div class="analysis-column">
+                <article class="analysis-card analysis-highlight purchase-decision-card">
+                    <p class="sm-eyebrow">OLLAMA · @(scenario?.Model ?? "LOCAL AI")</p>
+                    <h2>@recommendation</h2>
+                    <div class="analysis-confidence">
+                        <span><small>Risk</small><strong>@riskLabel · @riskScore / 100</strong></span>
+                        <span><small>AI self-assessment</small><strong>@(scenario?.Confidence is null ? "Not estimated" : $"{confidenceLabel} · {confidence}%")</strong></span>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(scenario?.Reasoning))
+                    {
+                        <p class="analysis-detail-copy">@scenario.Reasoning</p>
+                    }
+                    else if (!string.IsNullOrWhiteSpace(scenario?.FinancialAssessment))
+                    {
+                        <p class="analysis-detail-copy">@scenario.FinancialAssessment</p>
+                    }
+                </article>
+
+                @if (!string.IsNullOrWhiteSpace(scenario?.FinancialAssessment))
+                {
+                    <article class="analysis-card"><h3>Financial assessment</h3><p class="analysis-detail-copy">@scenario.FinancialAssessment</p></article>
+                }
+
+                <article class="analysis-card">
+                    <h3>Main risks</h3>
+                    <ul class="analysis-insight-list">
+                    @foreach (var risk in risks) { <li>@risk</li> }
+                    </ul>
+                </article>
+
+                <article class="analysis-card">
+                    <h3>Recommended next steps</h3>
+                    <ol class="analysis-insight-list analysis-insight-list--numbered">
+                    @foreach (var step in nextSteps) { <li>@step</li> }
+                    </ol>
+                </article>
+
+                <article class="analysis-card">
+                    <h3>Inputs considered</h3>
+                    <dl class="analysis-factors purchase-factors">
+                        <div><dt>Season</dt><dd>@(scenario?.Season ?? "Not supplied")</dd></div>
+                        <div><dt>Similar product sales</dt><dd>@(scenario?.SimilarSales ?? "Unknown")</dd></div>
+                        <div><dt>Similar units in stock</dt><dd>@(scenario?.SimilarStock?.ToString("N0") ?? "Unknown")</dd></div>
+                        <div><dt>Average daily visitors</dt><dd>@(scenario?.StoreVisitorsPerDay?.ToString("N0") ?? "Unknown")</dd></div>
+                        @if (scenario?.CategoryUnitsSoldLast90Days is int inputSales) { <div><dt>Category sales · last 90 days</dt><dd>@inputSales.ToString("N0") units</dd></div> }
+                        @if (scenario?.CategoryStockOnHand is int inputStock) { <div><dt>Category stock on hand</dt><dd>@inputStock.ToString("N0") units</dd></div> }
+                    </dl>
+                </article>
+            </div>
+        </div>
+    </div>
+
+    @if (scenario?.Forecast is { } finalForecast)
+    {
+        <article class="analysis-card purchase-forecast-summary">
+            <p class="sm-eyebrow">FINAL SECTION · FORECAST SUMMARY</p>
+            <h2>@finalForecast.ProductName · @finalForecast.ScopeName</h2>
+            <p>@finalForecast.HorizonDays-day planning horizon · delivered Stock Mind sales in the 30-day window: @(finalForecast.SalesLast30Days?.ToString("N0") ?? "not available") units.</p>
+            @if (finalForecast.ForecastMidpoint is int forecastMidpoint)
+            {
+                <div class="analysis-forecast-summary-values"><strong>@finalForecast.ForecastLow–@finalForecast.ForecastHigh units</strong><span>Planning scenario range</span><strong>@forecastMidpoint units</strong><span>Forecast midpoint</span></div>
+            }
+            else { <div class="analysis-data-note"><strong>No product-specific demand forecast is available.</strong><p>@finalForecast.EvidenceMessage</p></div> }
+            @if (finalForecast.Locations.Count > 0)
+            {
+                <div class="analysis-table-wrap"><table class="analysis-table"><thead><tr><th>Location</th><th>Available</th><th>Reserved</th><th>Incoming</th><th>Sold / 30d</th><th>Demand / @finalForecast.HorizonDays days</th></tr></thead><tbody>
+                    @foreach (var location in finalForecast.Locations) { <tr><td>@location.LocationName<small>@location.SalesStatus</small></td><td>@location.Available</td><td>@location.Reserved</td><td>@location.Incoming</td><td>@(location.SalesLast30Days?.ToString("N0") ?? "Unknown")</td><td>@(location.ForecastMidpoint?.ToString("N0") ?? "—")</td></tr> }
+                </tbody></table></div>
+            }
+            <p class="analysis-note">Range is ±20% of the observed 30-day sales run rate. It is a planning scenario, not a confidence interval. Unassigned sales are not used for a branch-level forecast.</p>
+            <a class="sm-btn sm-btn-secondary" asp-controller="DemandForecast" asp-action="Index" asp-route-productId="@finalForecast.ProductId" asp-route-locationId="@finalForecast.SelectedLocationId" asp-route-horizonDays="@finalForecast.HorizonDays">Open this forecast →</a>
+        </article>
+    }
+
+    <footer class="analysis-actions">
+        <div><strong>Saved to your seller account</strong><p>Purchase analysis assesses a planned order. For stock you already own, use the separate AI Recommendations workflow.</p></div>
+        <a class="sm-btn sm-btn-secondary" asp-action="Download" asp-route-id="@Model.AnalysisId">Download report ↓</a>
+        <a class="sm-btn sm-btn-secondary" asp-action="Index" asp-route-analysisId="@Model.AnalysisId">Edit details</a>
+    </footer>
 </section>
-
-

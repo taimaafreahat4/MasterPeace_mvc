@@ -1,0 +1,53 @@
+@model DemandForecastPageModel
+@{ Layout = "_SellerWorkspace"; ViewData["Title"] = "Demand forecast"; var report = Model.Report; }
+<section class="analysis-hero forecast-hero"><div><p class="sm-eyebrow">SELLER CENTER · DEMAND FORECAST</p><h1>Plan with a clear<br><em>demand picture.</em></h1><p>Compare delivered Stock Mind sales with stock available now. The calculation is deterministic and does not consume an Ollama AI run.</p></div><div class="analysis-emblem" aria-hidden="true">↗</div></section>
+
+<section class="analysis-frame forecast-frame">
+    <header><div><p class="sm-eyebrow">PRODUCT · LOCATION · HORIZON</p><h2>Forecast settings</h2><p>Choose a seller-owned product, a verified location or all locations, and a planning period.</p></div><a asp-controller="Seller" asp-action="Tools" asp-route-selected="true" class="sm-btn sm-btn-secondary">← AI Tools</a></header>
+    @if (Model.Products.Count == 0)
+    {
+        <div class="analysis-empty">You have no active or draft products to forecast yet. <a asp-controller="Seller" asp-action="Listings" asp-route-add="true">Add a product</a>.</div>
+    }
+    else
+    {
+        <form asp-action="Index" method="get" class="forecast-filters">
+            <label>Product <select name="productId" required>@foreach (var product in Model.Products) { <option value="@product.ProductId" selected="@(product.ProductId == Model.ProductId)">@product.Name @(string.IsNullOrWhiteSpace(product.Sku) ? "" : $"· {product.Sku}") · @product.Category</option> }</select></label>
+            <label>Scope <select name="locationId"><option value="">All locations</option>@foreach (var location in Model.Locations.Where(l => l.IsActive)) { <option value="@location.LocationId" selected="@(location.LocationId == Model.LocationId)">@location.Name@(string.IsNullOrWhiteSpace(location.City) ? "" : $" · {location.City}")</option> }</select></label>
+            <label>Horizon <select name="horizonDays"><option value="7" selected="@(Model.HorizonDays == 7)">7 days</option><option value="30" selected="@(Model.HorizonDays == 30)">30 days</option><option value="60" selected="@(Model.HorizonDays == 60)">60 days</option><option value="90" selected="@(Model.HorizonDays == 90)">90 days</option></select></label>
+            <button class="sm-btn sm-btn-primary">Update forecast</button>
+        </form>
+    }
+</section>
+
+@if (report is not null)
+{
+<section class="forecast-report" aria-live="polite">
+    <header class="forecast-report-heading"><div><p class="sm-eyebrow">DEMAND FORECAST · @report.ScopeName</p><h2>@report.ProductName</h2><p>@report.Category · @(report.Sku ?? "No SKU") · @report.HorizonDays-day horizon</p></div><a asp-action="Download" asp-route-productId="@report.ProductId" asp-route-locationId="@report.SelectedLocationId" asp-route-horizonDays="@report.HorizonDays" class="sm-btn sm-btn-secondary">↓ Download forecast</a></header>
+    <div class="analysis-metrics analysis-metrics-three">
+        <article><strong>@report.SalesLast30Days?.ToString("N0") units</strong><span>Delivered Stock Mind sales · last 30 days</span></article>
+        <article><strong>@(report.ForecastMidpoint?.ToString("N0") ?? "Insufficient data")</strong><span>@report.HorizonDays-day forecast midpoint</span></article>
+        <article><strong>@(report.ForecastLow is int low && report.ForecastHigh is int high ? $"{low:N0}–{high:N0} units" : "Not available")</strong><span>Planning scenario range</span></article>
+    </div>
+    <div class="analysis-layout report-layout forecast-content">
+        <article class="analysis-card">
+            <h3>Inventory context</h3>
+            <div class="forecast-stock-summary"><span><strong>@report.Available</strong> available</span><span><strong>@report.Reserved</strong> reserved</span><span><strong>@report.Incoming</strong> incoming</span></div>
+            @if (Model.Locations.Count == 0) { <p>No store locations are configured yet. <a asp-controller="SellerLocations" asp-action="Index">Set up your first location →</a></p> }
+            <div class="analysis-table-wrap"><table class="analysis-table"><thead><tr><th>Location</th><th>Available</th><th>Reserved</th><th>Incoming</th><th>Sold / 30d</th><th>Forecast midpoint</th></tr></thead><tbody>
+            @foreach (var location in report.Locations)
+            {
+                <tr><td>@location.LocationName<small>@location.SalesStatus</small></td><td>@location.Available</td><td>@location.Reserved</td><td>@location.Incoming</td><td>@(location.SalesLast30Days?.ToString("N0") ?? "Unknown")</td><td>@(location.ForecastMidpoint?.ToString("N0") ?? "—")</td></tr>
+            }
+            @if (report.Locations.Count == 0) { <tr><td colspan="6">No location stock has been assigned. Product total is shown above.</td></tr> }
+            </tbody></table></div>
+        </article>
+        <article class="analysis-card analysis-highlight"><p class="sm-eyebrow">DATA &amp; ASSUMPTIONS</p><h3>@(report.HasSalesEvidence ? "Forecast based on recorded deliveries" : "More sales evidence is needed")</h3><p>@report.EvidenceMessage</p><ul><li>Source: seller's delivered order lines in Stock Mind</li><li>Historical window starts @report.WindowStartUtc.ToString("dd MMM yyyy") UTC</li><li>Refreshed @report.RefreshedAtUtc.ToString("dd MMM yyyy, HH:mm") UTC</li><li>The range is ±20% around the observed 30-day run rate. It is a planning scenario, not a confidence interval.</li></ul>
+            @if (report.SelectedLocationId is not null && report.Locations.Any(l => l.LocationId is null && l.SalesLast30Days > 0)) { <p><strong>Some delivered sales have no recorded fulfillment location and are excluded from this branch forecast.</strong></p> }
+        </article>
+    </div>
+    <nav class="forecast-report-links" aria-label="Related AI tools">
+        <a asp-controller="Surplus" asp-action="Index" asp-route-productId="@report.ProductId" asp-route-locationId="@report.SelectedLocationId" asp-route-horizonDays="@report.HorizonDays">Open AI Recommendations →</a>
+        <a asp-controller="Purchase" asp-action="Index" asp-route-productId="@report.ProductId" asp-route-locationId="@report.SelectedLocationId" asp-route-horizonDays="@report.HorizonDays">Analyze a purchase →</a>
+    </nav>
+</section>
+}

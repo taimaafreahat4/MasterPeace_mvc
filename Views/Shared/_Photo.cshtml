@@ -2,4 +2,27 @@
 @{
     var image = StockMind.Models.ProductPresentation.Image(Model);
 }
-<img class="photo" src="@image" alt="@Model.ProductName" loading="lazy" referrerpolicy="no-referrer" />
+@if (image is not null)
+{
+    <img class="photo" src="@image" alt="@Model.ProductName" loading="lazy" referrerpolicy="no-referrer"
+         onerror="this.hidden=true;this.nextElementSibling.hidden=false">
+    <div class="photo product-photo-placeholder" role="img" aria-label="@Model.ProductName — no photo available" hidden>
+        <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
+            <rect x="6" y="10" width="36" height="28" rx="5" stroke="currentColor" stroke-width="2"></rect>
+            <circle cx="18" cy="20" r="3" fill="currentColor"></circle>
+            <path d="m10 34 10-9 6 5 5-4 7 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
+        <span>Photo unavailable</span>
+    </div>
+}
+else
+{
+    <div class="photo product-photo-placeholder" role="img" aria-label="@Model.ProductName — no photo available">
+        <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
+            <rect x="6" y="10" width="36" height="28" rx="5" stroke="currentColor" stroke-width="2"></rect>
+            <circle cx="18" cy="20" r="3" fill="currentColor"></circle>
+            <path d="m10 34 10-9 6 5 5-4 7 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
+        <span>Photo not uploaded</span>
+    </div>
+}

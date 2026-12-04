@@ -4,7 +4,6 @@ if (listingForm) {
     const minimum = listingForm.elements.Minimum;
     const quantity = listingForm.elements.Quantity;
     const upload = listingForm.elements.Photo;
-    const url = listingForm.elements.ImageUrl;
     const preview = listingForm.querySelector('.market-image-preview');
     const image = preview.querySelector('img');
     const placeholder = preview.querySelector('span');
@@ -29,8 +28,7 @@ if (listingForm) {
         const file = upload.files[0];
         objectUrl = file && file.size <= 5 * 1024 * 1024 && /^image\/(png|jpeg|webp|gif)$/.test(file.type)
             ? URL.createObjectURL(file) : undefined;
-        const link = url.value.trim();
-        const source = objectUrl || (/^https:\/\//i.test(link) ? link : preview.dataset.currentPhoto);
+        const source = objectUrl || preview.dataset.currentPhoto;
         if (source) image.src = source;
         else image.removeAttribute('src');
         image.hidden = !source;
@@ -39,7 +37,6 @@ if (listingForm) {
 
     method.addEventListener('change', updateMethod);
     upload.addEventListener('change', updatePhoto);
-    url.addEventListener('change', updatePhoto);
     image.addEventListener('error', () => {
         image.hidden = true;
         placeholder.hidden = false;

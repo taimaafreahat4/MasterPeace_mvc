@@ -1,0 +1,84 @@
+@model RecommendationCenterPageModel
+@{ Layout = "_SellerWorkspace"; ViewData["Title"] = "AI Recommendations"; }
+
+<section class="sm-ai-center-hero">
+        <div><p class="sm-eyebrow">SELLER CENTER · INVENTORY ACTIONS</p><h1>AI Recommendations</h1>
+        <p>Review stock-backed actions calculated from your delivered sales and branches. Choose the local Ollama assessment when you want a generated surplus analysis; inventory actions stay private until you confirm them.</p></div>
+    <a class="sm-btn sm-btn-secondary" asp-action="Complements">Manage confirmed bundles →</a>
+</section>
+
+<section class="sm-ai-center-filters">
+    <form method="get" asp-action="Center">
+        <label>Product <select name="productId" required><option value="">Choose product</option>@foreach (var p in Model.Products) { <option value="@p.ProductId" selected="@(Model.ProductId == p.ProductId)">@p.Name</option> }</select></label>
+        <label>Working location <select name="locationId" required>@foreach (var l in Model.Locations) { <option value="@l.LocationId" selected="@(Model.LocationId == l.LocationId)">@l.Name @(l.IsPrimary ? "· Primary" : "")</option> }</select></label>
+        <button class="sm-btn sm-btn-primary">Refresh recommendations</button>
+    </form>
+</section>
+
+@if (!Model.HasLocations)
+{
+    <section class="sm-ai-note"><strong>Set up a stock location first</strong><p>Location-aware transfers and fulfillment need at least one verified location.</p><a asp-controller="SellerLocations" asp-action="Index">Set up locations →</a></section>
+}
+else if (Model.ProductId is null)
+{
+    <section class="sm-ai-note"><strong>No products to analyze yet</strong><p>Add a product and record its stock before generating inventory actions.</p><a asp-controller="Seller" asp-action="Listings" asp-route-add="true">Add a product →</a></section>
+}
+else
+{
+    var selected = Model.Inventory.SingleOrDefault(p => p.ProductId == Model.ProductId);
+    <section class="sm-ai-selected-product">
+        <div class="sm-ai-selected-icon" aria-hidden="true">◇</div><div><p class="sm-eyebrow">SELECTED STOCK</p><h2>@selected?.Name</h2><p>@(selected?.Sku ?? "No SKU") · @(Model.Forecast?.ScopeName ?? "All locations")</p></div>
+        <div class="sm-ai-selected-stats"><span><strong>@(Model.Forecast?.Available ?? selected?.Available ?? 0)</strong> available</span><span><strong>@(Model.Forecast?.Reserved ?? selected?.Reserved ?? 0)</strong> reserved</span><span><strong>@(Model.Forecast?.SalesLast30Days?.ToString("N0") ?? "Unknown")</strong> sold / 30 days</span></div>
+    </section>
+    <div class="sm-ai-model-link"><span><strong>Want an AI generated explanation?</strong><small>This calls your local Ollama model and uses an AI run only after its report saves successfully.</small></span><a class="sm-btn sm-btn-secondary" asp-action="Index" asp-route-productId="@Model.ProductId">Run local AI analysis →</a></div>
+    @if (Model.Forecast is { } forecast)
+    {
+        <section class="sm-ai-forecast-strip"><span class="sm-ai-strip-icon" aria-hidden="true">▥</span><div><strong>Demand forecast</strong><p>@forecast.ScopeName · next 30 days: @(forecast.ForecastLow is int low && forecast.ForecastHigh is int high ? $"{low:N0}–{high:N0} units" : "insufficient recorded sales")</p></div><a asp-controller="DemandForecast" asp-action="Index" asp-route-productId="@forecast.ProductId" asp-route-locationId="@forecast.SelectedLocationId" asp-route-horizonDays="30">Open forecast →</a></section>
+    }
+    <section class="sm-ai-actions-heading"><div><p class="sm-eyebrow">REVIEW BEFORE APPLYING</p><h2>Suggested inventory actions</h2><p>Recommendations are constrained by stock on hand, reservations, and known delivered sales.</p></div></section>
+    <section class="sm-ai-action-list">
+        <article class="sm-ai-action-card">
+            <div class="sm-ai-action-number">1</div><div class="sm-ai-action-copy"><span class="sm-ai-action-tag">LOCATION TRANSFER</span><h3>@(Model.SuggestedTransferQuantity > 0 ? $"Transfer {Model.SuggestedTransferQuantity} units to {Model.Locations.Single(l => l.LocationId == Model.TransferTargetId).Name}" : "No safe transfer identified")</h3><p>@(Model.TransferReason ?? "A transfer needs recorded sales at both locations and enough stock to preserve the source location's demand buffer.")</p></div>
+            @if (Model.SuggestedTransferQuantity > 0 && Model.LocationId is long sourceId && Model.TransferTargetId is long targetId && Model.ProductId is long transferProductId)
+            { <a class="sm-btn sm-btn-primary" asp-action="ReviewTransfer" asp-route-productId="@transferProductId" asp-route-sourceLocationId="@sourceId" asp-route-targetLocationId="@targetId" asp-route-quantity="@Model.SuggestedTransferQuantity">Review transfer</a> }
+        </article>
+
+        @if (Model.BundleOptions.Count > 0)
+        {
+            @for (var i = 0; i < Model.BundleOptions.Count; i++)
+            {
+                var bundle = Model.BundleOptions[i];
+                <article class="sm-ai-action-card">
+                    <div class="sm-ai-action-number">@(i + 2)</div><div class="sm-ai-action-copy"><span class="sm-ai-action-tag">SELLER-CONFIRMED BUNDLE</span><h3>@(bundle.SuggestedBundleQuantity > 0 ? $"Prepare a {selected?.Name} + {bundle.ProductName} pilot" : $"Bundle: {selected?.Name} + {bundle.ProductName}")</h3><p>@bundle.Reason · @bundle.AvailableAtLocation units of the companion product available here.</p></div>
+                    @if (bundle.SuggestedBundleQuantity > 0 && Model.LocationId is long bundleLocationId)
+                    { <a class="sm-btn sm-btn-primary" asp-action="ReviewBundle" asp-route-complementId="@bundle.ComplementId" asp-route-locationId="@bundleLocationId" asp-route-quantity="@bundle.SuggestedBundleQuantity">Preview bundle</a> }
+                    else { <span class="sm-ai-action-muted">Need more unreserved stock</span> }
+                </article>
+            }
+        }
+        else
+        {
+            <article class="sm-ai-action-card sm-ai-action-card-empty"><div class="sm-ai-action-number">2</div><div class="sm-ai-action-copy"><span class="sm-ai-action-tag">BUNDLES</span><h3>No confirmed product pairing</h3><p>Product names are not enough to infer compatibility. Confirm a pair and why it fits before preparing a bundle.</p></div><a class="sm-btn sm-btn-secondary" asp-action="Complements">Confirm a product pair</a></article>
+        }
+
+        <article class="sm-ai-action-card">
+            <div class="sm-ai-action-number">3</div><div class="sm-ai-action-copy"><span class="sm-ai-action-tag">BULK LOT</span><h3>@(Model.SuggestedBulkQuantity > 0 ? $"Draft a bulk listing for {Model.SuggestedBulkQuantity} units" : "No extra bulk quantity suggested")</h3><p>The listing is saved as an unpublished draft. Stock is not reserved and buyers cannot see it until you publish through seller listings.</p></div>
+            @if (Model.SuggestedBulkQuantity > 0 && Model.LocationId is long bulkLocationId && Model.ProductId is long bulkProductId)
+            { <a class="sm-btn sm-btn-primary" asp-action="ReviewBulkListing" asp-route-productId="@bulkProductId" asp-route-locationId="@bulkLocationId" asp-route-quantity="@Model.SuggestedBulkQuantity">Draft bulk listing</a> }
+        </article>
+    </section>
+    <section class="sm-ai-reserve-note"><strong>Stock plan</strong><span>@(Model.Forecast?.Available ?? selected?.Available ?? 0) available = @Model.SuggestedTransferQuantity transfer + @Model.SuggestedBundleQuantity bundle units + @Model.SuggestedBulkQuantity bulk units + @Model.SourceReserve demand buffer</span><p>Recommendations use inventory records and completed deliveries. Unknown-location sales are never assigned to a branch.</p></section>
+}
+
+@if (Model.BundleDrafts.Count > 0)
+{
+    <section class="sm-ai-center-section"><div class="sm-ai-actions-heading"><div><p class="sm-eyebrow">PRIVATE · UNPUBLISHED</p><h2>Bundle drafts and reservations</h2></div></div>
+        <div class="sm-ai-draft-list">@foreach (var draft in Model.BundleDrafts)
+        { <article><div><strong>@draft.ProductName + @draft.ComplementProductName</strong><span>@draft.Quantity bundles · @draft.LocationName · @draft.BundlePrice.ToString("N2") JOD each</span><small>Reserved: @(draft.Quantity * draft.ProductUnitsPerBundle) + @(draft.Quantity * draft.ComplementUnitsPerBundle) component units</small></div><form asp-action="CancelBundle" method="post"><input type="hidden" name="id" value="@draft.BundleDraftId"><button class="sm-btn sm-btn-secondary" type="submit">Cancel and release stock</button></form></article> }</div>
+    </section>
+}
+
+@if (Model.Inventory.Count > 0)
+{
+    <section class="sm-ai-center-section"><div class="sm-ai-actions-heading"><div><p class="sm-eyebrow">STORE STOCK</p><h2>Inventory overview</h2></div></div><div class="analysis-table-wrap"><table class="analysis-table"><thead><tr><th>Product</th><th>Available</th><th>Reserved</th><th>Incoming</th><th>Delivered / 30d</th><th>Evidence</th></tr></thead><tbody>@foreach (var row in Model.Inventory) { <tr><td>@row.Name <small>@row.Sku</small></td><td>@row.Available</td><td>@row.Reserved</td><td>@row.Incoming</td><td>@(row.Sales30Days?.ToString("N0") ?? "Unknown")</td><td>@row.Evidence</td></tr> }</tbody></table></div></section>
+}

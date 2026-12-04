@@ -70,7 +70,7 @@ public sealed partial class SellerController(StockMindDb db, IWebHostEnvironment
                 Price = listing?.UnitPrice ?? listing?.LotPrice ?? 0, Quantity = product.Inventory?.AvailableQuantity ?? 0,
                 Minimum = listing?.MinOrderQuantity ?? 1, WholeLot = listing?.SellingMethod == "whole_lot",
                 LotUnits = listing?.LotUnits, ReorderLevel = product.Inventory?.ReorderLevel ?? 0,
-                ImageUrl = photo == PhotoUrl(product.ProductId) ? null : photo
+                ImageUrl = null
             };
         }
         return await Marketplace(form, q, category, offer, photo);
@@ -101,10 +101,10 @@ public sealed partial class SellerController(StockMindDb db, IWebHostEnvironment
             .Where(l => l.Product.SellerId == seller.SellerId && l.Product.Status != "archived"
                 && l.ListingId == l.Product.Listings.Max(x => x.ListingId));
         var available = Commerce.Available(db).Where(l => l.Product.SellerId != seller.SellerId
-            && l.ListingQuantity > 0 && l.Product.Inventory!.AvailableQuantity > 0
+            && l.ListingQuantity > 0 && l.Product.Inventory!.AvailableQuantity - l.Product.Inventory.ReservedQuantity > 0
             && (l.SellingMethod == "whole_lot"
-                ? l.LotUnits <= l.ListingQuantity && l.LotUnits <= l.Product.Inventory.AvailableQuantity
-                : l.MinOrderQuantity <= l.ListingQuantity && l.MinOrderQuantity <= l.Product.Inventory.AvailableQuantity));
+                ? l.LotUnits <= l.ListingQuantity && l.LotUnits <= l.Product.Inventory.AvailableQuantity - l.Product.Inventory.ReservedQuantity
+                : l.MinOrderQuantity <= l.ListingQuantity && l.MinOrderQuantity <= l.Product.Inventory.AvailableQuantity - l.Product.Inventory.ReservedQuantity));
         if (selectedCategory != 0) available = available.Where(l => l.Product.CategoryId == selectedCategory);
         if (!string.IsNullOrWhiteSpace(q))
         {
@@ -119,7 +119,7 @@ public sealed partial class SellerController(StockMindDb db, IWebHostEnvironment
         var cards = await own.OrderByDescending(l => l.ListingId).ToListAsync();
         cards.AddRange(await available.OrderByDescending(l => l.ListingId).Take(120).ToListAsync());
         if (form is { Id: 0, CategoryId: 0 }) form.CategoryId = selectedCategory;
-        if (photo is not null && !SafeImage(photo) && photo != PhotoUrl(form!.Id)) photo = null;
+        if (photo != PhotoUrl(form?.Id ?? 0) && (photo is null || !SafeImage(photo))) photo = null;
         return View(nameof(Listings), new SellerMarketplace(seller, categories, cards, form, q, selectedCategory,
             offer, storeCategory?.CategoryName, photo));
     }
@@ -136,8 +136,8 @@ public sealed partial class SellerController(StockMindDb db, IWebHostEnvironment
     {
         if (!await db.Categories.AnyAsync(c => c.CategoryId == form.CategoryId && c.IsActive))
             ModelState.AddModelError(nameof(form.CategoryId), "Choose an active category.");
-        if (!string.IsNullOrWhiteSpace(form.ImageUrl) && !SafeImage(form.ImageUrl))
-            ModelState.AddModelError(nameof(form.ImageUrl), "Use an HTTPS image link.");
+        if (!string.IsNullOrWhiteSpace(form.ImageUrl))
+            ModelState.AddModelError(nameof(form.ImageUrl), "Upload the photo so it is stored in the database.");
         if (!form.WholeLot && form.Quantity > 0 && form.Minimum > form.Quantity)
             ModelState.AddModelError(nameof(form.Minimum), "The minimum order cannot exceed available stock.");
         if (form.WholeLot && (form.Quantity < 1 || form.LotUnits > form.Quantity))
@@ -147,6 +147,9 @@ public sealed partial class SellerController(StockMindDb db, IWebHostEnvironment
         var (bytes, contentType) = await SellerAnalysisPhoto.ReadAsync(form.Photo, HttpContext.RequestAborted, 5 * 1024 * 1024, allowGif: true);
         if (form.Photo is not null && bytes is null)
             ModelState.AddModelError(nameof(form.Photo), "Choose a PNG, JPEG, WEBP, or GIF image up to 5 MB.");
+        var existingDatabasePhoto = form.Id != 0 && await db.ListingPhotos.AnyAsync(photo => photo.ProductId == form.Id);
+        if (bytes is null && !existingDatabasePhoto && form.Photo is null)
+            ModelState.AddModelError(nameof(form.Photo), "Upload a product photo. It will be stored in the database.");
         if (!ModelState.IsValid)
         {
             var photo = await PrimaryImage(form.Id).Select(i => i.ImageUrl).FirstOrDefaultAsync();
@@ -196,14 +199,14 @@ public sealed partial class SellerController(StockMindDb db, IWebHostEnvironment
         if (form.Id == 0) await db.SaveChangesAsync();
         var image = await PrimaryImage(product.ProductId).FirstOrDefaultAsync();
         var photoUrl = PhotoUrl(product.ProductId);
-        var wasUploaded = image?.ImageUrl == photoUrl;
-        var imageUrl = bytes is not null ? photoUrl : form.ImageUrl ?? (wasUploaded ? photoUrl : null);
+        var hasDatabasePhoto = bytes is not null || await db.ListingPhotos.AnyAsync(photo => photo.ProductId == product.ProductId);
+        var imageUrl = hasDatabasePhoto ? photoUrl : null;
         if (imageUrl is null && image is not null) db.ProductImages.Remove(image);
         else if (image is not null && imageUrl is not null) image.ImageUrl = imageUrl;
         else if (imageUrl is not null)
             db.ProductImages.Add(new() { Product = product, ImageUrl = imageUrl, IsPrimary = true });
 
-        if (bytes is not null || wasUploaded && imageUrl != photoUrl)
+        if (bytes is not null || image is not null && imageUrl != photoUrl)
         {
             var storedPhoto = await db.ListingPhotos.FindAsync(product.ProductId);
             if (bytes is not null)
@@ -214,6 +217,7 @@ public sealed partial class SellerController(StockMindDb db, IWebHostEnvironment
             }
             else if (storedPhoto is not null) db.ListingPhotos.Remove(storedPhoto);
         }
+        await SellerLocationInventory.EnsureSynchronizedAsync(db, seller.SellerId, product.ProductId, inventory);
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
         return Notice("product-submitted", "Seller", nameof(Listings));
@@ -267,11 +271,15 @@ public sealed partial class SellerController(StockMindDb db, IWebHostEnvironment
         return RedirectToAction(nameof(Index));
     }
 
-    public async Task<IActionResult> Tools()
+    public async Task<IActionResult> Tools(bool selected = false, long? productId = null)
     {
+        if (!selected) return RedirectToAction(nameof(Plans), new { productId });
         var seller = await SellerSubscriptions.SellerId(db, UserId);
         ViewBag.PremiumActive = await SellerSubscriptions.HasPremium(db, seller, DateTime.UtcNow, environment.IsDevelopment());
-        ViewBag.CanRecommend = await SellerSubscriptions.CanRecommend(db, seller, environment.IsDevelopment());
+        ViewBag.FreeTrialsRemaining = await SellerSubscriptions.FreeTrialsRemaining(db, seller);
+        ViewBag.CanRecommend = await SellerSubscriptions.CanUseAi(db, seller, environment.IsDevelopment());
+        ViewBag.ProductId = productId;
+        ViewBag.NeedsLocationSetup = !await db.SellerLocations.AsNoTracking().AnyAsync(l => l.SellerId == seller && l.IsActive);
         return View();
     }
 

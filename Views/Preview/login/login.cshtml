@@ -4,6 +4,9 @@
     string Asset(string relative, string path) => Model is null ? relative : Url.Content("~/github-assets/" + path);
     var error = ViewData.ModelState.Values.SelectMany(value => value.Errors).FirstOrDefault()?.ErrorMessage;
     var notice = StockMind.Models.OperationNotice.Text(Context.Request.Query["notice"].ToString());
+    var requestedRole = Model?.RequestedRole?.Trim().ToLowerInvariant();
+    var buyerSelected = requestedRole == "buyer";
+    var sellerSelected = requestedRole == "seller";
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -14,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="@Asset("login.css", "login/login.css")">
+<link rel="stylesheet" href="@Asset("login.css?v=role-required-2", "login/login.css?v=role-required-2")">
     <link rel="stylesheet" href="@Asset("../responsive.css?v=site-responsive-2", "responsive.css?v=site-responsive-2")">
 </head>
 
@@ -135,13 +138,13 @@ else
                 <div class="shine"></div>
 
                 <h2>Welcome Back <span class="wave">👋</span></h2>
-                <p class="sub">Login to your Stock Mind account</p>
+                <p class="sub">Choose Buyer or Seller. Admin accounts can sign in without selecting a role.</p>
                 @if (notice is not null) { <p class="login-success" role="status">@notice</p> }
 
-                <div class="roles" id="roles">
-                    <div class="role-slider"></div>
+                <div class="roles @(buyerSelected || sellerSelected ? "has-selection" : null)" id="roles" role="group" aria-label="Choose your account role">
+                    <div class="role-slider" aria-hidden="true"></div>
 
-                    <button type="button" class="role active" id="buyerRole">
+                    <button type="button" class="role @(buyerSelected ? "active" : null)" id="buyerRole" aria-pressed="@buyerSelected.ToString().ToLowerInvariant()">
                     <em class="role-icon">
                         <i data-lucide="users"></i>
                     </em>
@@ -150,7 +153,7 @@ else
                 </button>
 
 
-                <button type="button" class="role" id="sellerRole">
+                <button type="button" class="role @(sellerSelected ? "active" : null)" id="sellerRole" aria-pressed="@sellerSelected.ToString().ToLowerInvariant()">
                     <em class="role-icon">
                         <i data-lucide="store"></i>
                     </em>
@@ -162,7 +165,7 @@ else
                 
                 </div>
 
-                <h3 id="loginType">Login as Buyer</h3>
+                <h3 id="loginType">@(buyerSelected ? "Login as Buyer" : sellerSelected ? "Login as Seller" : "Choose a role to continue")</h3>
 
                 <form id="loginForm" action="@(Model is null ? null : Url.Action("Login", "Account"))" method="@(Model is null ? null : "post")" novalidate>
                     @if (Model is not null)
@@ -230,7 +233,7 @@ else
 
 @if (Model is not null)
 {
-    <script src="@Asset("../components/navbar.js?v=cart-unified-nav-1", "components/navbar.js?v=cart-unified-nav-1")"></script>
+    <script src="@Asset("../components/navbar.js?v=mobile-menu-2", "components/navbar.js?v=mobile-menu-2")"></script>
     <script>initStockMindNavbar();</script>
 }
 
@@ -239,6 +242,6 @@ else
 </script>
 <script src="@Asset("../components/site-validation.js", "components/site-validation.js")"></script>
 <script src="@Asset("../seller/stockmind_seller_center/store-profile-data.js?v=store-category-filter-1", "seller/stockmind_seller_center/store-profile-data.js?v=store-category-filter-1")"></script>
-<script src="@Asset("login.js?v=cart-account-1", "login/login.js?v=cart-account-1")"></script>
+<script src="@Asset("login.js?v=role-required-2", "login/login.js?v=role-required-2")"></script>
 </body>
 </html>

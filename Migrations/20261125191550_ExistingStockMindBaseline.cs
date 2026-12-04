@@ -7,7 +7,7 @@ public partial class ExistingStockMindBaseline : Migration
     protected override void Up(MigrationBuilder migrationBuilder)
     {
         migrationBuilder.Sql("""
-            IF DB_NAME() <> N'StockMindDB'
+            IF DB_NAME() NOT IN (N'StockMindDB', N'StockMindMVC')
                 THROW 51000, N'This baseline requires the existing StockMindDB database.', 1;
 
             DECLARE @missing nvarchar(max);

@@ -4,6 +4,7 @@
 @{
     Layout = null;
     string Asset(string relative, string path) => Model is null ? relative : Url.Content("~/github-assets/" + path);
+    var cartReturnUrl = $"{Context.Request.Path}{Context.Request.QueryString}#products";
 }
 <!DOCTYPE html>
 
@@ -19,7 +20,7 @@
 
     <link rel="stylesheet" href="@Asset("category.css?v=marketplace-card-height-1", "category/category.css?v=marketplace-card-height-1")">
 
-    <link rel="stylesheet" href="@Asset("../components/navbar.css?v=navbar-links-glow-1", "components/navbar.css?v=navbar-links-glow-1")">
+    <link rel="stylesheet" href="@Asset("../components/navbar.css?v=mobile-menu-2", "components/navbar.css?v=mobile-menu-2")">
 
     <link rel="stylesheet" href="@Asset("../components/footer.css", "components/footer.css")">
 
@@ -621,6 +622,7 @@
             initialCategory = (string?)ViewBag.CategoryName,
             favorites = ((HashSet<long>)ViewBag.Favorites).Select(id => id.ToString()),
             cartUrl = Url.Action("Set", "Cart"),
+            returnUrl = cartReturnUrl,
             favoriteUrl = Url.Action("Favorite", "Market"),
             listings = Model.Select(listing => new
             {
@@ -632,6 +634,7 @@
                 sellingMethod = listing.SellingMethod,
                 price = listing.UnitPrice ?? 0,
                 lotPrice = listing.LotPrice,
+                lotUnits = listing.LotUnits,
                 minOrder = Commerce.Minimum(listing),
                 quantity = Math.Min(listing.ListingQuantity, listing.Product.Inventory?.AvailableQuantity ?? 0),
                 image = StockMind.Models.ProductPresentation.Image(listing.Product),
@@ -641,7 +644,7 @@
         });
     </script>
 }
-<script src="@Asset("../components/navbar.js?v=notification-inbox-1", "components/navbar.js?v=notification-inbox-1")"></script>
+<script src="@Asset("../components/navbar.js?v=mobile-menu-2", "components/navbar.js?v=mobile-menu-2")"></script>
 
 @if (Model is null)
 {
@@ -695,7 +698,7 @@ else
 <!-- ================= CATEGORY JS ================= -->
 
 <script src="@Asset("../seller/stockmind_seller_center/seller-data.js?v=approved-demo-1", "seller/stockmind_seller_center/seller-data.js?v=approved-demo-1")"></script>
-<script src="@Asset("category.js?v=guest-cart-1", "category/category.js?v=guest-cart-1")"></script>
+<script src="@Asset("category.js?v=quantity-confirm-2", "category/category.js?v=quantity-confirm-2")"></script>
 
 
 <script src="@Asset("../components/site-validation.js", "components/site-validation.js")"></script>

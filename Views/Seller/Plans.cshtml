@@ -7,13 +7,15 @@
     var next = eligible.FirstOrDefault(s => s.Status == "active" && s.Plan.Price > 0 && s.StartAt > now);
     var pending = Model.History.Any(s => s.Status == "scheduled");
     var monthly = Model.Plans.FirstOrDefault(p => p.DurationMonths == 1)?.Price ?? 0;
+    var trialsRemaining = Math.Clamp(Model.FreeTrialsRemaining, 0, 2);
+    var premiumActive = ViewBag.PremiumActive == true;
 }
 <!doctype html>
 <html lang="en">
 <head>
     <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Premium plans | Stock Mind</title>
-    <link rel="stylesheet" href="/seller/stockmind_seller_center/subscription.css">
+    <link rel="stylesheet" href="/seller/stockmind_seller_center/subscription.css?v=plans-centered-1">
     <link rel="stylesheet" href="/css/stock-brand.css">
     <link rel="stylesheet" href="/components/footer.css">
 </head>
@@ -31,19 +33,24 @@
             <div class="subscription-status" role="status">
                 @if (active is not null)
                 {
-                    <p>Premium is active until @active.EndAt.ToString("MMMM d, yyyy"). <a asp-controller="Surplus" asp-action="Index" asp-route-productId="@Model.ProductId">Open AI Recommendations</a></p>
+                    <p>Premium is active until @active.EndAt.ToString("MMMM d, yyyy"). <a asp-controller="Seller" asp-action="Tools" asp-route-selected="true" asp-route-productId="@Model.ProductId">Continue to AI tools</a></p>
                 }
                 @if (next is not null) { <p>Your next plan starts @next.StartAt.ToString("MMMM d, yyyy").</p> }
                 @if (pending) { <p>Your subscription request is awaiting confirmation.</p> }
-                @if (active is null && Context.Request.Query.ContainsKey("required")) { <p>Choose a plan to continue to AI Recommendations.</p> }
+                @if (active is null && ViewBag.Required == true) { <p>Choose the free option or a Premium plan to continue.</p> }
             </div>
         }
         <section class="freemium-overview" aria-label="Free plan">
             <div><span class="free-plan-label">FREE PLAN &middot; JOD 0</span>
-                <h2>Try AI Recommendations once for free</h2>
-                <p>@(Model.FreeUsed ? "You have used your free analysis." : "Includes a demand forecast when you provide recent sales.") Marketplace and seller dashboard stay free.</p>
+                <h2>Try both AI tools before subscribing</h2>
+                <p>You have <strong>@trialsRemaining of 2 free AI runs</strong> remaining, shared between purchase analysis and surplus recommendations. A run is used only after Ollama successfully creates and saves a report. No payment is required for the free runs.</p>
+                <p>Your seller dashboard and marketplace remain free. AI analysis runs on the local Ollama model on this computer.</p>
             </div>
-            @if (!Model.FreeUsed && active is null)
+            @if (active is not null)
+            {
+                <a class="free-plan-button" asp-controller="Seller" asp-action="Tools" asp-route-selected="true" asp-route-productId="@Model.ProductId">Continue to AI tools &#8594;</a>
+            }
+            else if (trialsRemaining > 0)
             {
                 <form asp-action="StartFreePlan" method="post">
                     <input name="productId" type="hidden" value="@Model.ProductId">
@@ -70,7 +77,8 @@
                 }
                 <div class="plan__divider"></div>
                 <ul class="plan__features">
-                    <li>Unlimited surplus analyses during your plan</li>
+                    <li>Purchase analysis with store context</li>
+                    <li>Unlimited surplus recommendations during your plan</li>
                     <li>Demand forecasts using reported sales</li>
                     <li>Save analyses to your seller account</li>
                     <li>Review past analysis reports</li>
@@ -83,9 +91,10 @@
     </section>
     <section class="faq"><div class="faq__inner">
         <span class="eyebrow">GOOD TO KNOW</span><h2>Questions before you subscribe</h2>
-        <details class="faq__item" open><summary>What do I get with a subscription?</summary><p>Premium gives you unlimited AI Recommendations and demand forecasts during the selected period. The Free plan includes one analysis.</p></details>
+        <details class="faq__item" open><summary>How do the free AI runs work?</summary><p>You get two runs shared by purchase analysis and surplus recommendations. They are counted only after a successful report is saved. Ollama runs locally on this computer, and the free runs do not require payment.</p></details>
+        <details class="faq__item"><summary>What do I get with a subscription?</summary><p>Premium gives you unlimited AI analysis and recommendations during the selected period, using your store profile, inventory, and available sales history.</p></details>
         <details class="faq__item"><summary>Can I choose a new plan before this one ends?</summary><p>Yes. Your next confirmed plan starts when your current plan ends.</p></details>
-        <details class="faq__item"><summary>What happens when my plan ends?</summary><p>You can still open your saved reports. Choose another Premium plan to continue analyzing after using your free analysis.</p></details>
+        <details class="faq__item"><summary>What happens when my plan ends?</summary><p>You can still open your saved reports. Choose another Premium plan to keep analyzing after your free runs are used.</p></details>
         @if (Model.History.Count > 0)
         {
             <h2>Subscription history</h2>
@@ -107,7 +116,7 @@
             }
             </ul>
         }
-        <a asp-action="Tools">Back to AI Tools</a>
+        <a asp-action="Tools" asp-route-selected="true" asp-route-productId="@Model.ProductId">Continue to AI tools</a>
     </div></section>
 </main>
 <partial name="_StockFooter" />

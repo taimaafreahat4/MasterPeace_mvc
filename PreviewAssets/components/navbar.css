@@ -221,7 +221,16 @@
 
     .mobile-menu {
         display: block;
+        border: 1px solid rgba(168, 179, 204, .36);
+        border-radius: 50%;
+        background: #12213c;
+        box-shadow: inset 0 1px rgba(255,255,255,.06), 0 5px 14px rgba(2,9,24,.2);
+        transition: background .18s, border-color .18s, box-shadow .18s, transform .18s;
     }
+
+    .mobile-menu:hover { transform: translateY(-1px); border-color: #8465c7; background: #1b2d4d; }
+    .mobile-menu:active { transform: scale(.96); }
+    .mobile-menu:focus-visible { outline: 2px solid #c4aaff; outline-offset: 3px; }
 
 
     .nav-inner.mobile-open .nav-links {
@@ -247,6 +256,7 @@
 
         box-sizing: border-box;
     }
+    .nav-inner.mobile-open .mobile-menu { border-color: #9675dc; background: #30244f; box-shadow: 0 0 0 3px rgba(150,117,220,.18); }
 
 }
 

@@ -30,6 +30,14 @@ public partial class StockMindDb : DbContext
 
     public virtual DbSet<InventoryMovement> InventoryMovements { get; set; }
 
+    public DbSet<SellerLocation> SellerLocations => Set<SellerLocation>();
+
+    public DbSet<ProductLocationInventory> ProductLocationInventories => Set<ProductLocationInventory>();
+
+    public DbSet<SellerProductComplement> SellerProductComplements => Set<SellerProductComplement>();
+
+    public DbSet<SellerBundleDraft> SellerBundleDrafts => Set<SellerBundleDraft>();
+
     public virtual DbSet<Listing> Listings { get; set; }
 
     public virtual DbSet<ModerationAction> ModerationActions { get; set; }
@@ -94,6 +102,7 @@ public partial class StockMindDb : DbContext
     {
         modelBuilder.Entity<StockMind.Models.SellerFreePlan>().ToTable("SellerFreePlans", "dbo").HasKey(p => p.SellerId);
         modelBuilder.Entity<StockMind.Models.SellerFreePlan>().Property(p => p.SellerId).ValueGeneratedNever();
+        modelBuilder.Entity<StockMind.Models.SellerFreePlan>().Property(p => p.AiTrialRunsUsed).HasDefaultValue(0);
         modelBuilder.Entity<StockMind.Models.SubscriptionCheckout>().ToTable("SubscriptionCheckouts", "dbo").HasKey(c => c.CheckoutId);
         modelBuilder.Entity<StockMind.Models.SubscriptionCheckout>().Property(c => c.CheckoutId).ValueGeneratedNever();
 
@@ -277,6 +286,7 @@ public partial class StockMindDb : DbContext
             entity.Property(e => e.MovementType).HasMaxLength(25);
             entity.Property(e => e.Reason).HasMaxLength(250);
             entity.Property(e => e.ReferenceOrderId).HasColumnName("ReferenceOrderID");
+            entity.Property(e => e.LocationId).HasColumnName("LocationID");
 
             entity.HasOne(d => d.Inventory).WithMany(p => p.InventoryMovements)
                 .HasForeignKey(d => d.InventoryId)
@@ -286,6 +296,73 @@ public partial class StockMindDb : DbContext
             entity.HasOne(d => d.ReferenceOrder).WithMany(p => p.InventoryMovements)
                 .HasForeignKey(d => d.ReferenceOrderId)
                 .HasConstraintName("FK__Inventory__Refer__31B762FC");
+            entity.HasOne(d => d.Location).WithMany(p => p.InventoryMovements)
+                .HasForeignKey(d => d.LocationId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<SellerLocation>(entity =>
+        {
+            entity.ToTable("SellerLocations");
+            entity.HasKey(e => e.LocationId);
+            entity.Property(e => e.Name).HasMaxLength(120).IsRequired();
+            entity.Property(e => e.City).HasMaxLength(100);
+            entity.Property(e => e.Country).HasMaxLength(100);
+            entity.Property(e => e.Address).HasMaxLength(250);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysutcdatetime())");
+            entity.HasIndex(e => e.SellerId);
+            entity.HasIndex(e => e.SellerId).IsUnique().HasFilter("[IsPrimary] = 1");
+            entity.HasOne(e => e.Seller).WithMany(s => s.Locations).HasForeignKey(e => e.SellerId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<ProductLocationInventory>(entity =>
+        {
+            entity.ToTable("ProductLocationInventories", table =>
+            {
+                table.HasCheckConstraint("CK_ProductLocationInventories_NonNegative",
+                    "[AvailableQuantity] >= 0 AND [ReservedQuantity] >= 0 AND [IncomingQuantity] >= 0");
+            });
+            entity.HasKey(e => e.ProductLocationInventoryId);
+            entity.HasIndex(e => new { e.ProductId, e.LocationId }).IsUnique();
+            entity.Property(e => e.LastUpdated).HasDefaultValueSql("(sysutcdatetime())");
+            entity.Property(e => e.RowVersion).IsRowVersion();
+            entity.HasOne(e => e.Product).WithMany(p => p.LocationInventories).HasForeignKey(e => e.ProductId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(e => e.Location).WithMany(l => l.ProductInventories).HasForeignKey(e => e.LocationId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<SellerProductComplement>(entity =>
+        {
+            entity.ToTable("SellerProductComplements");
+            entity.HasKey(e => e.ComplementId);
+            entity.HasIndex(e => new { e.SellerId, e.ProductId, e.ComplementProductId }).IsUnique();
+            entity.Property(e => e.ConfirmedReason).HasMaxLength(500).IsRequired();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysutcdatetime())");
+            entity.HasOne(e => e.Seller).WithMany(s => s.ProductComplements).HasForeignKey(e => e.SellerId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(e => e.Product).WithMany(p => p.Complements).HasForeignKey(e => e.ProductId)
+                .OnDelete(DeleteBehavior.NoAction);
+            entity.HasOne(e => e.ComplementProduct).WithMany(p => p.ComplementFor).HasForeignKey(e => e.ComplementProductId)
+                .OnDelete(DeleteBehavior.NoAction);
+        });
+
+        modelBuilder.Entity<SellerBundleDraft>(entity =>
+        {
+            entity.ToTable("SellerBundleDrafts");
+            entity.HasKey(e => e.BundleDraftId);
+            entity.Property(e => e.BundlePrice).HasColumnType("decimal(12, 2)");
+            entity.Property(e => e.ConfirmedReason).HasMaxLength(500).IsRequired();
+            entity.Property(e => e.Status).HasMaxLength(20).HasDefaultValue("draft");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysutcdatetime())");
+            entity.HasOne(e => e.Seller).WithMany(s => s.BundleDrafts).HasForeignKey(e => e.SellerId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(e => e.Product).WithMany(p => p.BundleDrafts).HasForeignKey(e => e.ProductId)
+                .OnDelete(DeleteBehavior.NoAction);
+            entity.HasOne(e => e.ComplementProduct).WithMany(p => p.ComplementBundleDrafts).HasForeignKey(e => e.ComplementProductId)
+                .OnDelete(DeleteBehavior.NoAction);
+            entity.HasOne(e => e.Location).WithMany().HasForeignKey(e => e.LocationId)
+                .OnDelete(DeleteBehavior.NoAction);
         });
 
         modelBuilder.Entity<Listing>(entity =>
@@ -310,6 +387,8 @@ public partial class StockMindDb : DbContext
                 .HasForeignKey(d => d.ProductId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK__Listings__Produc__02FC7413");
+            entity.HasOne(d => d.FulfillmentLocation).WithMany().HasForeignKey(d => d.FulfillmentLocationId)
+                .OnDelete(DeleteBehavior.SetNull);
         });
 
         modelBuilder.Entity<ModerationAction>(entity =>
@@ -379,6 +458,9 @@ public partial class StockMindDb : DbContext
             entity.Property(e => e.OrderStatus)
                 .HasMaxLength(25)
                 .HasDefaultValue("pending");
+            entity.Property(e => e.EstimatedDeliveryAt).HasColumnType("datetime2");
+            entity.ToTable(table => table.HasCheckConstraint("CK_Orders_DeliveryEstimate",
+                "([EstimatedDeliveryDays] IS NULL AND [EstimatedDeliveryAt] IS NULL) OR ([EstimatedDeliveryDays] BETWEEN 1 AND 5 AND [EstimatedDeliveryAt] IS NOT NULL)"));
             entity.Property(e => e.ServiceFee).HasColumnType("decimal(12, 2)");
             entity.Property(e => e.ShippingAddress).HasMaxLength(500);
             entity.Property(e => e.DeliveryNotes).HasMaxLength(300);
@@ -402,6 +484,7 @@ public partial class StockMindDb : DbContext
 
             entity.Property(e => e.OrderItemId).HasColumnName("OrderItemID");
             entity.Property(e => e.LineTotal).HasColumnType("decimal(12, 2)");
+            entity.Property(e => e.FulfilledLocationId).HasColumnName("FulfilledLocationID");
             entity.Property(e => e.ListingId).HasColumnName("ListingID");
             entity.Property(e => e.OrderId).HasColumnName("OrderID");
             entity.Property(e => e.ProductNameSnapshot).HasMaxLength(200);
@@ -423,6 +506,8 @@ public partial class StockMindDb : DbContext
                 .HasForeignKey(d => d.SellerId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK__OrderItem__Selle__2BFE89A6");
+            entity.HasOne(d => d.FulfilledLocation).WithMany(p => p.FulfilledOrderItems)
+                .HasForeignKey(d => d.FulfilledLocationId).OnDelete(DeleteBehavior.SetNull);
         });
 
         modelBuilder.Entity<Payment>(entity =>

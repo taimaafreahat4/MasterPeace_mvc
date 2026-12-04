@@ -2,20 +2,24 @@
 @{ Layout = "_SellerWorkspace"; ViewData["Title"] = "Before You Buy"; }
 <section class="analysis-hero"><div><p class="sm-eyebrow">SMART BUYING · SELLER CENTER</p><h1>Make your next purchase<br><em>with confidence.</em></h1><p>Estimate costs, selling margin, and a starting quantity before buying stock.</p><a href="#purchase-form" class="sm-btn sm-btn-primary">Start product analysis ↓</a></div><div class="analysis-emblem" aria-hidden="true">✦</div></section>
 <section class="analysis-frame" id="purchase-form">
-<header><div><p class="sm-eyebrow">PRODUCT EVALUATION</p><h2>Before You Buy</h2><p>Enter the product and store details for an illustrative recommendation.</p></div><a href="/Seller" class="sm-btn sm-btn-secondary">← Dashboard</a></header>
+<header><div><p class="sm-eyebrow">PRODUCT EVALUATION · LOCAL OLLAMA</p><h2>Before You Buy</h2><p>Your local AI uses your store profile, inventory, delivered sales, and the details below. @(ViewBag.PremiumActive == true ? "Premium includes unlimited AI runs." : $"You have {ViewBag.FreeTrialsRemaining} of 2 free runs left, shared with AI Recommendations.") A failed Ollama run does not use a trial.</p></div><a href="/Seller" class="sm-btn sm-btn-secondary">← Dashboard</a></header>
 <form class="analysis-layout" asp-action="Index" method="post" enctype="multipart/form-data">
 <div>
 <div asp-validation-summary="All"></div>
 <section class="analysis-card"><h3>Product information</h3><p>Define the order you are considering.</p>
 <div class="analysis-product-grid"><label class="analysis-upload">⇧ Product photo <small>Optional · JPG, PNG or WEBP</small><input asp-for="Photo" accept="image/jpeg,image/png,image/webp"></label>
 <div class="analysis-fields">
+<label class="full">Use a product you already stock (optional) <select asp-for="ProductId"><option value="">New product / supplier proposal</option>@foreach (var product in (IEnumerable<SellerProductOption>)ViewBag.Products) { <option value="@product.ProductId">@product.Name @(string.IsNullOrWhiteSpace(product.Sku) ? "" : $"· {product.Sku}") · @product.Category</option> }</select><small>Selecting a current product lets the report compare this order with its own sales and branch stock.</small></label>
 <label class="full">Product name <input asp-for="ProductName" placeholder="e.g. Electric heater"></label>
 <label>Cost per unit (JOD) <input asp-for="UnitCost" type="number" min=".01" step=".01"></label>
 <label>Expected selling price (JOD) <input asp-for="SellingPrice" type="number" min=".01" step=".01"></label>
 <label>Planned quantity <input asp-for="Quantity" type="number" min="1"></label>
+<label>Supplier lead time (days) <input asp-for="SupplierLeadTimeDays" type="number" min="1" max="365"><small>Used to compare demand during replenishment time.</small></label>
 <label>Product category <select asp-for="CategoryId"><option value="">Choose category</option>
 @foreach (var category in (IEnumerable<Category>)ViewBag.Categories) { <option value="@category.CategoryId">@category.CategoryName</option> }
 </select></label>
+<label>Stock location <select asp-for="LocationId"><option value="">All locations</option>@foreach (var location in (IEnumerable<SellerLocationOption>)ViewBag.Locations) { <option value="@location.LocationId">@location.Name@(string.IsNullOrWhiteSpace(location.City) ? "" : $" · {location.City}")</option> }</select><small>Branch-specific forecasts use only deliveries mapped to that branch.</small></label>
+<label>Forecast horizon <select asp-for="ForecastHorizonDays"><option value="7">7 days</option><option value="30">30 days</option><option value="60">60 days</option><option value="90">90 days</option></select></label>
 </div></div></section>
 <section class="analysis-card"><h3>Your store &amp; customers</h3><div class="analysis-fields">
 <label class="full">Store location <input asp-for="StoreLocation"></label>

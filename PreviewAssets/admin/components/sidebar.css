@@ -74,5 +74,32 @@
     #sidebar .sidebar-bottom a[data-admin-link="profile"] { display: flex; }
     #sidebar .sidebar-bottom #logoutBtn { width: auto; }
     #sidebar .admin-sidebar.is-compact :is(.sidebar-menu,.sidebar-bottom) a { min-width: 40px; }
+    #sidebar .admin-sidebar.is-compact .sidebar-links { display: none; }
+    #sidebar .admin-sidebar.is-compact .sidebar-header { margin-bottom: 0; }
+    #sidebar .admin-sidebar.is-compact .sidebar-toggle { transform: rotate(0); }
 }
 @media (prefers-reduced-motion: reduce) { .admin-sidebar { transition: none; } }
+
+/* Keep the mobile menu control and sign-out action styled across partial and MVC layouts. */
+.admin-sidebar .sidebar-toggle {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    box-shadow: 0 5px 14px rgba(2, 9, 24, .22);
+    transition: background .18s, border-color .18s, color .18s, transform .18s, box-shadow .18s;
+}
+.admin-sidebar .sidebar-toggle:hover { transform: translateY(-1px); border-color: #7565a8; box-shadow: 0 8px 18px rgba(2, 9, 24, .3); }
+.admin-sidebar .sidebar-toggle[aria-expanded="false"] { background: #211b47; color: #d9c7ff; }
+.admin-sidebar .sidebar-bottom :is(a, button.workspace-logout) {
+    box-sizing: border-box;
+    min-height: 44px;
+    border-radius: 11px;
+    font: inherit;
+    text-decoration: none;
+}
+.admin-sidebar .sidebar-bottom button.workspace-logout { appearance: none; -webkit-appearance: none; background: transparent; text-align: left; cursor: pointer; }
+.admin-sidebar .sidebar-bottom button.workspace-logout:hover { background: rgba(220, 73, 92, .12); color: #ffc1c8; }
+@media (max-width: 800px) {
+    #sidebar .admin-sidebar .sidebar-toggle { width: 40px; height: 40px; }
+    #sidebar .admin-sidebar .sidebar-bottom button.workspace-logout { width: auto; min-height: 39px; }
+}

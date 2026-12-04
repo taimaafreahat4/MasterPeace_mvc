@@ -23,7 +23,8 @@ public sealed class AccountController(StockMindDb db, IPasswordHasher<User> hash
     public IActionResult Login(string? returnUrl, string? role)
     {
         ViewBag.ReturnUrl = returnUrl;
-        return LoginView(new AccountForm { RequestedRole = role is "buyer" or "seller" or "admin" ? role : null });
+        var requestedRole = role?.Trim().ToLowerInvariant();
+        return LoginView(new AccountForm { RequestedRole = requestedRole is "buyer" or "seller" ? requestedRole : null });
     }
 
     [HttpPost, EnableRateLimiting("account")]
@@ -41,18 +42,29 @@ public sealed class AccountController(StockMindDb db, IPasswordHasher<User> hash
             return LoginView(form);
         }
 
-        if (member.Role.RoleName != "admin" && !string.IsNullOrEmpty(form.RequestedRole)
-            && member.Role.RoleName != form.RequestedRole)
+        var accountRole = member.Role.RoleName.Trim().ToLowerInvariant();
+        var requestedRole = form.RequestedRole?.Trim().ToLowerInvariant();
+        if (accountRole is not ("admin" or "buyer" or "seller"))
         {
-            ModelState.AddModelError(nameof(form.RequestedRole), "This account does not have access to the selected role.");
+            ModelState.AddModelError("", "This account does not have a supported sign-in role.");
             return LoginView(form);
         }
 
-        if (member.Role.RoleName is "buyer" or "seller")
-            await CartController.ImportGuestCartAsync(db, HttpContext.Session, member.UserId, member.Role.RoleName == "seller");
+        // Buyer and seller accounts must choose their matching role. Admin accounts
+        // are the only accounts allowed to sign in without a role selection.
+        if (accountRole != "admin" && requestedRole != accountRole)
+        {
+            ModelState.AddModelError(nameof(form.RequestedRole), requestedRole is "buyer" or "seller"
+                ? "This account cannot sign in with the selected role. Choose the role assigned to this account."
+                : "Choose Buyer or Seller to sign in. Admin accounts can continue without a role selection.");
+            return LoginView(form);
+        }
+
+        if (accountRole is "buyer" or "seller")
+            await CartController.ImportGuestCartAsync(db, HttpContext.Session, member.UserId, accountRole == "seller");
         await SignIn(member);
         return Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl) : RedirectToAction("Index",
-            member.Role.RoleName switch { "admin" => "Admin", "seller" => "Seller", _ => "Buyer" });
+            accountRole switch { "admin" => "Admin", "seller" => "Seller", _ => "Buyer" });
     }
 
     public IActionResult Register(bool seller = false, string? role = null, string? returnUrl = null)
@@ -127,11 +139,15 @@ public sealed class AccountController(StockMindDb db, IPasswordHasher<User> hash
 
     [HttpGet]
     public IActionResult ForgotPassword(string? email = null)
-        => View("~/Views/Preview/login/forgot-password.cshtml", new ForgotPasswordForm { Email = email ?? "" });
+    {
+        SetPasswordRecoveryHeaders(Response);
+        return View("~/Views/Preview/login/forgot-password.cshtml", new ForgotPasswordForm { Email = email ?? "" });
+    }
 
     [HttpPost, EnableRateLimiting("account")]
     public async Task<IActionResult> ForgotPassword(ForgotPasswordForm form, CancellationToken cancellationToken)
     {
+        SetPasswordRecoveryHeaders(Response);
         if (!ModelState.IsValid) return View("~/Views/Preview/login/forgot-password.cshtml", form);
         var email = form.Email.Trim().ToLowerInvariant();
         var member = await db.Users.SingleOrDefaultAsync(u => u.Email == email && u.AccountStatus == "active", cancellationToken);
@@ -147,9 +163,9 @@ public sealed class AccountController(StockMindDb db, IPasswordHasher<User> hash
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                logger.LogError(ex, "Could not send password reset email.");
-                ViewBag.DeliveryUnavailable = true;
-                ViewBag.EmailSenderNotConfigured = ex is InvalidOperationException;
+                logger.LogError(ex, "Password reset email could not be delivered.");
+                // Keep the response identical for registered and unregistered email addresses.
+                ViewBag.Sent = true;
             }
         }
         else ViewBag.Sent = true;
@@ -160,6 +176,7 @@ public sealed class AccountController(StockMindDb db, IPasswordHasher<User> hash
     [HttpGet]
     public async Task<IActionResult> ResetPassword(string? email, string? token, CancellationToken cancellationToken)
     {
+        SetPasswordRecoveryHeaders(Response);
         var form = new ResetPasswordForm { Email = email?.Trim().ToLowerInvariant() ?? "", Token = token ?? "" };
         ViewBag.TokenValid = await FindResetUser(form.Email, form.Token, cancellationToken) is not null;
         return View("~/Views/Preview/login/reset-password.cshtml", form);
@@ -168,6 +185,7 @@ public sealed class AccountController(StockMindDb db, IPasswordHasher<User> hash
     [HttpPost, EnableRateLimiting("account")]
     public async Task<IActionResult> ResetPassword(ResetPasswordForm form, CancellationToken cancellationToken)
     {
+        SetPasswordRecoveryHeaders(Response);
         var member = await FindResetUser(form.Email.Trim().ToLowerInvariant(), form.Token, cancellationToken);
         if (member is null)
         {
@@ -185,6 +203,14 @@ public sealed class AccountController(StockMindDb db, IPasswordHasher<User> hash
         member.UpdatedAt = DateTime.UtcNow;
         await db.SaveChangesAsync(cancellationToken);
         return RedirectToAction(nameof(Login), new { notice = "password-reset" });
+    }
+
+    private static void SetPasswordRecoveryHeaders(HttpResponse response)
+    {
+        response.Headers.CacheControl = "no-store, no-cache";
+        response.Headers.Pragma = "no-cache";
+        response.Headers["Referrer-Policy"] = "no-referrer";
+        response.Headers["X-Content-Type-Options"] = "nosniff";
     }
 
     private async Task<User?> FindResetUser(string email, string token, CancellationToken cancellationToken)

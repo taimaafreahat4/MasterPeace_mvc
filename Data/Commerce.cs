@@ -14,7 +14,12 @@ internal static class Commerce
             && l.Product.ApprovalStatus == "approved" && l.Product.Category.IsActive
             && l.Product.Seller.VerificationStatus == "approved"
             && l.Product.Seller.User.AccountStatus == "active"
-            && (l.ExpiresAt == null || l.ExpiresAt > DateTime.UtcNow));
+            && (l.ExpiresAt == null || l.ExpiresAt > DateTime.UtcNow)
+            && (l.FulfillmentLocationId == null || l.FulfillmentLocation!.SellerId == l.Product.SellerId
+                && l.FulfillmentLocation.IsActive
+                && l.FulfillmentLocation.ProductInventories.Any(i => i.ProductId == l.ProductId
+                    && i.AvailableQuantity - i.ReservedQuantity >= (l.SellingMethod == "whole_lot"
+                        ? l.LotUnits ?? int.MaxValue : l.MinOrderQuantity))));
 
     public static decimal Price(Listing listing) => listing.SellingMethod == "whole_lot"
         ? listing.LotPrice!.Value : listing.UnitPrice!.Value;
@@ -28,7 +33,22 @@ internal static class Commerce
 
     public static bool InStock(Listing listing, int quantity) =>
         quantity >= Minimum(listing) && (listing.SellingMethod != "whole_lot" || quantity == 1)
-        && (long)quantity * UnitsPerPurchase(listing) <= Math.Min(listing.ListingQuantity, listing.Product.Inventory?.AvailableQuantity ?? 0);
+        && (long)quantity * UnitsPerPurchase(listing) <= Math.Min(listing.ListingQuantity,
+            Math.Max(0, (listing.Product.Inventory?.AvailableQuantity ?? 0) - (listing.Product.Inventory?.ReservedQuantity ?? 0)));
+
+    public static async Task<bool> CanFulfillAsync(StockMindDb db, Listing listing, int quantity,
+        CancellationToken cancellationToken = default)
+    {
+        if (!InStock(listing, quantity)) return false;
+        if (listing.FulfillmentLocationId is not long locationId) return true;
+        var units = (long)quantity * UnitsPerPurchase(listing);
+        var stock = await db.ProductLocationInventories.AsNoTracking()
+            .Where(i => i.ProductId == listing.ProductId && i.LocationId == locationId
+                && i.Location.SellerId == listing.Product.SellerId && i.Location.IsActive)
+            .Select(i => (long)i.AvailableQuantity - i.ReservedQuantity)
+            .SingleOrDefaultAsync(cancellationToken);
+        return units <= stock;
+    }
 
     public static async Task<IDbContextTransaction> Lock(StockMindDb db)
     {

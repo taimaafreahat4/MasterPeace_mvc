@@ -199,3 +199,132 @@ body { margin: 0; }
 @media(max-width:640px){.sub-page .plans .freemium-overview{align-items:stretch;flex-direction:column;gap:15px;padding:18px}.sub-page .free-plan-button{justify-content:center}}
 
 .sub-page .plan__features li::before{content:"\2713";color:inherit;margin-right:8px}
+
+/* Keep the free option and every plan on one calm, centered content axis. */
+.sub-page .plans {
+  width: min(100%, 1240px);
+  margin-inline: auto;
+}
+.sub-page .subscription-status {
+  max-width: 1160px;
+  justify-content: center;
+  text-align: center;
+}
+.sub-page .subscription-status p { margin: 0; line-height: 1.6; }
+.sub-page .subscription-status a { margin-left: 8px; }
+.sub-page .plans .freemium-overview {
+  width: min(100%, 1160px);
+  min-height: 0;
+  margin: 0 auto 30px;
+  padding: 30px 34px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  text-align: center;
+  border: 1px solid #e4d8ff;
+  background: linear-gradient(135deg, #f5efff 0%, #fff 58%, #f3f7ff 100%);
+  box-shadow: 0 16px 42px rgba(50, 30, 100, .07);
+}
+.sub-page .freemium-overview > div {
+  width: 100%;
+  max-width: 820px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.sub-page .plans .freemium-overview h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(21px, 2.5vw, 27px);
+  line-height: 1.25;
+}
+.sub-page .plans .freemium-overview p {
+  max-width: 780px;
+  margin: 0;
+  text-align: center;
+  line-height: 1.65;
+}
+.sub-page .free-plan-label { margin-bottom: 2px; }
+.sub-page .freemium-overview form { margin: 0; }
+.sub-page .free-plan-button {
+  min-width: 230px;
+  min-height: 48px;
+  justify-content: center;
+  padding: 12px 22px;
+  border: 0;
+  background: linear-gradient(100deg, #7138e8, #853cf0);
+  color: #fff;
+  box-shadow: 0 10px 22px rgba(109, 46, 230, .2);
+  text-align: center;
+}
+.sub-page .free-plan-button:hover {
+  transform: translateY(-2px);
+  border-color: transparent;
+  background: linear-gradient(100deg, #6228d5, #7730df);
+}
+.sub-page .plan { text-align: center; }
+.sub-page .plan__head { justify-content: center; flex-wrap: wrap; }
+.sub-page .plan__name { margin: 0; }
+.sub-page .plan__price { justify-content: center; }
+.sub-page .plan__sub { text-align: center; }
+.sub-page .plan__btn { width: 100%; text-decoration: none; }
+.sub-page .plan__features { align-items: stretch; }
+.sub-page .plan__features li {
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+.sub-page .plan__features li::before {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  margin-right: 0;
+  border-radius: 50%;
+  background: var(--lavender);
+  color: var(--purple-dark);
+  font-size: 12px;
+}
+.sub-page .plan.is-selected .plan__features li::before {
+  background: rgba(255, 255, 255, .16);
+  color: #e9ddff;
+}
+.sub-page .plan__fine { text-align: center; }
+.sub-page .faq h2,
+.sub-page .faq__item { text-align: center; }
+.sub-page .faq__item summary {
+  position: relative;
+  padding-inline: 28px;
+  list-style: none;
+}
+.sub-page .faq__item summary::-webkit-details-marker { display: none; }
+.sub-page .faq__item summary::after {
+  position: absolute;
+  right: 0;
+  color: var(--purple);
+  content: "+";
+  font-size: 20px;
+  line-height: 1;
+}
+.sub-page .faq__item[open] summary::after { content: "−"; }
+.sub-page .faq__item p { max-width: 720px; margin: 10px auto 0; }
+.sub-page .faq ul { padding: 0; list-style: none; text-align: center; }
+
+@media (max-width: 760px) {
+  .sub-page .plans { padding: 28px 16px 20px; }
+  .sub-page .plans .freemium-overview { width: 100%; padding: 24px 20px; }
+  .sub-page .plan { width: min(100%, 460px); max-width: 460px; }
+  .sub-page .plan__features li { font-size: 14px; }
+}
+
+@media (max-width: 420px) {
+  .sub-page .hero { padding-inline: 18px; }
+  .sub-page .hero h1 { letter-spacing: -.8px; }
+  .sub-page .plans .freemium-overview { padding: 22px 16px; }
+  .sub-page .free-plan-button { width: 100%; min-width: 0; }
+  .sub-page .plan { padding: 23px 18px; }
+}

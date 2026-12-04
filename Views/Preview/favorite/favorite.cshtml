@@ -15,10 +15,12 @@
 <title>Favorites | Stock Mind</title>
 
 <link rel="stylesheet" href="@Asset("favorite.css", "favorite/favorite.css")">
-<link rel="stylesheet" href="@Asset("../components/navbar.css?v=navbar-links-glow-1", "components/navbar.css?v=navbar-links-glow-1")">
+<link rel="stylesheet" href="/category/market-cart.css?v=quantity-confirm-2">
+<link rel="stylesheet" href="@Asset("../components/navbar.css?v=mobile-menu-2", "components/navbar.css?v=mobile-menu-2")">
 <link rel="stylesheet" href="@Asset("../components/footer.css", "components/footer.css")">
 
     <link rel="stylesheet" href="@Asset("../responsive.css?v=card-actions-1", "responsive.css?v=card-actions-1")">
+    @if (Model is not null) { <link rel="stylesheet" href="/css/stock-brand.css?v=db-product-photo-1"> }
 </head>
 
 
@@ -55,7 +57,10 @@ Products you saved for later.
 }
 @foreach (var listing in Model ?? Array.Empty<Listing>())
 {
-    var image = StockMind.Models.ProductPresentation.Image(listing.Product);
+    var wholeLot = listing.SellingMethod == "whole_lot";
+    var availableUnits = Math.Min(listing.ListingQuantity, listing.Product.Inventory?.AvailableQuantity ?? 0);
+    var minimumOrder = Commerce.Minimum(listing);
+    var maximumOrder = wholeLot ? 1 : availableUnits;
     <article class="favorite-card">
         <form action="@Url.Action("Favorite", "Market")" method="post">
             @Html.AntiForgeryToken()
@@ -63,17 +68,27 @@ Products you saved for later.
             <input name="remove" type="hidden" value="true">
             <button class="remove-btn" type="submit" aria-label="Remove from favorites">❤️</button>
         </form>
-        <img src="@image" alt="">
+        <a asp-controller="Market" asp-action="Details" asp-route-id="@listing.ListingId" class="favorite-photo-link"><partial name="_Photo" model="listing.Product" /></a>
         <h2>@listing.Product.ProductName</h2>
         <div class="price">JOD @Commerce.Price(listing).ToString("0.00")</div>
         <div class="card-buttons product-card-actions">
-            <form action="@Url.Action("Set", "Cart")" method="post">
-                @Html.AntiForgeryToken()
-                <input name="id" type="hidden" value="@listing.ListingId">
-                <input name="quantity" type="hidden" value="@Commerce.Minimum(listing)">
-                <input name="add" type="hidden" value="true">
-                <button class="cart-btn" type="submit">Add to Cart</button>
-            </form>
+            @if (Commerce.InStock(listing, minimumOrder))
+            {
+                <form class="favorite-cart-form" action="@Url.Action("Set", "Cart")" method="post"
+                      data-cart-add-form data-product-name="@listing.Product.ProductName"
+                      data-unit-label="@(wholeLot ? "lot" : "unit")"
+                      data-unit-price="@Commerce.Price(listing).ToString(System.Globalization.CultureInfo.InvariantCulture)">
+                    @Html.AntiForgeryToken()
+                    <input name="id" type="hidden" value="@listing.ListingId">
+                    <label>
+                        <span>@(wholeLot ? "Complete lots" : "Quantity")</span>
+                        <input name="quantity" type="number" min="@minimumOrder" max="@maximumOrder" value="@minimumOrder"
+                               step="1" inputmode="numeric" required>
+                    </label>
+                    <button class="cart-btn" type="submit" name="add" value="true">Add to Cart</button>
+                    <input name="returnUrl" type="hidden" value="@Context.Request.Path">
+                </form>
+            }
             <a class="details-btn" href="@Url.Action("Details", "Market", new { id = listing.ListingId })">View Details</a>
         </div>
     </article>
@@ -141,9 +156,11 @@ document.getElementById("footer-container").innerHTML=html;
 </script>
 
 @if (Model is not null) { @await Html.PartialAsync("~/Views/Shared/_GitHubSession.cshtml") }
-<script src="@Asset("../components/navbar.js?v=subscription-notification-1", "components/navbar.js?v=subscription-notification-1")"></script>
+<script src="@Asset("../components/navbar.js?v=mobile-menu-2", "components/navbar.js?v=mobile-menu-2")"></script>
 <script src="@Asset("../components/site-validation.js", "components/site-validation.js")"></script>
 @if (Model is null) { <script src="@Asset("favorite.js?v=card-actions-1", "favorite/favorite.js?v=card-actions-1")"></script> }
 
+    <script src="/category/market-cart.js?v=quantity-confirm-2" defer></script>
+<div id="marketCartToast" class="market-cart-toast" role="status" aria-live="polite"></div>
 </body>
 </html>

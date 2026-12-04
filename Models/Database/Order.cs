@@ -35,6 +35,10 @@ public partial class Order
 
     public string OrderStatus { get; set; } = null!;
 
+    public int? EstimatedDeliveryDays { get; set; }
+
+    public DateTime? EstimatedDeliveryAt { get; set; }
+
     public DateTime CreatedAt { get; set; }
 
     public virtual User? Buyer { get; set; }

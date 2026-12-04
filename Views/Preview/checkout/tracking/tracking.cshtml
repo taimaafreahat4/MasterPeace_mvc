@@ -4,6 +4,15 @@
     Layout = null;
     var orderState = (Model?.OrderStatus ?? "processing").ToLowerInvariant();
     var currentStep = orderState == "delivered" ? 3 : orderState == "shipped" ? 2 : orderState == "processing" ? 1 : 0;
+    DateTime? estimatedDeliveryLocal = null;
+    if (Model?.EstimatedDeliveryAt is DateTime estimatedDeliveryUtc)
+    {
+        var utc = DateTime.SpecifyKind(estimatedDeliveryUtc, DateTimeKind.Utc);
+        TimeZoneInfo jordanTimeZone;
+        try { jordanTimeZone = TimeZoneInfo.FindSystemTimeZoneById("Asia/Amman"); }
+        catch (TimeZoneNotFoundException) { jordanTimeZone = TimeZoneInfo.FindSystemTimeZoneById("Jordan Standard Time"); }
+        estimatedDeliveryLocal = TimeZoneInfo.ConvertTimeFromUtc(utc, jordanTimeZone);
+    }
     string Asset(string relative, string path) => Model is null ? relative : Url.Content("~/github-assets/" + path);
 }
 <!DOCTYPE html>
@@ -14,11 +23,12 @@
     <meta name="theme-color" content="#0b1630">
     <title>Stock Mind | Track Order</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@@1.11.3/font/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="@Asset("../../components/navbar.css?v=navbar-links-glow-1", "components/navbar.css?v=navbar-links-glow-1")">
+    <link rel="stylesheet" href="@Asset("../../components/navbar.css?v=mobile-menu-2", "components/navbar.css?v=mobile-menu-2")">
     <link rel="stylesheet" href="@Asset("../../components/footer.css", "components/footer.css")">
     <link rel="stylesheet" href="@Asset("../../responsive.css?v=site-responsive-2", "responsive.css?v=site-responsive-2")">
     <link rel="stylesheet" href="@Asset("tracking.css?v=shipment-layout-1", "checkout/tracking/tracking.css?v=shipment-layout-1")">
     <link rel="stylesheet" href="@Asset("tracking-polish.css?v=shipment-layout-1", "checkout/tracking/tracking-polish.css?v=shipment-layout-1")">
+    <link rel="stylesheet" href="/orders/delivery-schedule.css" asp-append-version="true">
 </head>
 <body class="tracking-body">
     <div id="navbar-container"></div>
@@ -34,11 +44,11 @@
                 <h1>Track your order</h1>
                 <p>Follow your shipment from confirmation to delivery.</p>
             </div>
-            <div class="tracking-arrival" id="trackingArrival" hidden>
+            <div class="tracking-arrival" id="trackingArrival" hidden="@(Model is null || estimatedDeliveryLocal is null)">
                 <i class="bi bi-calendar2-check" aria-hidden="true"></i>
                 <div>
-                    <span id="deliveryDateLabel">Estimated delivery</span>
-                    <strong id="deliveryDate">—</strong>
+                    <span id="deliveryDateLabel">@(Model?.EstimatedDeliveryDays is int days ? $"Estimated delivery · within {days} {(days == 1 ? "day" : "days")}" : "Estimated delivery")</span>
+                    <strong id="deliveryDate">@(estimatedDeliveryLocal is DateTime arrival ? arrival.ToString("ddd, dd MMM · HH:mm") + " Jordan time" : "—")</strong>
                 </div>
             </div>
         </header>
@@ -49,7 +59,19 @@
                     <h2 id="shipment-progress-title">Shipment progress</h2>
                     <span id="statusBadge" class="status-badge @(Model is null ? "" : "status-" + orderState)">@(Model is null ? "Loading" : System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(orderState))</span>
                 </header>
-                <p class="tracking-status-message" id="statusMessage" role="status"></p>
+                <p class="tracking-status-message" id="statusMessage" role="status">
+                    @if (Model is not null && orderState == "processing")
+                    {
+                        if (estimatedDeliveryLocal is DateTime deliveryAt)
+                        {
+                            <span>Delivery is expected within @Model.EstimatedDeliveryDays day(s), by @deliveryAt.ToString("dddd, dd MMM yyyy at HH:mm") Jordan time.</span>
+                        }
+                        else
+                        {
+                            <span>Your order is being processed. The admin will confirm a delivery time within 5 days of processing.</span>
+                        }
+                    }
+                </p>
 
                 <ol class="timeline" id="shipmentTimeline" aria-label="Shipment stages" hidden="@(Model is null || orderState == "cancelled")">
                     <li class="timeline-step @(currentStep > 0 ? "completed" : currentStep == 0 ? "active" : "")" data-order-step="0">
@@ -167,7 +189,7 @@
     </main>
     <div id="footer-container"></div>
     @if (Model is not null) { @await Html.PartialAsync("~/Views/Shared/_GitHubSession.cshtml") }
-<script src="@Asset("../../components/navbar.js?v=subscription-notification-1", "components/navbar.js?v=subscription-notification-1")"></script>
+<script src="@Asset("../../components/navbar.js?v=mobile-menu-2", "components/navbar.js?v=mobile-menu-2")"></script>
     <script src="@Asset("../../components/load-navbar.js", "components/load-navbar.js")"></script>
     <script>
         loadStockMindNavbar("navbar-container", "../../components/");

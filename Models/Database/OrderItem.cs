@@ -25,6 +25,9 @@ public partial class OrderItem
 
     public decimal LineTotal { get; set; }
 
+    /// <summary>Null for historical sales or when fulfillment location was not recorded.</summary>
+    public long? FulfilledLocationId { get; set; }
+
     public virtual Listing Listing { get; set; } = null!;
 
     public virtual Order Order { get; set; } = null!;
@@ -32,4 +35,6 @@ public partial class OrderItem
     public virtual Review? Review { get; set; }
 
     public virtual SellerProfile Seller { get; set; } = null!;
+
+    public virtual SellerLocation? FulfilledLocation { get; set; }
 }

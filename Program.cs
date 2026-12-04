@@ -37,6 +37,18 @@ builder.Services.AddDbContext<StockMindDb>(options =>
         sql => sql.MigrationsHistoryTable("__StockMindMvc2MigrationsHistory")));
 builder.Services.AddSingleton<BusinessCalendar>();
 builder.Services.AddScoped<CommissionAccountingService>();
+builder.Services.Configure<OllamaOptions>(builder.Configuration.GetSection("Ollama"));
+builder.Services.AddScoped<SellerAiContextService>();
+builder.Services.AddScoped<DemandForecastService>();
+builder.Services.AddHttpClient<LocalSellerAiService>(client =>
+{
+    var baseUrl = builder.Configuration["Ollama:BaseUrl"] ?? "http://127.0.0.1:11434/";
+    if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out var uri)
+        || uri.Scheme != Uri.UriSchemeHttp || !uri.IsLoopback)
+        throw new InvalidOperationException("Ollama:BaseUrl must point to a local HTTP endpoint.");
+    client.BaseAddress = uri;
+    client.Timeout = TimeSpan.FromSeconds(150);
+});
 builder.Services.AddHttpClient<JoPaccPaymentService>(client =>
 {
     var baseUrl = builder.Configuration["JoPacc:BaseUrl"]

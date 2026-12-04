@@ -13,11 +13,13 @@
     <title>Marketplace | Stock Mind</title>
     <link rel="stylesheet" href="/seller/stockmind_seller_center/seller-shared.css">
     <link rel="stylesheet" href="/seller/stockmind_seller_center/seller-tabs.css">
-    <link rel="stylesheet" href="/seller/stockmind_seller_center/marketplace.css">
-    <link rel="stylesheet" href="/css/stock-brand.css">
+    <link rel="stylesheet" href="/seller/stockmind_seller_center/marketplace.css?v=uniform-cards-20261204">
+    <link rel="stylesheet" href="/category/market-cart.css?v=quantity-confirm-2">
+    <link rel="stylesheet" href="/css/stock-brand.css?v=db-product-photo-1">
     <link rel="stylesheet" href="/components/footer.css">
     <link rel="stylesheet" href="/responsive.css?v=site-responsive-2">
     <script defer src="/seller/stockmind_seller_center/mvc-marketplace.js"></script>
+    <script defer src="/category/market-cart.js?v=quantity-confirm-2"></script>
 </head>
 <body data-seller-page="marketplace">
     <partial name="_StockNavigation" />
@@ -101,6 +103,9 @@
                         _ => "Pending review"
                     };
                     var itemLocation = string.Join(", ", new[] { product.Seller.LocationDetails, product.Seller.City, product.Seller.Country }.Where(s => !string.IsNullOrWhiteSpace(s)));
+                    var availableUnits = Math.Min(listing.ListingQuantity, product.Inventory?.AvailableQuantity ?? 0);
+                    var minimumOrder = Commerce.Minimum(listing);
+                    var maximumOrder = whole ? 1 : availableUnits;
                     <article class="sm-market-card">
                         <div class="sm-market-image"><partial name="_Photo" model="product" /></div>
                         <div class="sm-market-body">
@@ -126,7 +131,24 @@
                                 }
                                 else
                                 {
-                                    <a class="sm-btn sm-btn-secondary" asp-controller="Market" asp-action="Details" asp-route-id="@listing.ListingId">View listing</a>
+                                    <a class="sm-btn sm-btn-secondary" asp-controller="Market" asp-action="Details" asp-route-id="@listing.ListingId">View details</a>
+                                    @if (Commerce.InStock(listing, minimumOrder))
+                                    {
+                                        <form class="seller-market-cart-form" asp-controller="Cart" asp-action="Set" asp-route-id="@listing.ListingId"
+                                              method="post" data-cart-add-form data-product-name="@product.ProductName"
+                                              data-unit-label="@(whole ? "lot" : "unit")"
+                                              data-unit-price="@Commerce.Price(listing).ToString(System.Globalization.CultureInfo.InvariantCulture)">
+                                            <label>
+                                                <span>@(whole ? "Lots" : "Quantity")</span>
+                                                <input type="number" name="quantity" min="@minimumOrder" max="@maximumOrder" value="@minimumOrder"
+                                                       step="1" inputmode="numeric" required aria-label="@(whole ? "Number of complete lots" : "Order quantity in units")">
+                                            </label>
+                                            <button class="sm-btn sm-btn-primary" type="submit" name="add" value="true">
+                                                <span aria-hidden="true">＋</span> Add to cart
+                                            </button>
+                                            <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString + "#products")">
+                                        </form>
+                                    }
                                 }
                             </div>
                         </div>
@@ -135,6 +157,7 @@
             </div>
         </section>
     </main>
+    <div id="marketCartToast" class="market-cart-toast" role="status" aria-live="polite"></div>
     <partial name="_StockFooter" />
 </body>
 </html>

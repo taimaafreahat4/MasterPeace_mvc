@@ -9,7 +9,7 @@
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#071735">
   <title>Website Feedback | Stock Mind</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="@Asset("../components/navbar.css?v=navbar-links-glow-1", "components/navbar.css?v=navbar-links-glow-1")"><link rel="stylesheet" href="@Asset("../components/footer.css", "components/footer.css")"><link rel="stylesheet" href="@Asset("footer-pages.css", "home/footer-pages.css")">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="@Asset("../components/navbar.css?v=mobile-menu-2", "components/navbar.css?v=mobile-menu-2")"><link rel="stylesheet" href="@Asset("../components/footer.css", "components/footer.css")"><link rel="stylesheet" href="@Asset("footer-pages.css", "home/footer-pages.css")">
     <link rel="stylesheet" href="@Asset("../responsive.css?v=site-responsive-2", "responsive.css?v=site-responsive-2")">
 </head>
 <body><div id="navbar-container"></div><main class="footer-info-page">
@@ -29,7 +29,7 @@
   </div>
 </main><div id="footer-container"></div>
 @if (database) { @await Html.PartialAsync("~/Views/Shared/_GitHubSession.cshtml") }
-<script src="@Asset("../components/navbar.js?v=subscription-notification-1", "components/navbar.js?v=subscription-notification-1")"></script><script src="@Asset("../components/load-navbar.js", "components/load-navbar.js")"></script><script>loadStockMindNavbar("navbar-container", "../components/"); fetch("../components/footer.html").then(r => r.ok ? r.text() : "").then(html => { if (html) document.getElementById("footer-container").innerHTML = html; }).catch(() => {});</script>
+<script src="@Asset("../components/navbar.js?v=mobile-menu-2", "components/navbar.js?v=mobile-menu-2")"></script><script src="@Asset("../components/load-navbar.js", "components/load-navbar.js")"></script><script>loadStockMindNavbar("navbar-container", "../components/"); fetch("../components/footer.html").then(r => r.ok ? r.text() : "").then(html => { if (html) document.getElementById("footer-container").innerHTML = html; }).catch(() => {});</script>
 <script>
 (() => {
   const form = document.getElementById("site-feedback-form");

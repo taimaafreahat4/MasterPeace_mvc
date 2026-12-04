@@ -1,29 +1,117 @@
 @model Listing
-@{ ViewData["Title"] = Model.Product.ProductName; }
-<p><a asp-action="Index" asp-route-categoryName="@Model.Product.Category.CategoryName">← Back to marketplace</a></p>
-<div class="details product-shopping-details"><partial name="_Photo" model="Model.Product" />
-<div><p class="pill">@Model.Product.Category.CategoryName</p><h1>@Model.Product.ProductName</h1>
-<p class="muted">@Model.Product.Seller.StoreName · @Model.Product.ProductCondition</p>
-<p>@Model.Product.Description</p><p class="price">@Commerce.Price(Model).ToString("N2") JOD @(Model.SellingMethod == "whole_lot" ? $"per lot of {Model.LotUnits}" : "per unit")</p>
-<p>@Math.Min(Model.ListingQuantity, Model.Product.Inventory?.AvailableQuantity ?? 0) units available · Minimum @Commerce.Minimum(Model) @(Model.SellingMethod == "whole_lot" ? "lot" : "units")</p>
-@if (User.IsInRole("buyer"))
-{
-    <div class="row">
-    @if (Commerce.InStock(Model, Commerce.Minimum(Model)))
-    {
-        <form class="inline" asp-controller="Cart" asp-action="Set" asp-route-id="@Model.ListingId" method="post">
-        <input type="number" name="quantity" min="@Commerce.Minimum(Model)" max="@(Model.SellingMethod == "whole_lot" ? 1 : Math.Min(Model.ListingQuantity, Model.Product.Inventory?.AvailableQuantity ?? 0))" value="@Commerce.Minimum(Model)" aria-label="Quantity" required>
-        <button name="add" value="true">Add to cart</button><button class="outline" name="checkout" value="true">Add &amp; checkout</button></form>
-    }
-    <form asp-action="Favorite" asp-route-id="@Model.ListingId" method="post"><button class="quiet">Save to favorites</button></form>
-    </div>
+@{
+    var product = Model.Product;
+    var wholeLot = Model.SellingMethod == "whole_lot";
+    var availableUnits = Math.Min(Model.ListingQuantity, product.Inventory?.AvailableQuantity ?? 0);
+    var minimumOrder = Commerce.Minimum(Model);
+    var maximumOrder = wholeLot ? 1 : availableUnits;
+    var reviews = ViewBag.Reviews as IEnumerable<Review> ?? Array.Empty<Review>();
+    ViewData["Title"] = product.ProductName;
 }
-else if (User.Identity?.IsAuthenticated != true)
-{
-    <a class="button" asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Context.Request.Path">Sign in to order</a>
+@section Styles {
+    <link rel="stylesheet" href="~/category/market-cart.css" asp-append-version="true">
 }
-</div></div>
-<section class="section"><h2>Buyer reviews</h2>
-@foreach (var review in (IEnumerable<Review>)ViewBag.Reviews) { <article class="panel"><strong>@review.Rating / 5 · @review.Reviewer.FullName</strong><p>@review.Comment</p></article> }
-@if (((IEnumerable<Review>)ViewBag.Reviews).Any() == false) { <p class="muted">No published reviews yet.</p> }
-</section>
+
+<div class="market-product-page">
+    <nav class="market-product-breadcrumb" aria-label="Breadcrumb">
+        <a asp-action="Index">Marketplace</a>
+        <span aria-hidden="true">/</span>
+        <a asp-action="Index" asp-route-categoryName="@product.Category.CategoryName">@product.Category.CategoryName</a>
+        <span aria-hidden="true">/</span>
+        <span>@product.ProductName</span>
+    </nav>
+
+    <article class="market-product-detail">
+        <div class="market-product-media">
+            <partial name="_Photo" model="product" />
+        </div>
+
+        <section class="market-product-info" aria-labelledby="market-product-title">
+            <span class="market-product-category">@product.Category.CategoryName</span>
+            <h1 id="market-product-title">@product.ProductName</h1>
+            <p class="market-product-seller">@product.Seller.StoreName · @(product.ProductCondition ?? "Condition unspecified")</p>
+
+            @if (!string.IsNullOrWhiteSpace(product.Description))
+            {
+                <p class="market-product-description">@product.Description</p>
+            }
+
+            <p class="market-product-price">
+                JOD @Commerce.Price(Model).ToString("N2")
+                <small>@(wholeLot ? $"per complete lot · {Model.LotUnits} units" : "per unit")</small>
+            </p>
+
+            <p class="market-product-stock">
+                <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+                @availableUnits units available · Minimum order @minimumOrder @(wholeLot ? "complete lot" : "units")
+            </p>
+
+            @if (User.IsInRole("buyer") || User.IsInRole("seller"))
+            {
+                @if (Commerce.InStock(Model, minimumOrder))
+                {
+                    <form class="market-detail-cart-form"
+                          asp-controller="Cart" asp-action="Set" asp-route-id="@Model.ListingId" method="post"
+                          data-cart-add-form data-product-name="@product.ProductName"
+                          data-unit-label="@(wholeLot ? "lot" : "unit")"
+                          data-unit-price="@Commerce.Price(Model).ToString(System.Globalization.CultureInfo.InvariantCulture)">
+                        <label>
+                            <span>@(wholeLot ? "Complete lots" : "Choose quantity")</span>
+                            <input type="number" name="quantity" min="@minimumOrder" max="@maximumOrder" value="@minimumOrder"
+                                   step="1" inputmode="numeric" required
+                                   aria-label="@(wholeLot ? "Number of complete lots" : "Quantity in units")">
+                        </label>
+                        <button type="submit" class="sm-btn sm-btn-primary" name="add" value="true">
+                            <i class="fa-solid fa-cart-plus" aria-hidden="true"></i> Add to cart
+                        </button>
+                        <button type="submit" class="sm-btn market-order-now" name="checkout" value="true">
+                            Order now
+                        </button>
+                        <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)">
+                    </form>
+                }
+                else
+                {
+                    <p class="market-detail-unavailable">This listing does not have enough stock for the minimum order.</p>
+                }
+
+                @if (User.IsInRole("buyer"))
+                {
+                    <div class="market-detail-actions">
+                        <form asp-action="Favorite" asp-route-id="@Model.ListingId" method="post">
+                            <button class="sm-btn sm-btn-secondary" type="submit">
+                                <i class="fa-regular fa-heart" aria-hidden="true"></i> Save to favorites
+                            </button>
+                        </form>
+                    </div>
+                }
+            }
+            else if (User.Identity?.IsAuthenticated != true)
+            {
+                <a class="sm-btn sm-btn-primary market-detail-login" asp-controller="Account" asp-action="Login"
+                   asp-route-returnUrl="@Context.Request.Path">Sign in to order</a>
+            }
+        </section>
+    </article>
+
+    <section class="market-detail-reviews" aria-labelledby="buyer-reviews-title">
+        <h2 id="buyer-reviews-title">Buyer reviews</h2>
+        @if (!reviews.Any())
+        {
+            <p class="muted">No published reviews yet.</p>
+        }
+        else
+        {
+            @foreach (var review in reviews)
+            {
+                <article class="market-review">
+                    <strong>@review.Rating / 5 · @review.Reviewer.FullName</strong>
+                    <p>@review.Comment</p>
+                </article>
+            }
+        }
+    </section>
+</div>
+
+<div id="marketCartToast" class="market-cart-toast" role="status" aria-live="polite"></div>
+<script src="~/category/market-cart.js" asp-append-version="true" defer></script>

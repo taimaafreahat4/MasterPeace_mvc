@@ -239,6 +239,8 @@ public sealed class AdminController(
         var now = DateTime.UtcNow;
         if (shipment.ShipmentStatus == "processing")
         {
+            if (shipment.Order.EstimatedDeliveryAt is null)
+                return RedirectToAction("Details", "Orders", new { id = shipment.OrderId, notice = "delivery-schedule-required" });
             shipment.ShipmentStatus = "shipped";
             shipment.ShippedAt = now;
             shipment.TrackingNumber = tracking;
@@ -261,6 +263,48 @@ public sealed class AdminController(
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
         return RedirectToAction("Details", "Orders", new { id = shipment.OrderId });
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> ScheduleDelivery(long orderId, int estimatedDays, string? deliveryTime)
+    {
+        if (estimatedDays is < 1 or > 5 || !TimeOnly.TryParseExact(deliveryTime, "HH:mm",
+            System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var localTime))
+            return RedirectToAction("Details", "Orders", new { id = orderId, notice = "delivery-schedule-invalid" });
+
+        await using var transaction = await Commerce.Lock(db);
+        var order = await db.Orders.Include(o => o.Shipments).ThenInclude(s => s.ShipmentEvents)
+            .SingleOrDefaultAsync(o => o.OrderId == orderId);
+        if (order is null) return NotFound();
+        if (order.OrderStatus != "processing" || !order.Shipments.Any(s => s.ShipmentStatus == "processing"))
+            return RedirectToAction("Details", "Orders", new { id = orderId, notice = "delivery-schedule-invalid" });
+
+        var now = DateTime.UtcNow;
+        var processingStartedLocal = calendar.ToLocal(order.CreatedAt);
+        var localDelivery = processingStartedLocal.Date.AddDays(estimatedDays).Add(localTime.ToTimeSpan());
+        var estimatedAt = calendar.ToUtc(localDelivery);
+        if (estimatedAt <= now || estimatedAt > order.CreatedAt.AddDays(estimatedDays))
+            return RedirectToAction("Details", "Orders", new { id = orderId, notice = "delivery-schedule-invalid" });
+
+        var wasScheduled = order.EstimatedDeliveryAt is not null;
+        order.EstimatedDeliveryDays = estimatedDays;
+        order.EstimatedDeliveryAt = estimatedAt;
+        var description = $"Estimated delivery {(wasScheduled ? "updated" : "scheduled")} for {localDelivery:ddd, dd MMM yyyy 'at' HH:mm} (Jordan time).";
+        foreach (var shipment in order.Shipments.Where(s => s.ShipmentStatus == "processing"))
+        {
+            shipment.ShipmentEvents.Add(new() { Status = "processing", EventDescription = description, OccurredAt = now });
+        }
+        if (order.BuyerId is long buyerId
+            && !await db.UserPreferences.AnyAsync(p => p.UserId == buyerId && !p.ShippingNotifications))
+        {
+            db.Notifications.Add(new() { UserId = buyerId, Title = "Delivery time confirmed",
+                Body = $"Order {order.OrderNumber}: estimated delivery {localDelivery:ddd, dd MMM 'at' HH:mm} Jordan time (within {estimatedDays} day(s) of processing).",
+                NotificationType = "shipping" });
+        }
+
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
+        return RedirectToAction("Details", "Orders", new { id = orderId, notice = "delivery-scheduled" });
     }
 
     [HttpPost]

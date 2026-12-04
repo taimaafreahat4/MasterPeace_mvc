@@ -15,3 +15,9 @@
 .admin-sidebar .workspace-logout:hover{transform:translateX(2px);border-color:rgba(255,112,128,.2);background:rgba(220,73,92,.1)!important;color:#ffc1c8!important}
 .admin-sidebar .workspace-logout:hover .bi{color:#ff9ba8}
 @media(max-width:700px){.sidebar-bottom form{display:flex;flex:none}.sidebar-bottom .workspace-logout{width:39px;min-height:39px;justify-content:center;gap:0;padding:0;border-radius:9px}.sidebar-bottom .workspace-logout span{display:none}.sidebar-bottom .workspace-logout .bi{width:16px;height:16px;font-size:16px}}
+
+/* Consistent controls for the MVC sidebar and the preview partial. */
+.admin-sidebar .sidebar-bottom form{width:100%;margin:0}
+.admin-sidebar .sidebar-bottom button.workspace-logout{box-sizing:border-box;min-height:44px;border:1px solid transparent;border-radius:11px;appearance:none;-webkit-appearance:none;background:transparent;color:var(--admin-side-muted);font-family:var(--admin-font);font-size:12.5px;font-weight:750;text-align:left;cursor:pointer;transition:background .18s,border-color .18s,color .18s,transform .18s}
+.admin-sidebar .sidebar-bottom button.workspace-logout:hover{transform:translateX(2px);border-color:rgba(255,112,128,.2);background:rgba(220,73,92,.1);color:#ffc1c8}
+.admin-sidebar .sidebar-bottom button.workspace-logout .bi{display:grid;width:var(--admin-icon-size);height:var(--admin-icon-size);flex:none;place-items:center;color:#a4b2cc;font-size:var(--admin-icon-size)}

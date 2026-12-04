@@ -1,8 +1,19 @@
 @model Order
-@{ if (User.IsInRole("admin")) Layout = "_AdminWorkspace"; ViewData["Title"] = "Order details"; }
+@inject StockMind.Data.BusinessCalendar BusinessCalendar
+@{ if (User.IsInRole("admin")) Layout = "_AdminWorkspace"; ViewData["Title"] = "Order details"; var estimatedLocal = Model.EstimatedDeliveryAt is DateTime eta ? BusinessCalendar.ToLocal(eta) : (DateTime?)null; }
+@section Styles { <link rel="stylesheet" href="/orders/delivery-schedule.css" asp-append-version="true"> }
 <div class="page-head"><a asp-action="Index">Orders</a><h1>Order details</h1><p>@Model.OrderNumber · <span class="pill">@Model.OrderStatus</span></p></div>
 <div class="grid">
-<section class="panel"><h2>Delivery</h2><p>@Model.ShippingName<br>@Model.ShippingAddress<br>@Model.ShippingCity, @Model.ShippingCountry<br>@Model.ShippingPhone</p>@if (!string.IsNullOrWhiteSpace(Model.DeliveryNotes)) { <p>@Model.DeliveryNotes</p> }</section>
+<section class="panel"><h2>Delivery</h2><p>@Model.ShippingName<br>@Model.ShippingAddress<br>@Model.ShippingCity, @Model.ShippingCountry<br>@Model.ShippingPhone</p>@if (!string.IsNullOrWhiteSpace(Model.DeliveryNotes)) { <p>@Model.DeliveryNotes</p> }
+@if (estimatedLocal is DateTime deliveryAt)
+{
+<div class="delivery-estimate"><span class="delivery-estimate__icon" aria-hidden="true">◷</span><div><strong>Estimated delivery</strong><span>@deliveryAt.ToString("dddd, dd MMM yyyy · HH:mm") Jordan time</span><small>Within @Model.EstimatedDeliveryDays day(s) of processing</small></div></div>
+}
+else if (!User.IsInRole("admin") && Model.OrderStatus == "processing")
+{
+<div class="delivery-estimate delivery-estimate--pending"><span class="delivery-estimate__icon" aria-hidden="true">◷</span><div><strong>Delivery time is being confirmed</strong><span>The admin will confirm a delivery time within 5 days of processing. It will appear here as soon as it is set.</span></div></div>
+}
+</section>
 <section class="panel"><h2>Payment</h2><p>Subtotal @Model.Subtotal.ToString("N2") JOD · Service fee @Model.ServiceFee.ToString("N2") JOD</p><p class="price">@Model.GrandTotal.ToString("N2") JOD</p>
 @foreach (var payment in Model.Payments)
 {
@@ -14,6 +25,27 @@
 }
 </section>
 </div>
+@if (User.IsInRole("admin") && Model.OrderStatus == "processing" && Model.Shipments.Any(shipment => shipment.ShipmentStatus == "processing"))
+{
+<section class="panel delivery-admin-panel">
+<div><h2>@(estimatedLocal is null ? "Set delivery estimate" : "Update delivery estimate")</h2><p>Choose a delivery time within 5 days of processing. The customer will see the estimate as soon as you save it.</p></div>
+<form asp-controller="Admin" asp-action="ScheduleDelivery" method="post" class="delivery-schedule-form">
+<input type="hidden" name="orderId" value="@Model.OrderId">
+<label>Delivery within
+<select name="estimatedDays" required>
+@for (var days = 1; days <= 5; days++)
+{
+<option value="@days" selected="@(Model.EstimatedDeliveryDays == days)">@days @(days == 1 ? "day" : "days")</option>
+}
+</select>
+</label>
+<label>Delivery time (Jordan time)
+<input type="time" name="deliveryTime" value="@(estimatedLocal?.ToString("HH:mm") ?? "17:00")" required>
+</label>
+<button type="submit">@(estimatedLocal is null ? "Save delivery time" : "Update delivery time")</button>
+</form>
+</section>
+}
 <h2>Items</h2>
 <div class="table-wrap"><table><thead><tr><th>Product</th><th>Quantity</th><th>Total</th>@if (User.IsInRole("buyer") && Model.OrderStatus == "delivered") { <th>Review</th> }</tr></thead><tbody>
 @foreach (var item in Model.OrderItems)

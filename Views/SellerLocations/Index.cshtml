@@ -1,0 +1,61 @@
+@model SellerLocationPageModel
+@{ Layout = "_SellerWorkspace"; ViewData["Title"] = "Store locations"; }
+<section class="analysis-hero"><div><p class="sm-eyebrow">SELLER CENTER · INVENTORY LOCATIONS</p><h1>Stock, by <em>location.</em></h1><p>Keep each shop or warehouse's available, reserved, and incoming quantities separate. Historical sales without a recorded fulfillment location remain unassigned.</p></div><div class="analysis-emblem" aria-hidden="true">⌖</div></section>
+
+@if (Model.NeedsSetup)
+{
+    <section class="analysis-frame location-setup">
+        <p class="sm-eyebrow">ONE-TIME SETUP</p><h2>Where do you keep your stock?</h2>
+        <p>Your existing product quantities will be moved into the first location. You can add a second location now or any time later.</p>
+        <form asp-action="Create" method="post" class="analysis-fields">
+            <label>Main location name <input asp-for="Setup.Name" required maxlength="120"></label>
+            <label>City <input asp-for="Setup.City" maxlength="100"></label>
+            <label>Country <input asp-for="Setup.Country" maxlength="100"></label>
+            <label>Address or note <input asp-for="Setup.Address" maxlength="250"></label>
+            <label>Second location (optional) <input asp-for="Setup.SecondLocationName" maxlength="120" placeholder="e.g. Irbid store"></label>
+            <label>Second location city <input asp-for="Setup.SecondCity" maxlength="100"></label>
+            <button class="sm-btn sm-btn-primary">Save locations and assign current stock →</button>
+        </form>
+    </section>
+}
+else
+{
+    <section class="analysis-frame">
+        <header><div><p class="sm-eyebrow">CONFIGURED LOCATIONS</p><h2>@Model.Locations.Count locations</h2><p>Only locations listed here can be used for stock allocation and transfers.</p></div></header>
+        <div class="location-cards">
+        @foreach (var location in Model.Locations)
+        {
+            <article class="analysis-card"><strong>@location.Name</strong><span>@(location.City ?? "City not set")</span>@if (location.IsPrimary) { <span class="location-primary">Primary</span> }</article>
+        }
+        </div>
+        @if (Model.Locations.Count < 10)
+        {
+            <details class="location-add"><summary>Add another location</summary>
+                <form asp-action="Add" method="post" class="analysis-fields">
+                    <label>Name <input asp-for="Setup.Name" required maxlength="120"></label><label>City <input asp-for="Setup.City" maxlength="100"></label>
+                    <label>Country <input asp-for="Setup.Country" maxlength="100"></label><label>Address or note <input asp-for="Setup.Address" maxlength="250"></label>
+                    <button class="sm-btn sm-btn-primary">Add location</button>
+                </form>
+            </details>
+        }
+    </section>
+
+    <section class="analysis-frame">
+        <header><div><p class="sm-eyebrow">PRODUCT STOCK</p><h2>Assign or adjust stock</h2><p>Update a product at a verified location. Aggregate stock totals are recalculated from active locations inside one transaction.</p></div></header>
+        <form asp-action="UpdateStock" method="post" class="analysis-fields location-stock-form">
+            <label>Product <select name="productId" required><option value="">Choose product</option>@foreach (var product in Model.Products) { <option value="@product.ProductId">@product.Name @(string.IsNullOrWhiteSpace(product.Sku) ? "" : $"· {product.Sku}")</option> }</select></label>
+            <label>Location <select name="locationId" required><option value="">Choose location</option>@foreach (var location in Model.Locations.Where(l => l.IsActive)) { <option value="@location.LocationId">@location.Name</option> }</select></label>
+            <label>Available quantity <input name="available" type="number" min="0" required value="0"></label>
+            <label>Reserved quantity <input name="reserved" type="number" min="0" required value="0"></label>
+            <label>Incoming quantity <input name="incoming" type="number" min="0" required value="0"></label>
+            <button class="sm-btn sm-btn-primary">Save stock at location</button>
+        </form>
+        @if (Model.Stock.Count > 0)
+        {
+            <div class="analysis-table-wrap"><table class="analysis-table"><thead><tr><th>Product</th><th>Location</th><th>Available</th><th>Reserved</th><th>Incoming</th></tr></thead><tbody>
+            @foreach (var row in Model.Stock) { <tr><td>@row.ProductName <small>@row.Sku</small></td><td>@row.LocationName</td><td>@row.Available</td><td>@row.Reserved</td><td>@row.Incoming</td></tr> }
+            </tbody></table></div>
+        }
+        else { <div class="analysis-empty">No location-level stock has been assigned yet. Add stock above; current product totals remain available in the meantime.</div> }
+    </section>
+}

@@ -73,8 +73,6 @@
     .stock-intel .copy.in>* { animation: none; }
 }
 
-.stock-intel { margin-top: var(--intel-nav, 64px); }
-
 /* Fulfillment overview and chapter navigation remain inside the pinned scene. */
 .stock-intel .copy {
     top: clamp(65px, 10vh, 105px);

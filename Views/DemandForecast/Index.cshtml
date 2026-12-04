@@ -1,6 +1,6 @@
 @model DemandForecastPageModel
-@{ Layout = "_SellerWorkspace"; ViewData["Title"] = "Demand forecast"; var report = Model.Report; }
-<section class="analysis-hero forecast-hero"><div><p class="sm-eyebrow">SELLER CENTER · DEMAND FORECAST</p><h1>Plan with a clear<br><em>demand picture.</em></h1><p>Compare delivered Stock Mind sales with stock available now. The calculation is deterministic and does not consume an Ollama AI run.</p></div><div class="analysis-emblem" aria-hidden="true">↗</div></section>
+@{ Layout = "_SellerWorkspace"; ViewData["Title"] = "Demand forecast"; var report = Model.Report; var aiAvailable = ViewBag.AiReportAvailable == true; }
+<section class="analysis-hero forecast-hero"><div><p class="sm-eyebrow">SELLER CENTER · DEMAND FORECAST</p><h1>Plan with a clear<br><em>demand picture.</em></h1><p>Explore actual delivered sales and current stock, then download a report with local Ollama commentary when your AI access is available.</p></div><div class="analysis-emblem" aria-hidden="true">↗</div></section>
 
 <section class="analysis-frame forecast-frame">
     <header><div><p class="sm-eyebrow">PRODUCT · LOCATION · HORIZON</p><h2>Forecast settings</h2><p>Choose a seller-owned product, a verified location or all locations, and a planning period.</p></div><a asp-controller="Seller" asp-action="Tools" asp-route-selected="true" class="sm-btn sm-btn-secondary">← AI Tools</a></header>
@@ -22,12 +22,16 @@
 @if (report is not null)
 {
 <section class="forecast-report" aria-live="polite">
-    <header class="forecast-report-heading"><div><p class="sm-eyebrow">DEMAND FORECAST · @report.ScopeName</p><h2>@report.ProductName</h2><p>@report.Category · @(report.Sku ?? "No SKU") · @report.HorizonDays-day horizon</p></div><a asp-action="Download" asp-route-productId="@report.ProductId" asp-route-locationId="@report.SelectedLocationId" asp-route-horizonDays="@report.HorizonDays" class="sm-btn sm-btn-secondary">↓ Download forecast</a></header>
+    <header class="forecast-report-heading"><div><p class="sm-eyebrow">DEMAND FORECAST · @report.ScopeName</p><h2>@report.ProductName</h2><p>@report.Category · @(report.Sku ?? "No SKU") · @report.HorizonDays-day horizon</p></div><form asp-action="Download" method="post" class="forecast-download"><input type="hidden" name="productId" value="@report.ProductId"><input type="hidden" name="locationId" value="@report.SelectedLocationId"><input type="hidden" name="horizonDays" value="@report.HorizonDays"><button class="sm-btn sm-btn-primary" type="submit"><span aria-hidden="true">↓</span> Download PDF report</button><small>@(aiAvailable ? $"Includes an {ViewBag.AiModel} interpretation when Ollama responds" : "Data report is available; local AI runs are currently unavailable")</small></form></header>
     <div class="analysis-metrics analysis-metrics-three">
-        <article><strong>@report.SalesLast30Days?.ToString("N0") units</strong><span>Delivered Stock Mind sales · last 30 days</span></article>
+        <article><strong>@(report.HasSalesEvidence ? $"{report.SalesLast30Days.GetValueOrDefault():N0} units" : "No evidence")</strong><span>Delivered Stock Mind sales · last 30 days</span></article>
         <article><strong>@(report.ForecastMidpoint?.ToString("N0") ?? "Insufficient data")</strong><span>@report.HorizonDays-day forecast midpoint</span></article>
         <article><strong>@(report.ForecastLow is int low && report.ForecastHigh is int high ? $"{low:N0}–{high:N0} units" : "Not available")</strong><span>Planning scenario range</span></article>
     </div>
+    <section class="forecast-charts" aria-label="Sales and demand charts">
+        <article class="analysis-card forecast-chart-card"><header><div><p class="sm-eyebrow">OBSERVED DATA</p><h3>Delivered sales · last 30 days</h3><p>Real order units grouped into five six-day periods.</p></div><span class="forecast-chart-legend"><i></i> Delivered units</span></header><div class="forecast-chart-scroll">@Html.Raw(StockMind.Services.DemandForecastChartBuilder.SalesHistory(report))</div></article>
+        <article class="analysis-card forecast-chart-card"><header><div><p class="sm-eyebrow">PLANNING SCENARIO</p><h3>@report.HorizonDays-day demand range</h3><p>Database run rate compared with free stock on hand.</p></div><span class="forecast-chart-legend forecast-chart-legend--stock"><i></i> Free stock</span></header><div class="forecast-chart-scroll">@Html.Raw(StockMind.Services.DemandForecastChartBuilder.ForecastRange(report))</div></article>
+    </section>
     <div class="analysis-layout report-layout forecast-content">
         <article class="analysis-card">
             <h3>Inventory context</h3>
@@ -41,13 +45,15 @@
             @if (report.Locations.Count == 0) { <tr><td colspan="6">No location stock has been assigned. Product total is shown above.</td></tr> }
             </tbody></table></div>
         </article>
-        <article class="analysis-card analysis-highlight"><p class="sm-eyebrow">DATA &amp; ASSUMPTIONS</p><h3>@(report.HasSalesEvidence ? "Forecast based on recorded deliveries" : "More sales evidence is needed")</h3><p>@report.EvidenceMessage</p><ul><li>Source: seller's delivered order lines in Stock Mind</li><li>Historical window starts @report.WindowStartUtc.ToString("dd MMM yyyy") UTC</li><li>Refreshed @report.RefreshedAtUtc.ToString("dd MMM yyyy, HH:mm") UTC</li><li>The range is ±20% around the observed 30-day run rate. It is a planning scenario, not a confidence interval.</li></ul>
+        <article class="analysis-card analysis-highlight"><p class="sm-eyebrow">DATA &amp; ASSUMPTIONS</p><h3>@(report.HasSalesEvidence ? "Forecast based on recorded deliveries" : "More sales evidence is needed")</h3><p>@report.EvidenceMessage</p><ul><li>Sales: this seller's delivered Stock Mind order lines</li><li>Stock: latest inventory and product-location inventory records</li><li>Date: @report.SalesDateBasis</li><li>Historical window: @report.WindowStartUtc.ToString("dd MMM yyyy") – @report.RefreshedAtUtc.ToString("dd MMM yyyy, HH:mm") UTC</li><li>The server scales the 30-day run rate; the ±20% band is a planning scenario, not a confidence interval.</li></ul>
             @if (report.SelectedLocationId is not null && report.Locations.Any(l => l.LocationId is null && l.SalesLast30Days > 0)) { <p><strong>Some delivered sales have no recorded fulfillment location and are excluded from this branch forecast.</strong></p> }
         </article>
     </div>
+    <p class="forecast-ai-note">The displayed quantities and charts are calculated by Stock Mind from your database. Ollama <strong>@ViewBag.AiModel</strong> adds qualitative, store-specific interpretation to the PDF; it cannot change the calculated values or add external market data. @(aiAvailable ? "A free AI run is charged only when the local interpretation and PDF are generated successfully." : "The PDF remains available without AI commentary.")</p>
     <nav class="forecast-report-links" aria-label="Related AI tools">
         <a asp-controller="Surplus" asp-action="Index" asp-route-productId="@report.ProductId" asp-route-locationId="@report.SelectedLocationId" asp-route-horizonDays="@report.HorizonDays">Open AI Recommendations →</a>
         <a asp-controller="Purchase" asp-action="Index" asp-route-productId="@report.ProductId" asp-route-locationId="@report.SelectedLocationId" asp-route-horizonDays="@report.HorizonDays">Analyze a purchase →</a>
     </nav>
 </section>
 }
+

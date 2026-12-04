@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using StockMind.Data;
+using StockMind.Models;
 
 namespace StockMind.Services;
 
@@ -153,6 +154,24 @@ public sealed class LocalSellerAiService(HttpClient http, IOptions<OllamaOptions
             Pricing guidance must be qualitative unless the supplied data supports a specific value; never invent a market price.
             """, new { store, surplus = request }, cancellationToken);
 
+    public Task<DemandForecastAiInsight> AnalyzeForecastAsync(
+        SellerStoreContext store, DemandForecastReport report, CancellationToken cancellationToken) =>
+        AskAsync<DemandForecastAiInsight>("""
+            Interpret this database-calculated demand forecast for the merchant's own store.
+            The server-calculated report is authoritative. Never recalculate, alter, or invent its numeric forecast,
+            sales, stock, location, date, price, market, or customer facts. Do not claim to know external demand.
+            Keep every narrative field qualitative: do not write any digits, quantities, prices, percentages, or dates.
+            The application prints the exact measured values separately so the explanation cannot introduce new numbers.
+            Use the store profile only to make practical next steps more relevant. If there are no delivered sales,
+            state that a reliable item-level demand estimate cannot be made and recommend specific records to collect.
+            Treat unknown fulfillment locations as unknown; do not assign them to a branch. State the forecast range
+            is a planning scenario, not a statistical confidence interval. Mention the timestamp basis if relevant.
+            Return exactly this JSON shape with concise, actionable English text and up to 3 actions:
+            {"executiveSummary":"","salesInterpretation":"","inventoryAdvice":"",
+             "keyActions":[],"dataLimitations":"","confidence":"High, Moderate, or Limited"}.
+            Confidence describes data coverage only, never model certainty. Use Limited when history is sparse or absent.
+            """, new { store, authoritativeForecast = report }, cancellationToken);
+
     private async Task<T> AskAsync<T>(string task, object data, CancellationToken cancellationToken)
     {
         ValidateEndpoint(settings.BaseUrl);
@@ -218,3 +237,4 @@ public sealed class LocalSellerAiService(HttpClient http, IOptions<OllamaOptions
         [JsonPropertyName("content")] public string? Content { get; set; }
     }
 }
+

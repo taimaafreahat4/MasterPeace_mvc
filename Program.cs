@@ -9,6 +9,7 @@ using StockMind.Data;
 using StockMind.Models.Database;
 
 var builder = WebApplication.CreateBuilder(args);
+QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
 
 if (builder.Configuration.GetValue<bool>("SitePreview"))
 {
@@ -40,6 +41,7 @@ builder.Services.AddScoped<CommissionAccountingService>();
 builder.Services.Configure<OllamaOptions>(builder.Configuration.GetSection("Ollama"));
 builder.Services.AddScoped<SellerAiContextService>();
 builder.Services.AddScoped<DemandForecastService>();
+builder.Services.AddSingleton<DemandForecastPdfService>();
 builder.Services.AddHttpClient<LocalSellerAiService>(client =>
 {
     var baseUrl = builder.Configuration["Ollama:BaseUrl"] ?? "http://127.0.0.1:11434/";
@@ -154,3 +156,4 @@ static void UseGitHubAssets(WebApplication app, PathString requestPath = default
         ContentTypeProvider = types
     });
 }
+

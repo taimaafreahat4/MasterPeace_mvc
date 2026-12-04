@@ -8,12 +8,18 @@ public sealed record DemandForecastStockRow(
     long? LocationId, string LocationName, int Available, int Reserved, int Incoming,
     int? SalesLast30Days, int? ForecastMidpoint, string SalesStatus);
 
+public sealed record DemandForecastHistoryPoint(DateTime StartUtc, DateTime EndUtc, string Label, int DeliveredUnits);
+
+public sealed record DemandForecastAiInsight(string ExecutiveSummary, string SalesInterpretation,
+    string InventoryAdvice, IReadOnlyList<string> KeyActions, string DataLimitations, string Confidence);
+
 public sealed record DemandForecastReport(
     long ProductId, string ProductName, string? Sku, string Category, int HorizonDays,
     long? SelectedLocationId, string ScopeName, DateTime WindowStartUtc, DateTime RefreshedAtUtc,
     int Available, int Reserved, int Incoming, int? SalesLast30Days, int? ForecastLow,
     int? ForecastMidpoint, int? ForecastHigh, bool HasSalesEvidence, string EvidenceMessage,
-    IReadOnlyList<DemandForecastStockRow> Locations);
+    string SalesDateBasis, IReadOnlyList<DemandForecastStockRow> Locations,
+    IReadOnlyList<DemandForecastHistoryPoint> SalesHistory);
 
 public sealed record SellerProductOption(long ProductId, string Name, string? Sku, int CategoryId, string Category);
 
@@ -112,3 +118,4 @@ public sealed class BulkListingReviewForm
 
 public sealed record BulkListingReviewPage(string ProductName, string LocationName, int Available,
     int Reserved, int SuggestedQuantity, decimal? CurrentUnitPrice, BulkListingReviewForm Form);
+

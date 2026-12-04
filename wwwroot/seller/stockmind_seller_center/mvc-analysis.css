@@ -49,3 +49,24 @@
 .analysis-insight-list--numbered{padding-left:22px}
 @media(max-width:900px){.purchase-report-layout{grid-template-columns:1fr}.analysis-financial-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){.analysis-difference{align-items:stretch;flex-direction:column;gap:10px}.analysis-difference__divider{transform:rotate(90deg)}.analysis-difference a{text-align:center}.analysis-financial-grid{grid-template-columns:1fr}.purchase-factors dd{max-width:58%}.analysis-confidence span{flex:1}.analysis-scenario-table{font-size:.74rem}}
+
+/* Seller forecast: actual sales evidence, scenario range, and a PDF export action. */
+.forecast-report-heading{align-items:flex-start;gap:20px}
+.forecast-download{display:grid;justify-items:end;gap:7px;flex:0 0 auto}
+.forecast-download .sm-btn{white-space:nowrap;cursor:pointer}
+.forecast-download small{max-width:290px;color:#72809a;font-size:.72rem;line-height:1.45;text-align:right}
+.forecast-charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:16px 0}
+.forecast-chart-card{min-width:0;padding:18px}
+.forecast-chart-card>header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+.forecast-chart-card h3{margin:3px 0;color:#13264a;font-size:1.02rem}
+.forecast-chart-card header p:not(.sm-eyebrow){margin:4px 0 0;color:#71809a;font-size:.78rem;line-height:1.5}
+.forecast-chart-legend{display:inline-flex;align-items:center;gap:7px;flex:0 0 auto;color:#64738d;font-size:.73rem;white-space:nowrap}
+.forecast-chart-legend i{width:9px;height:9px;border-radius:50%;background:#7741ed}
+.forecast-chart-legend--stock i{background:#188c66}
+.forecast-chart-scroll{width:100%;overflow-x:auto;overflow-y:hidden}
+.forecast-chart-scroll svg{display:block;width:100%;min-width:520px;height:auto;max-height:235px}
+.forecast-ai-note{margin:14px 0;padding:13px 16px;border:1px solid #e4dcfb;border-radius:13px;background:linear-gradient(110deg,#fbf9ff,#f5f8ff);color:#566781;font-size:.8rem;line-height:1.65}
+.forecast-ai-note strong{color:#5230b6}
+@media(max-width:900px){.forecast-charts{grid-template-columns:1fr}.forecast-chart-scroll svg{max-height:none}}
+@media(max-width:600px){.forecast-report-heading{flex-direction:column}.forecast-download{width:100%;justify-items:stretch}.forecast-download .sm-btn{justify-content:center}.forecast-download small{text-align:left}.forecast-chart-card{padding:13px}.forecast-chart-card>header{align-items:flex-start;flex-direction:column}.forecast-chart-scroll svg{min-width:600px}}
+

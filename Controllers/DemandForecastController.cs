@@ -1,4 +1,3 @@
-using System.Text;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -9,7 +8,9 @@ using StockMind.Services;
 namespace StockMind.Controllers;
 
 [Authorize(Roles = "seller")]
-public sealed class DemandForecastController(StockMindDb db, DemandForecastService forecast) : StockController
+public sealed class DemandForecastController(StockMindDb db, DemandForecastService forecast,
+    SellerAiContextService aiContext, LocalSellerAiService ai, DemandForecastPdfService pdf,
+    IWebHostEnvironment environment) : StockController
 {
     [HttpGet]
     public async Task<IActionResult> Index(long? productId, long? locationId, int horizonDays = 30,
@@ -36,37 +37,91 @@ public sealed class DemandForecastController(StockMindDb db, DemandForecastServi
             if (report is null && !products.Any(p => p.ProductId == selectedProduct)) return NotFound();
             if (report is null && locationId is not null) return NotFound();
         }
+        var sellerCanUseAi = await SellerSubscriptions.CanUseAi(db, sellerId, environment.IsDevelopment(), cancellationToken);
+        ViewBag.AiReportAvailable = sellerCanUseAi;
+        ViewBag.AiModel = ai.Model;
+        ViewBag.FreeTrialsRemaining = await SellerSubscriptions.FreeTrialsRemaining(db, sellerId, cancellationToken);
         return View(new DemandForecastPageModel(products, locations, productId, locationId, horizonDays, report));
     }
 
-    [HttpGet]
+    [HttpPost]
     public async Task<IActionResult> Download(long productId, long? locationId, int horizonDays = 30,
         CancellationToken cancellationToken = default)
     {
         var sellerId = await SellerSubscriptions.SellerId(db, UserId, cancellationToken);
         var report = await forecast.BuildAsync(sellerId, productId, locationId, horizonDays, cancellationToken);
         if (report is null) return NotFound();
-        var lines = new List<string>
+        var store = await db.SellerProfiles.AsNoTracking().Where(s => s.SellerId == sellerId)
+            .Select(s => new { s.StoreName }).SingleAsync(cancellationToken);
+        var categoryId = await db.Products.AsNoTracking().Where(p => p.ProductId == productId && p.SellerId == sellerId)
+            .Select(p => p.CategoryId).SingleAsync(cancellationToken);
+
+        DemandForecastAiInsight? insight = null;
+        var canUseAi = await SellerSubscriptions.CanUseAi(db, sellerId, environment.IsDevelopment(), cancellationToken);
+        var aiStatus = canUseAi
+            ? "Local AI interpretation will be included only if Ollama responds successfully."
+            : "AI interpretation was not generated because the free AI runs have been used; the database forecast is included below.";
+        if (canUseAi)
         {
-            "Stock Mind demand forecast",
-            $"Product: {report.ProductName} ({report.Sku ?? "No SKU"})",
-            $"Scope: {report.ScopeName}",
-            $"Horizon: {report.HorizonDays} days",
-            $"Historical window: {report.WindowStartUtc:O} to {report.RefreshedAtUtc:O}",
-            $"Available: {report.Available}; reserved: {report.Reserved}; incoming: {report.Incoming}",
-            $"Delivered units in the last 30 days: {report.SalesLast30Days?.ToString() ?? "Unavailable"}",
-            $"Scenario range: {report.ForecastLow?.ToString() ?? "Unavailable"}–{report.ForecastHigh?.ToString() ?? "Unavailable"}",
-            $"Forecast midpoint: {report.ForecastMidpoint?.ToString() ?? "Insufficient evidence"}",
-            report.EvidenceMessage,
-            "Range is a planning scenario based on the 30-day delivered-sales run rate (±20%); it is not a confidence interval."
-        };
-        lines.Add("Location,Available,Reserved,Incoming,DeliveredSales30d,ForecastMidpoint,SalesStatus");
-        lines.AddRange(report.Locations.Select(l => string.Join(',',
-            Csv(l.LocationName), l.Available, l.Reserved, l.Incoming,
-            l.SalesLast30Days?.ToString() ?? "", l.ForecastMidpoint?.ToString() ?? "", Csv(l.SalesStatus))));
-        return File(Encoding.UTF8.GetBytes(string.Join(Environment.NewLine, lines)), "text/csv; charset=utf-8",
-            $"stockmind-forecast-{productId}-{horizonDays}d.csv");
+            try
+            {
+                var storeContext = await aiContext.LoadAsync(sellerId, categoryId, cancellationToken);
+                var generated = await ai.AnalyzeForecastAsync(storeContext, report, cancellationToken);
+                insight = CleanInsight(generated);
+                aiStatus = "Local AI insight generated successfully.";
+            }
+            catch (InvalidOperationException ex)
+            {
+                aiStatus = $"Local AI was not available: {Short(ex.Message)} No AI run was used; all database figures are included.";
+            }
+            catch (HttpRequestException)
+            {
+                aiStatus = "Could not connect to the local Ollama service. No AI run was used; all database figures are included.";
+            }
+            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+            {
+                aiStatus = "The local Ollama model did not respond in time. No AI run was used; all database figures are included.";
+            }
+        }
+
+        var bytes = pdf.Create(report, store.StoreName, insight, aiStatus, ai.Model);
+        if (insight is not null)
+        {
+            await using var transaction = await Commerce.Lock(db);
+            if (await SellerSubscriptions.ConsumeAiTrial(db, sellerId, environment.IsDevelopment(), cancellationToken))
+            {
+                await db.SaveChangesAsync(cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+            }
+            else
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                insight = null;
+                aiStatus = "The available free AI runs were used by another report before this PDF was generated. The database forecast is included.";
+                bytes = pdf.Create(report, store.StoreName, insight, aiStatus, ai.Model);
+            }
+        }
+
+        Response.Headers.CacheControl = "private, no-store";
+        return File(bytes, "application/pdf", $"stockmind-forecast-{productId}-{horizonDays}d.pdf");
     }
 
-    private static string Csv(string value) => $"\"{value.Replace("\"", "\"\"")}\"";
+    private static DemandForecastAiInsight CleanInsight(DemandForecastAiInsight result)
+    {
+        var fields = new[] { result.ExecutiveSummary, result.SalesInterpretation, result.InventoryAdvice, result.DataLimitations };
+        if (fields.Any(string.IsNullOrWhiteSpace))
+            throw new InvalidOperationException("Ollama returned an incomplete forecast interpretation.");
+        var actions = (result.KeyActions ?? []).Where(a => !string.IsNullOrWhiteSpace(a)).Take(3).ToList();
+        if (fields.Concat(actions).Any(value => value!.Any(char.IsDigit)))
+            throw new InvalidOperationException("Ollama returned unverified numbers in its forecast interpretation.");
+        return new DemandForecastAiInsight(
+            Short(result.ExecutiveSummary, 420), Short(result.SalesInterpretation, 650),
+            Short(result.InventoryAdvice, 650), actions.Select(a => Short(a, 220)).ToList(),
+            Short(result.DataLimitations, 500),
+            result.Confidence is "High" or "Moderate" or "Limited" ? result.Confidence : "Limited");
+    }
+
+    private static string Short(string? value, int max = 260) => string.IsNullOrWhiteSpace(value)
+        ? "No explanation was returned by the local model." : value.Trim()[..Math.Min(value.Trim().Length, max)];
 }
+

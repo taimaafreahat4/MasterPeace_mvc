@@ -39,15 +39,22 @@ public sealed class DemandForecastService(StockMindDb db)
             .Select(i => new { i.LocationId, i.Location.Name, i.AvailableQuantity, i.ReservedQuantity, i.IncomingQuantity })
             .ToListAsync(cancellationToken);
         var stockByLocation = stockRows.ToDictionary(i => i.LocationId);
-        var windowStart = DateTime.UtcNow.AddDays(-HistoryDays);
-        var salesRows = await db.OrderItems.AsNoTracking()
+        var refreshedAt = DateTime.UtcNow;
+        var windowStart = refreshedAt.AddDays(-HistoryDays);
+        var salesCandidates = await db.OrderItems.AsNoTracking()
             .Where(i => i.SellerId == sellerId && i.Listing.ProductId == productId
-                && i.Order.OrderStatus == "delivered" && i.Order.CreatedAt >= windowStart)
+                && i.Order.OrderStatus == "delivered"
+                && (i.Order.CreatedAt >= windowStart || i.Order.Shipments.Any(s => s.SellerId == sellerId && s.DeliveredAt >= windowStart)))
             .Select(i => new
             {
                 i.FulfilledLocationId,
+                DeliveredAt = i.Order.Shipments.Where(s => s.SellerId == sellerId)
+                    .Select(s => s.DeliveredAt).FirstOrDefault() ?? i.Order.CreatedAt,
                 Units = (long)i.Quantity * (i.UnitsPerLot ?? 1)
             }).ToListAsync(cancellationToken);
+        // Shipment delivery time is the primary sales date. Older delivered orders without a
+        // recorded shipment timestamp fall back to their order date and are labeled below.
+        var salesRows = salesCandidates.Where(s => s.DeliveredAt >= windowStart).ToList();
 
         var relevantSales = locationId is long location
             ? salesRows.Where(s => s.FulfilledLocationId == location).ToList()
@@ -105,11 +112,26 @@ public sealed class DemandForecastService(StockMindDb db)
                 (int)Math.Min(int.MaxValue, unassignedUnits), null,
                 "Delivered sales exist, but their fulfillment location was not recorded."));
 
+        const int historyBuckets = 5;
+        var bucketDays = HistoryDays / historyBuckets;
+        var history = Enumerable.Range(0, historyBuckets).Select(index =>
+        {
+            var start = windowStart.AddDays(index * bucketDays);
+            var end = index == historyBuckets - 1 ? refreshedAt : start.AddDays(bucketDays);
+            var units = relevantSales.Where(s => s.DeliveredAt >= start
+                    && (index == historyBuckets - 1 ? s.DeliveredAt <= end : s.DeliveredAt < end))
+                .Sum(s => Math.Max(0, s.Units));
+            return new DemandForecastHistoryPoint(start, end, start.ToString("dd MMM"),
+                (int)Math.Min(int.MaxValue, units));
+        }).ToList();
+
         return new DemandForecastReport(product.ProductId, product.ProductName, product.Sku,
             product.CategoryName, horizonDays, locationId, scopeName, windowStart,
-            DateTime.UtcNow, Math.Max(0, available), Math.Max(0, reserved), Math.Max(0, incoming),
+            refreshedAt, Math.Max(0, available), Math.Max(0, reserved), Math.Max(0, incoming),
             relevantSales.Count == 0 ? 0 : (int)Math.Min(int.MaxValue, salesTotal),
-            low, midpoint, high, hasEvidence, evidence, byLocation);
+            low, midpoint, high, hasEvidence, evidence,
+            "Seller shipment DeliveredAt when recorded; otherwise the legacy order CreatedAt timestamp.",
+            byLocation, history);
     }
 
     private static int Scale(long units, int days)
@@ -118,3 +140,4 @@ public sealed class DemandForecastService(StockMindDb db)
         return (int)Math.Clamp(value, 0, 1_000_000);
     }
 }
+

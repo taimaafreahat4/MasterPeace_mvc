@@ -42,8 +42,8 @@
         }
         <section class="freemium-overview" aria-label="Free plan">
             <div><span class="free-plan-label">FREE PLAN &middot; JOD 0</span>
-                <h2>Try both AI tools before subscribing</h2>
-                <p>You have <strong>@trialsRemaining of 2 free AI runs</strong> remaining, shared between purchase analysis and surplus recommendations. A run is used only after Ollama successfully creates and saves a report. No payment is required for the free runs.</p>
+                <h2>Try local AI reports before subscribing</h2>
+                <p>You have <strong>@trialsRemaining of 2 free AI runs</strong> remaining, shared by purchase analysis, surplus recommendations, and AI interpretations in forecast PDFs. A run is used only after Ollama responds and the report is generated successfully. No payment is required for the free runs.</p>
                 <p>Your seller dashboard and marketplace remain free. AI analysis runs on the local Ollama model on this computer.</p>
             </div>
             @if (active is not null)
@@ -79,7 +79,7 @@
                 <ul class="plan__features">
                     <li>Purchase analysis with store context</li>
                     <li>Unlimited surplus recommendations during your plan</li>
-                    <li>Demand forecasts using reported sales</li>
+                    <li>Demand forecast charts and PDF reports from recorded sales</li>
                     <li>Save analyses to your seller account</li>
                     <li>Review past analysis reports</li>
                 </ul>
@@ -91,8 +91,8 @@
     </section>
     <section class="faq"><div class="faq__inner">
         <span class="eyebrow">GOOD TO KNOW</span><h2>Questions before you subscribe</h2>
-        <details class="faq__item" open><summary>How do the free AI runs work?</summary><p>You get two runs shared by purchase analysis and surplus recommendations. They are counted only after a successful report is saved. Ollama runs locally on this computer, and the free runs do not require payment.</p></details>
-        <details class="faq__item"><summary>What do I get with a subscription?</summary><p>Premium gives you unlimited AI analysis and recommendations during the selected period, using your store profile, inventory, and available sales history.</p></details>
+        <details class="faq__item" open><summary>How do the free AI runs work?</summary><p>You get two runs shared by purchase analysis, surplus recommendations, and forecast PDF interpretations. They are counted only when the local Ollama model responds and the report is generated successfully. Ollama runs on this computer; forecast data and charts remain available even without an AI run.</p></details>
+        <details class="faq__item"><summary>What do I get with a subscription?</summary><p>Premium gives you unlimited local AI analysis, recommendations, and forecast PDF interpretations during the selected period, using your store profile, inventory, and available sales history.</p></details>
         <details class="faq__item"><summary>Can I choose a new plan before this one ends?</summary><p>Yes. Your next confirmed plan starts when your current plan ends.</p></details>
         <details class="faq__item"><summary>What happens when my plan ends?</summary><p>You can still open your saved reports. Choose another Premium plan to keep analyzing after your free runs are used.</p></details>
         @if (Model.History.Count > 0)
@@ -122,3 +122,4 @@
 <partial name="_StockFooter" />
 </body>
 </html>
+

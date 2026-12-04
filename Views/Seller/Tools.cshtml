@@ -26,14 +26,14 @@
     <header class="ai-tools-hero">
       <span class="ai-tools-eyebrow"><span></span> STOCK MIND INTELLIGENCE</span>
       <h1 id="ai-tools-title">Choose your next<br><em>smart move.</em></h1>
-      <p>Explore two Ollama workflows for purchase and surplus decisions, with a separate data-based forecast across your locations.</p>
+      <p>Use local Ollama for purchase and surplus advice, and add a store-specific AI interpretation to your database-backed demand forecast PDF.</p>
     </header>
 
     <div class="ai-tools-plan" id="ai-tools-plan" role="status" aria-live="polite">
       <span class="ai-tools-plan__icon" aria-hidden="true">✦</span>
       <div class="ai-tools-plan__copy">
         <strong>@(premiumActive ? "Premium is active" : $"{trialsRemaining} of 2 free AI runs remaining")</strong>
-        <span>@(premiumActive ? "Both AI tools are available during your plan." : "Free runs are shared by the two tools and count only after a report is saved successfully.") Run analyses locally with Ollama using your store profile, inventory, and sales history.</span>
+        <span>@(premiumActive ? "Local AI reports are available during your plan." : "Your two free AI runs are shared across purchase analysis, recommendations, and forecast PDF interpretations. A run is used only after the report is generated successfully.") Ollama uses your store profile, inventory, and sales history on this computer.</span>
       </div>
       <a class="ai-tools-plan__link" href="/Seller/Plans">Compare plans <span aria-hidden="true">→</span></a>
     </div>
@@ -80,13 +80,14 @@
         <h2>Demand Forecast</h2>
         <p>Compare delivered sales with available, reserved, and incoming stock across all locations or one verified branch.</p>
         <ul class="ai-tool-highlights" aria-label="Forecast includes"><li><span aria-hidden="true">✓</span> 7, 30, 60, or 90-day planning horizon</li><li><span aria-hidden="true">✓</span> Per-location stock and recorded sales</li><li><span aria-hidden="true">✓</span> Clear data gaps and assumptions</li></ul>
-        <div class="ai-tool-meta"><span>Uses</span><strong>No Ollama trial</strong></div>
+        <div class="ai-tool-meta"><span>PDF commentary</span><strong>@(premiumActive ? "Premium · local Ollama" : canRecommend ? $"{trialsRemaining} free AI run(s) available" : "Data PDF stays available")</strong></div>
         <a class="ai-tool-button" asp-controller="DemandForecast" asp-action="Index" asp-route-productId="@ViewBag.ProductId">Open demand forecast <span aria-hidden="true">→</span></a>
       </article>
     </section>
 
-    <p class="ai-tools-footnote">Your two free AI runs are shared by Analysis and Recommendations. Demand Forecast uses the same seller-owned delivered sales and inventory records but is calculated by a transparent local rule, so it does not use an Ollama run. Your marketplace and seller dashboard remain available on the free plan.</p>
+    <p class="ai-tools-footnote">The forecast numbers and charts come from your recorded delivered orders and inventory. The PDF can also include a qualitative interpretation from your local Ollama model; it cannot change the calculated numbers. Your two free AI runs are shared by all three report workflows. Your marketplace and seller dashboard remain available on the free plan.</p>
   </main>
   <partial name="_StockFooter" />
 </body>
 </html>
+

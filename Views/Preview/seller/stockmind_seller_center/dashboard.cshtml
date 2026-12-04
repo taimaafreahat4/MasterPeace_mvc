@@ -13,7 +13,7 @@
     <meta name="description" content="Manage your surplus product listings and analyze business decisions with Stock Mind.">
     <title>Seller Dashboard | Stock Mind</title>
     <link rel="stylesheet" href="@Asset("seller-shared.css", "seller/stockmind_seller_center/seller-shared.css")">
-    <link rel="stylesheet" href="@Asset("seller-overview.css", "seller/stockmind_seller_center/seller-overview.css?v=seller-financial-layout-20261203a")">
+    <link rel="stylesheet" href="@Asset("seller-overview.css", "seller/stockmind_seller_center/seller-overview.css?v=seller-dashboard-cards-20261204a")">
     <link rel="stylesheet" href="@Asset("seller-tabs.css", "seller/stockmind_seller_center/seller-tabs.css")">
     <link rel="stylesheet" href="@Asset("../../components/navbar.css?v=mobile-menu-2", "components/navbar.css?v=mobile-menu-2")">
     <link rel="stylesheet" href="@Asset("../../components/footer.css", "components/footer.css")">
@@ -30,15 +30,25 @@
                 <p>Analyze a buying decision or publish extra stock as one listing with its total quantity. No piece-by-piece stock tracking needed.</p>
             </div>
             @if (!sellerPending) { <div class="seller-overview-actions">
+                <a href="@(Model is null ? "store-profile.html" : Url.Action("StoreProfile", "Seller"))" class="sm-btn sm-btn-secondary">Store profile</a>
                 <a href="@(Model is null ? "subscription.html?returnTo=ai-tools.html" : Url.Action("Tools", "Seller"))" class="sm-btn sm-btn-secondary">✦ Explore AI tools</a>
                 <a href="@(Model is null ? "marketplace.html?newListing=1" : Url.Action("Listings", "Seller", new { add = true }))" class="sm-btn sm-btn-primary">＋ List surplus stock</a>
             </div> }
         </header>
         @if (sellerPending) { <section class="sm-card seller-approval-pending" role="status"><span class="sm-eyebrow">ACCOUNT REVIEW</span><h2>@(ViewBag.SellerVerificationStatus as string == "rejected" ? "Your seller application was rejected" : "Your seller account is pending approval")</h2><p>@(ViewBag.SellerVerificationStatus as string == "rejected" ? "Your store and seller tools remain unavailable. Contact the administrator to request a review." : "Your account is waiting for administrator approval. Your seller profile, listings, store tools, and seller permissions stay locked until approval.")</p></section> }
-        @if (!sellerPending) { <section class="sm-grid sm-grid-3" aria-label="Surplus listing overview">
-            <article class="sm-card seller-overview-metric"><span>My active listings</span><strong id="overview-listing-count">@(Model?.Active.Count ?? 0)</strong><small>Products you published</small></article>
-            <article class="sm-card seller-overview-metric"><span>Units offered</span><strong id="overview-unit-count">@(Model?.Units ?? 0)</strong><small>Combined quantities in your listings</small></article>
-            <article class="sm-card seller-overview-metric"><span>Potential listing value</span><strong id="overview-value">JOD @((Model?.Value ?? 0m).ToString("N2"))</strong><small>Based on your listed prices and quantities</small></article>
+        @if (!sellerPending) { <section class="sm-grid sm-grid-3 seller-overview-metrics" aria-label="Surplus listing overview">
+            <article class="sm-card seller-overview-metric seller-overview-metric--listings">
+                <div class="seller-overview-metric__top"><span class="seller-overview-metric__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.5h9.2A1.8 1.8 0 0 1 19 6.3v13.2H6V6.5a2 2 0 0 1 2-2Z"/><path d="M9 4V3h6v1M9.5 9h6M9.5 12.5h6M9.5 16h3"/></svg></span><span class="seller-overview-metric__type">Marketplace</span></div>
+                <div class="seller-overview-metric__content"><span class="seller-overview-metric__label">My active listings</span><strong id="overview-listing-count">@(Model?.Active.Count ?? 0)</strong><small>Products you published</small></div>
+            </article>
+            <article class="sm-card seller-overview-metric seller-overview-metric--units">
+                <div class="seller-overview-metric__top"><span class="seller-overview-metric__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 8 4.4v9.2L12 21l-8-4.4V7.4L12 3Z"/><path d="m4.4 7.5 7.6 4.3 7.6-4.3M12 12v9M8 5.2l8 4.4"/></svg></span><span class="seller-overview-metric__type">Available stock</span></div>
+                <div class="seller-overview-metric__content"><span class="seller-overview-metric__label">Units offered</span><strong id="overview-unit-count">@(Model?.Units ?? 0)</strong><small>Combined quantities in your listings</small></div>
+            </article>
+            <article class="sm-card seller-overview-metric seller-overview-metric--value">
+                <div class="seller-overview-metric__top"><span class="seller-overview-metric__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5c-.7-.7-1.8-1-3-1-1.7 0-2.8.8-2.8 2s1 1.8 2.8 2.2 2.8 1 2.8 2.3-1.1 2.4-3 2.4c-1.2 0-2.3-.4-3.1-1.2M12.2 5.5v13"/></svg></span><span class="seller-overview-metric__type">Estimated total</span></div>
+                <div class="seller-overview-metric__content"><span class="seller-overview-metric__label">Potential listing value</span><strong class="seller-overview-metric__money" id="overview-value">JOD @((Model?.Value ?? 0m).ToString("N2"))</strong><small>Based on your listed prices and quantities</small></div>
+            </article>
         </section> }
         @if (Model is not null && !sellerPending) {
         <section class="sm-card seller-earnings-card">

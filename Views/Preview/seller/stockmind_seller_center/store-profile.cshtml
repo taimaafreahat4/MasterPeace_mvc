@@ -12,7 +12,7 @@
   <title>Store Profile | Stock Mind</title>
   <link rel="stylesheet" href="@Asset("seller-shared.css", "seller/stockmind_seller_center/seller-shared.css")">
   <link rel="stylesheet" href="@Asset("seller-tabs.css", "seller/stockmind_seller_center/seller-tabs.css")">
-  <link rel="stylesheet" href="@Asset("store-profile.css?v=store-category-filter-1", "seller/stockmind_seller_center/store-profile.css?v=store-category-filter-1")">
+  <link rel="stylesheet" href="@Asset("store-profile.css?v=store-location-management-20261204a", "seller/stockmind_seller_center/store-profile.css?v=store-location-management-20261204a")">
   <link rel="stylesheet" href="@Asset("../../components/navbar.css?v=mobile-menu-2", "components/navbar.css?v=mobile-menu-2")">
     <link rel="stylesheet" href="@Asset("../../responsive.css?v=site-responsive-2", "responsive.css?v=site-responsive-2")">
 </head>
@@ -50,6 +50,13 @@
         <div class="store-form-footer"><p>@(Model is null ? "Your profile is saved to this browser and linked to your seller account." : "Your profile is saved to your seller account.")</p><button id="saveStoreButton" class="sm-btn sm-btn-primary" type="submit"><span>Save &amp; Continue</span><span aria-hidden="true">→</span></button></div>
       </form>
     </section>
+    @if (Model is not null) {
+      <section class="sm-card store-locations-card" aria-labelledby="storeLocationsTitle">
+        <span class="store-locations-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg></span>
+        <div class="store-locations-copy"><span class="sm-eyebrow">INVENTORY LOCATIONS</span><h2 id="storeLocationsTitle">Manage store locations</h2><p>Your main business address is set above. Add branches and manage how inventory is assigned to each location.</p></div>
+        <a class="sm-btn sm-btn-secondary" href="@Url.Action("Index", "SellerLocations")">Open locations <span aria-hidden="true">→</span></a>
+      </section>
+    }
   </main>
   @if (Model is not null) { @await Html.PartialAsync("~/Views/Shared/_GitHubSession.cshtml") }
 <script src="@Asset("../../components/navbar.js?v=mobile-menu-2", "components/navbar.js?v=mobile-menu-2")"></script>

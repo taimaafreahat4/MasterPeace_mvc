@@ -1,39 +1,523 @@
-@model AdvisorAnalysis
+@using System.Globalization
+@using StockMind.Services
+@model PurchaseAnalysisReport
 @{
     Layout = "_SellerWorkspace";
-    ViewData["Title"] = "Product analysis results";
-    var scenario = (PurchaseScenario?)ViewBag.Scenario;
-    var quantity = Model.PurchaseQuantity ?? 0;
-    var cost = Model.PurchaseUnitCost ?? 0;
-    var price = Model.ExpectedSellingPrice ?? 0;
-    var margin = price > 0 ? (price - cost) / price * 100 : 0;
+    ViewData["Title"] = "AI Analysis report";
+    var order = Model.Analysis;
+    var scenario = Model.Scenario;
+    var firstPurchase = Model.FirstPurchase;
+    var fit = Model.Fit;
+    var decision = Model.Details;
+    var checks = PurchaseReportCopy.Checks(Model);
+    var legacyStockReport = scenario is { ProductId: not null } or { Forecast: not null };
+    var sales = Model.SalesHistory;
+    var scenarios = Model.SellThrough;
+    var stock = new (string Label, long? Value, string Color)[] {
+        ("Free stock", Model.FreeStock, "stock"), ("Incoming stock", Model.Forecast?.Incoming, "incoming"),
+        ("Delivered in 30 days", Model.MonthlySales, "sales"), ("Planned purchase", Model.Quantity, "order"),
+        ("Free stock after order", Model.StockAfterOrder, "total")
+    };
+    var stockMax = stock.Where(item => item.Value.HasValue).Select(item => item.Value!.Value).Append(1L).Max();
+    var historyMax = sales.Select(period => period.DeliveredUnits).Append(1).Max();
+    var margin = Model.Margin;
+    var costShare = Model.Price is > 0 && Model.ProfitPerUnit is decimal net ? (Model.Price.Value - net) / Model.Price.Value : 0;
+    var cashChart = PurchaseAnalysisCharts.CashRecovery(Model);
+    static string Money(decimal? value) => value is decimal amount ? $"JOD {amount:N2}" : "Unavailable";
+    static string SignedMoney(decimal value) => $"{(value < 0 ? "−" : value > 0 ? "+" : "")}JOD {Math.Abs(value):N2}";
+    static string Units(long? value) => value is long amount ? $"{amount:N0} units" : "Unavailable";
+    static string Date(DateOnly? value) => value?.ToString("dd MMM yyyy") ?? "Not entered";
+    static string Percent(decimal value, decimal max) => Math.Clamp(value / max * 100m, 0m, 100m).ToString("0.##", CultureInfo.InvariantCulture) + "%";
 }
-<section class="analysis-frame">
-<header><div><p class="sm-eyebrow">YOUR BUYING REPORT</p><h1>Product analysis results</h1><p>Saved to your seller account.</p></div><a asp-action="Index" class="sm-btn sm-btn-secondary">Analyze another product</a></header>
-<div class="analysis-layout report-layout">
-<div>
-<article class="analysis-card analysis-identity">
-@if (Model.Photo is not null) { <img alt="Product photo" src="@Url.Action("Photo", new { id = Model.AnalysisId })"> }
-<div><p class="sm-eyebrow">PRODUCT REVIEW</p><h2>@Model.ProductName</h2><p>@Model.Category?.CategoryName · @Model.StoreLocation</p></div></article>
-<div class="analysis-metrics"><article><strong>@quantity</strong>Planned quantity</article>
-<article><strong>@(scenario?.Starting.ToString() ?? "—")</strong>Suggested starting quantity</article>
-<article><strong>@margin.ToString("N1")%</strong>Gross margin</article></div>
-<article class="analysis-card"><h3>Illustrative demand outlook</h3>
-@if (scenario?.MonthlyUnits is int monthly) {
-<p>@monthly units per month assuming 4% of visitors buy one unit. Six-month cumulative scenario.</p>
-<div class="analysis-chart" aria-label="Illustrative cumulative demand">
-@for (var month = 1; month <= 6; month++) { <div><strong>@(monthly * month)</strong><span style="--bar:@(monthly == 0 ? 0 : month * 100 / 6)%"></span><small>Month @month</small></div> }
+@section Styles { <link rel="stylesheet" href="~/seller/stockmind_seller_center/purchase-analysis.css" asp-append-version="true"> }
+
+<div class="buy-page">
+    <header class="buy-hero buy-report-heading">
+        <div>
+            <p class="buy-kicker">AI Analysis</p>
+            <h1>@(firstPurchase is null ? "Should I buy this quantity?" : "Should I buy this new product?")</h1>
+            <p>See what the order costs, how much you could make and what to check before you buy.</p>
+        </div>
+        <a class="sm-btn sm-btn-primary" asp-action="Download" asp-route-id="@order.AnalysisId"><i class="fa-solid fa-download" aria-hidden="true"></i> Download PDF</a>
+    </header>
+
+    <div class="buy-panel buy-order-strip">
+        <div class="buy-order-product">
+            @if (order.Photo is not null)
+            {
+                <img src="@Url.Action("Photo", new { id = order.AnalysisId })" alt="" width="52" height="52">
+            }
+            <div><span>Product</span><strong>@order.ProductName</strong></div>
+        </div>
+        <div><span>Items you plan to buy</span><strong>@Units(Model.Quantity)</strong></div>
+        <div><span>Cost per unit</span><strong>@Money(Model.Cost)</strong></div>
+        <div><span>Selling price</span><strong>@Money(Model.Price)</strong></div>
+        <div><span>Supplier delivery time</span><strong>@(scenario?.SupplierLeadTimeDays > 0 ? $"{scenario.SupplierLeadTimeDays} days" : "Not enough info")</strong></div>
+        @if (legacyStockReport)
+        {
+            <a asp-action="Index" class="sm-btn sm-btn-secondary">Analyze a new product</a>
+        }
+        else
+        {
+            <a asp-action="Index" asp-route-analysisId="@order.AnalysisId" class="sm-btn sm-btn-secondary">Edit inputs</a>
+        }
+    </div>
+
+    @if (Model.UsesSimulatedSales)
+    {
+        <p class="buy-note"><strong>Sales data note.</strong> The preloaded sales for this product are simulated.</p>
+    }
+
+    <section class="buy-decision buy-panel tone-@Model.Tone" aria-labelledby="decision-title">
+        <div class="buy-decision-copy">
+            <p class="buy-kicker">Purchase recommendation</p>
+            <h2 id="decision-title">@Model.Decision</h2>
+            @if (firstPurchase is not null)
+            {
+                <p>@PurchaseReportCopy.DecisionReason(Model)</p>
+                @if (decision is not null)
+                {
+                    <div class="buy-review-meta">
+                        <span class="buy-pill buy-confidence-@decision.Confidence.ToString().ToLowerInvariant()">@PurchaseReportCopy.Confidence(decision.Confidence)</span>
+                        <span class="buy-pill">@decision.Inputs.ChannelLabel</span>
+                    </div>
+                }
+            }
+            else if (Model.ProfitPerUnit is <= 0)
+            {
+                <p>At the entered selling price, each sale leaves @Money(Model.ProfitPerUnit) before expenses. Check the supplier cost or selling price first.</p>
+            }
+            else if (Model.SavedSuggestion == 0 && Model.MonthlySales is not null)
+            {
+                <p>Free and incoming stock already cover the purchase plan based on recent deliveries.</p>
+            }
+            else if (Model.OrderMonths is decimal months)
+            {
+                <p>The planned order equals about <strong>@months.ToString("0.#") months</strong> of recent deliveries. @(Model.BreakEven is decimal breakEven ? $"You need to sell {breakEven:N0} units to recover the full purchase cost." : "")</p>
+            }
+            else if (Model.Explanation is { } explanation)
+            {
+                <p>@explanation</p>
+            }
+            else
+            {
+                <p>Review the purchase cost and check demand with a sample or a smaller supplier order.</p>
+            }
+            @if (firstPurchase is null && (order.RiskScore.HasValue || scenario?.Confidence is not null))
+            {
+                <div class="buy-review-meta">
+                @if (order.RiskScore is decimal riskScore)
+                {
+                    <span class="buy-pill">AI risk score @Math.Clamp(riskScore, 0, 100).ToString("N0") / 100</span>
+                }
+                @if (scenario?.Confidence is int confidence)
+                {
+                    <span class="buy-pill">Model confidence @Math.Clamp(confidence, 0, 100)%</span>
+                }
+                </div>
+            }
+        </div>
+        <div class="buy-quantity">
+            <p class="buy-kicker">How many to buy</p>
+            @if (Model.SuggestedQuantity is int suggested)
+            {
+                <div class="buy-quantity-value"><strong>@suggested.ToString("N0")</strong> <span>units</span></div>
+                <dl class="buy-quantity-stats">
+                    <div><dt>Order cost</dt><dd>@Money(Model.SuggestedInvestment)</dd></div>
+                    @if (decision?.SuggestedSaleDays is decimal days && suggested > 0)
+                    {
+                        <div><dt>Approximate time to sell</dt><dd>@days.ToString("N0") days</dd></div>
+                    }
+                    @if (Model.SuggestedMonths is decimal coverage && suggested > 0)
+                    {
+                        <div><dt>Equals recent sales of</dt><dd>@coverage.ToString("0.#") months</dd></div>
+                    }
+                </dl>
+                @if (Model.MonthlySales is not null && Model.ProfitPerUnit is > 0)
+                {
+                    <p>Based on one month of delivered sales plus a 20% buffer, after free and incoming stock.</p>
+                }
+                @if (!legacyStockReport && Model.SmallerQuantity is int smaller)
+                {
+                    <a class="sm-btn sm-btn-primary" asp-action="Index" asp-route-analysisId="@order.AnalysisId" asp-route-useSuggested="true">Review with @smaller.ToString("N0") units</a>
+                }
+            }
+            else
+            {
+                <strong class="buy-unavailable">Not enough sales info</strong>
+                @if (firstPurchase is not null)
+                {
+                    <p>@(decision is null ? "A starting quantity can be suggested after you enter customer commitments or positive sales for a comparable product."
+                        : "Check how many customers would buy it before you order.")</p>
+                }
+                else
+                {
+                    <p>No starting quantity was saved in this analysis.</p>
+                }
+            }
+        </div>
+    </section>
+    @if (decision is not null)
+    {
+        <p class="buy-disclaimer" lang="en">@PurchaseDecisionDetails.Disclaimer <span lang="ar" dir="rtl">هذا تحليل مساعد وليس ضماناً للمبيعات.</span></p>
+    }
+
+    @if (fit is not null)
+    {
+        <section class="buy-panel buy-block buy-fit" aria-labelledby="fit-title">
+            <header class="buy-fit-heading">
+                <div>
+                    <h2 id="fit-title">Before you buy</h2>
+                    <p>We checked @checks.Count things to help you decide.</p>
+                </div>
+                <span class="buy-pill"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> @fit.Location</span>
+            </header>
+            <ul class="buy-check-summary" aria-label="Summary of the checks">
+                @foreach (var level in new[] { PurchaseFitLevel.Favorable, PurchaseFitLevel.Unfavorable, PurchaseFitLevel.Review, PurchaseFitLevel.Unknown })
+                {
+                    var count = checks.Count(check => check.Level == level);
+                    if (count > 0)
+                    {
+                        <li class="buy-fit-status fit-@level.ToString().ToLowerInvariant()">@count @PurchaseReportCopy.Status(level).ToLowerInvariant()</li>
+                    }
+                }
+            </ul>
+            <div class="buy-fit-grid">
+                <figure class="buy-radar">
+                    @Html.Raw(PurchaseAnalysisCharts.Radar(fit))
+                    <figcaption>Green means good. Yellow means check this. Red means not good. A missing dot means we need more info.</figcaption>
+                </figure>
+                <dl class="buy-fit-factors">
+                    @foreach (var factor in checks)
+                    {
+                        <div>
+                            <dt>@factor.Label <span class="buy-fit-status fit-@factor.Level.ToString().ToLowerInvariant()">@PurchaseReportCopy.Status(factor.Level)</span></dt>
+                            <dd>@factor.Detail</dd>
+                        </div>
+                    }
+                </dl>
+            </div>
+            <dl class="buy-fit-dates">
+                <div><dt>When it may arrive</dt><dd>@Date(fit.ArrivesOn)</dd></div>
+                <div><dt>When you need it</dt><dd>@Date(fit.NeededBy)</dd></div>
+                <div><dt>When you plan to sell</dt><dd>@fit.SeasonLabel</dd></div>
+                @if (fit.SeasonStarts is DateOnly start && fit.SeasonEnds is DateOnly end)
+                {
+                    <div><dt>Season dates</dt><dd>@Date(start) – @Date(end)</dd></div>
+                }
+            </dl>
+            @if (scenario?.LocationId is not null && (fit.MapPoint is not null || fit.RecordedAddress is not null))
+            {
+                <div class="buy-location-map buy-map-result">
+                    <div class="buy-location-map-header">
+                        <span class="buy-icon" aria-hidden="true"><i class="fa-solid fa-location-dot"></i></span>
+                        <div>
+                            <strong>@(fit.MapPoint is null ? "Recorded branch address" : "Branch map pin")</strong>
+                            <p>@(fit.MapPoint?.Coordinates ?? fit.RecordedAddress)</p>
+                        </div>
+                        <a class="sm-btn sm-btn-secondary" href="@(fit.MapPoint?.GoogleMapsUrl ?? PurchaseMapPoint.SearchUrl(fit.RecordedAddress!))" target="_blank" rel="noopener noreferrer">Open Google Maps <span aria-hidden="true">↗</span></a>
+                    </div>
+                </div>
+            }
+        </section>
+    }
+
+    @if (decision is not null)
+    {
+        <div class="buy-grid">
+            <section class="buy-panel buy-block">
+                <h2>What we know about sales</h2>
+                <p>@PurchaseReportCopy.SalesSource(decision)</p>
+                <dl class="buy-rows">
+                    <div><dt>Period checked</dt><dd>@(decision.EvidenceOrders.HasValue ? "Last 90 days" : "30-day estimate you entered")</dd></div>
+                    <div><dt>Delivered orders counted</dt><dd>@(decision.EvidenceOrders?.ToString("N0") ?? "Not enough info")</dd></div>
+                    <div><dt>Items of this type sold in 30 / 90 days</dt><dd>@decision.Evidence.Category.Units30.ToString("N0") / @decision.Evidence.Category.Units90.ToString("N0")</dd></div>
+                    @if (decision.Evidence.Equivalent is { } ownSample)
+                    {
+                        <div><dt>Similar items you sold in 30 / 90 days</dt><dd>@ownSample.Units30.ToString("N0") / @ownSample.Units90.ToString("N0")</dd></div>
+                    }
+                    <div><dt>Items you could sell a day</dt><dd>@(decision.DailyPace?.ToString("0.##") ?? "Not enough info")</dd></div>
+                    <div><dt>Time to sell the full order</dt><dd>@(decision.PlannedSaleDays is decimal plannedDays ? $"{plannedDays:N0} days" : "Not enough info")</dd></div>
+                </dl>
+                @if (decision.Confidence == PurchaseConfidence.Low)
+                {
+                    <p class="buy-note">We need at least 30 delivered orders in these records to estimate sales with more confidence.</p>
+                }
+            </section>
+            <section class="buy-panel buy-block">
+                <h2>What other sellers charge</h2>
+                <p>We checked available offers on Stock Mind with the same product name and type.</p>
+                <dl class="buy-rows">
+                    <div><dt>Sellers with a price per item</dt><dd>@decision.Evidence.Market.Sellers</dd></div>
+                    <div><dt>Matching sellers in your area</dt><dd>@(decision.Evidence.Market.LocalSellers?.ToString() ?? "Unavailable")</dd></div>
+                    <div><dt>Marketplace sellers listing below your price</dt><dd>@(decision.Evidence.Market.SellersBelowQuote?.ToString() ?? "Unavailable")</dd></div>
+                    <div><dt>Local marketplace sellers listing below your price</dt><dd>@(decision.Evidence.Market.LocalSellersBelowQuote?.ToString() ?? "Unavailable")</dd></div>
+                    <div><dt>Price used for comparison</dt><dd>@Money(decision.MarketPrice)</dd></div>
+                </dl>
+                @if (decision.Evidence.Market.CheaperLot is { } lot)
+                {
+                    <p class="buy-note">Another seller has a lot of @lot.LotUnits items for @Money(lot.LotPrice), or @Money(lot.UnitPrice) each before delivery.</p>
+                    <a class="buy-link" asp-controller="Market" asp-action="Details" asp-route-id="@lot.ListingId">View the listed lot ↗</a>
+                }
+            </section>
+        </div>
+    }
+
+    <section class="buy-factors" aria-label="Key purchase figures">
+        <article class="buy-panel buy-factor"><span class="buy-icon" aria-hidden="true"><i class="fa-solid fa-wallet"></i></span><div><strong>@Money(Model.Investment)</strong><p>Full order cost</p></div></article>
+        <article class="buy-panel buy-factor"><span class="buy-icon" aria-hidden="true"><i class="fa-solid fa-percent"></i></span><div><strong>@(margin is decimal value ? $"{value:N2}%" : "Unavailable")</strong><p>@(decision is null ? "Profit before extra costs" : "Profit after costs")</p></div></article>
+        <article class="buy-panel buy-factor"><span class="buy-icon" aria-hidden="true"><i class="fa-solid fa-scale-balanced"></i></span><div><strong>@(Model.BreakEven is decimal needed ? $"{needed:N0} units" : "Unavailable")</strong><p>Items to sell to get your money back</p></div></article>
+    </section>
+
+    <div class="buy-grid">
+        <section class="buy-panel buy-block">
+            <h2>Purchase details</h2>
+            <dl class="buy-rows">
+                <div><dt>Product</dt><dd>@order.ProductName</dd></div>
+                <div><dt>Category</dt><dd>@(order.Category?.CategoryName ?? "Unavailable")</dd></div>
+                @if (fit is not null)
+                {
+                    <div><dt>Selling location</dt><dd>@fit.Location</dd></div>
+                }
+                else if (!string.IsNullOrWhiteSpace(order.StoreLocation))
+                {
+                    <div><dt>Location</dt><dd>@order.StoreLocation</dd></div>
+                }
+                <div><dt>Planned quantity</dt><dd>@Units(Model.Quantity)</dd></div>
+                <div><dt>Cost per unit</dt><dd>@Money(Model.Cost)</dd></div>
+                <div><dt>Expected selling price</dt><dd>@Money(Model.Price)</dd></div>
+            </dl>
+        </section>
+
+        <section class="buy-panel buy-block">
+            <h2>Where the money goes</h2>
+            <p>@(decision is null ? "Based on the unit cost and selling price you entered." : "Includes the costs you entered for shipping and returns, plus any fee for where you sell.")</p>
+            @if (costShare is > 0 and <= 1)
+            {
+                <div class="buy-money-bar" style="--cost:@Percent(costShare, 1)" aria-hidden="true"><span></span><span></span></div>
+                <div class="buy-legend"><span><i class="buy-dot buy-dot-cost"></i> Estimated costs @Money(Model.Price - Model.ProfitPerUnit)</span><span><i class="buy-dot buy-dot-profit"></i> @(decision is null ? "Gross profit" : "Estimated net profit") @Money(Model.ProfitPerUnit)</span></div>
+            }
+            <dl class="buy-rows">
+                <div><dt>@(decision is null ? "Purchase cost" : "Order cost with shipping from supplier")</dt><dd>@Money(Model.Investment)</dd></div>
+                @if (decision is not null)
+                {
+                    <div><dt>Shipping and other supplier costs per item</dt><dd>@Money(decision.Inputs.InboundPerUnit)</dd></div>
+                    <div><dt>Platform fee per unit (@decision.Economics.PlatformRatePercent.ToString("N0")%)</dt><dd>@Money(decision.Economics.PlatformFeePerUnit)</dd></div>
+                    <div><dt>Seller delivery cost per unit</dt><dd>@Money(decision.Economics.DeliveryPerUnit)</dd></div>
+                    <div><dt>Amount set aside for returns per item</dt><dd>@Money(decision.Economics.ReturnReservePerUnit)</dd></div>
+                }
+                <div><dt>@(decision is null ? "Profit per item before extra costs" : "Profit per item after costs")</dt><dd>@Money(Model.ProfitPerUnit)</dd></div>
+                <div><dt>Money from sales if every item sells</dt><dd>@Money(Model.Revenue)</dd></div>
+                <div><dt>@(decision is null ? "Profit before extra costs if all items sell" : "Profit after costs if all items sell")</dt><dd class="@(Model.FullProfit is < 0 ? "buy-negative" : "buy-positive")">@Money(Model.FullProfit)</dd></div>
+            </dl>
+            @if (decision?.Evidence.SlowInventory is not null && decision.Inputs.CashInSlowStock is null)
+            {
+                <p class="buy-stock-source">The older-stock estimate uses available inventory at recorded cost for products created at least 90 days ago with no recorded deliveries in the last 90 days.</p>
+            }
+        </section>
+
+        @if (firstPurchase is not null)
+        {
+            <section class="buy-panel buy-block">
+                <h2>Demand signals for a first order</h2>
+                <p>Customer commitments and comparable sales are entered by you.</p>
+                <dl class="buy-rows">
+                    <div><dt>Confirmed customer units</dt><dd>@Units(firstPurchase.ConfirmedCustomerUnits)</dd></div>
+                    <div><dt>Comparable product you entered</dt><dd>@(firstPurchase.ComparableProduct ?? "Unavailable")</dd></div>
+                    <div><dt>Comparable sales in 30 days you entered</dt><dd>@Units(firstPurchase.ComparableUnitsSold30Days)</dd></div>
+                </dl>
+            </section>
+            <section class="buy-panel buy-block">
+                <h2>@(fit is null ? "Store context" : "Stock already in your store")</h2>
+                <p>@(scenario?.CategoryContextIsLocationScoped == true
+                    ? "Category totals use stock and delivered orders recorded at this branch. Unassigned orders stay outside the branch totals."
+                    : fit is null ? "The new product has no sales history in your store."
+                    : "Category totals cover the whole store.")</p>
+                <dl class="buy-rows">
+                    @if (fit?.Substitute is { } substitute)
+                    {
+                        <div><dt>Alternative in @fit.Location</dt><dd>@substitute.Name</dd></div>
+                        <div><dt>Unreserved alternative stock</dt><dd>@Units(substitute.FreeUnits)</dd></div>
+                        <div><dt>Alternative delivered in 30 days</dt><dd>@Units(substitute.DeliveredLast30Days)</dd></div>
+                        @if (fit.UnitsCoveredByStock is int covered)
+                        {
+                            <div><dt>Customer units covered by the alternative</dt><dd>@Units(covered)</dd></div>
+                        }
+                    }
+                    <div><dt>Category units delivered in 90 days</dt><dd>@Units(scenario?.CategoryUnitsSoldLast90Days)</dd></div>
+                    <div><dt>Category units on hand</dt><dd>@Units(scenario?.CategoryStockOnHand)</dd></div>
+                    @if (!string.IsNullOrWhiteSpace(scenario?.Season))
+                    {
+                        <div><dt>Expected arrival season</dt><dd>@scenario.Season</dd></div>
+                    }
+                </dl>
+            </section>
+        }
+        else
+        {
+        <section class="buy-panel buy-block">
+            <h2>Sales in the last 30 days</h2>
+            @if (sales.Count > 0)
+            {
+                <p>@Units(Model.MonthlySales) delivered · @Model.Forecast?.ScopeName. Dates mark the start of each period.</p>
+                <ul class="buy-sales" style="--periods:@sales.Count" aria-label="Delivered units per period">
+                    @foreach (var period in sales)
+                    {
+                        <li>
+                            <div class="buy-sales-bar"><span style="--fill:@Percent(period.DeliveredUnits, historyMax)" aria-hidden="true"></span></div>
+                            <strong>@period.DeliveredUnits.ToString("N0")</strong>
+                            <small>@period.Label</small>
+                        </li>
+                    }
+                </ul>
+            }
+            else
+            {
+                <p class="buy-note">A sales chart will appear when there are delivered orders for the selected product and location.</p>
+            }
+        </section>
+
+        <section class="buy-panel buy-block">
+            <h2>Stock and demand</h2>
+            <p>@(Model.Forecast?.ScopeName ?? "This saved report has no product-level stock and sales data.")</p>
+            @if (Model.Forecast is { } forecast)
+            {
+                <dl class="buy-stock-bars">
+                    @foreach (var item in stock.Where(item => item.Value.HasValue))
+                    {
+                        <div><dt>@item.Label</dt><dd><span class="buy-stock-track" aria-hidden="true"><i class="buy-fill-@item.Color" style="--fill:@Percent(item.Value!.Value, stockMax)"></i></span><strong>@item.Value!.Value.ToString("N0")</strong></dd></div>
+                    }
+                </dl>
+                @if (forecast.ForecastMidpoint is int midpoint)
+                {
+                    <p class="buy-note">@forecast.HorizonDays-day demand estimate <strong>@Units(midpoint)</strong>. @(scenario?.DemandDuringLeadTime is int lead ? $"Estimated demand during supplier lead time is {lead:N0} units." : "")</p>
+                }
+                <a class="buy-link" asp-controller="DemandForecast" asp-action="Index" asp-route-productId="@forecast.ProductId" asp-route-locationId="@forecast.SelectedLocationId" asp-route-horizonDays="@forecast.HorizonDays">Open full forecast ↗</a>
+            }
+        </section>
+        }
+    </div>
+
+    <section class="buy-panel buy-block" aria-labelledby="sell-title">
+        <h2 id="sell-title">What if only part of the order sells?</h2>
+        <p>@(decision is null
+            ? "Cash recovered from sales after paying the full order cost. Unsold units remain in stock. Shipping, fees and taxes are excluded."
+            : "Expected net sale proceeds after the full landed order cost. The calculation includes the entered shipping costs, platform fees and refund reserve. Unsold units remain in stock.")</p>
+        @if (scenarios.Count > 0)
+        {
+            <div class="buy-scenarios">
+                @if (cashChart.Length > 0)
+                {
+                <figure class="buy-cash-figure">
+                    @Html.Raw(cashChart)
+                    <figcaption>
+                        @if (Model.BreakEven <= Model.Quantity)
+                        {
+                            <span><i class="buy-dot buy-dot-profit"></i> Recover cost at <strong>@Units((long?)Model.BreakEven)</strong></span>
+                        }
+                        @if (Model.CommittedToNewProduct is > 0)
+                        {
+                            <span><i class="buy-dot buy-dot-cost"></i> Customer commitments for this order <strong>@Units(Model.CommittedToNewProduct)</strong></span>
+                        }
+                    </figcaption>
+                </figure>
+                }
+                <div class="buy-table-wrap" role="region" aria-label="Sell-through scenarios" tabindex="0">
+                    <table class="buy-table">
+                        <thead><tr><th scope="col">If sold</th><th scope="col">Units sold</th><th scope="col">Unsold</th><th scope="col">Cash result</th></tr></thead>
+                        <tbody>
+                            @foreach (var item in scenarios)
+                            {
+                                <tr><th scope="row">@item.Percent%</th><td>@item.Sold.ToString("N0")</td><td>@item.Remaining.ToString("N0")</td><td class="@(item.NetCash < 0 ? "buy-negative" : "buy-positive")">@SignedMoney(item.NetCash)</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+        else
+        {
+            <p class="buy-note">These scenarios need a recorded order quantity, unit cost and selling price.</p>
+        }
+        @if (Model.ProceedsPerSale <= 0 || Model.BreakEven > Model.Quantity)
+        {
+            <p class="buy-note">Even selling the whole order at this price would leave part of the purchase cost unrecovered.</p>
+        }
+        else if (Model.BreakEvenMonths is decimal months && Model.BreakEven is decimal breakEven)
+        {
+            <p class="buy-note">At the recent sales pace, it would take about <strong>@months.ToString("0.#") months</strong> of deliveries to sell the @breakEven.ToString("N0") units needed to recover the order cost.</p>
+        }
+        else if (Model.CommittedToNewProduct is int committed && Model.BreakEven is decimal recovery && recovery > committed)
+        {
+            <p class="buy-note">The full order would still need <strong>@Units((long)(recovery - committed))</strong> in additional sales to recover the purchase cost, even if the entered commitments become sales.</p>
+        }
+    </section>
+
+    <details class="buy-panel buy-details" open>
+        <summary>Sales used and what to do next</summary>
+        <div class="buy-details-body">
+            <p>@(decision is not null ? PurchaseReportCopy.SalesSource(decision) : Model.Evidence)</p>
+            @if (Model.Explanation is { } detail && (firstPurchase is not null || Model.OrderMonths.HasValue || Model.SavedSuggestion == 0 || Model.ProfitPerUnit is <= 0))
+            {
+                <p>@detail</p>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.FinancialAssessment) && Model.FinancialAssessment != Model.Explanation)
+            {
+                <p>@Model.FinancialAssessment</p>
+            }
+            @if (Model.Risks.Count > 0 || Model.NextSteps.Count > 0)
+            {
+                <div class="buy-grid">
+                    @if (Model.Risks.Count > 0 && decision is null)
+                    {
+                        <div><h3>Risks to check</h3><ul>@foreach (var risk in Model.Risks) { <li>@risk</li> }</ul></div>
+                    }
+                    @if (Model.NextSteps.Count > 0)
+                    {
+                        <div><h3>Next steps</h3><ol>@foreach (var step in Model.NextSteps) { <li>@step</li> }</ol></div>
+                    }
+                </div>
+            }
+            <ul class="buy-evidence" aria-label="Recorded inputs">
+                @if (scenario?.CategoryUnitsSoldLast90Days is int categorySales) { <li>@categorySales.ToString("N0") category units sold in 90 days</li> }
+                @if (scenario?.CategoryStockOnHand is int categoryStock) { <li>@categoryStock.ToString("N0") category units on hand</li> }
+                @if (scenario?.StoreVisitorsPerDay is int visitors) { <li>@visitors.ToString("N0") average daily visitors</li> }
+                @if (fit is not null)
+                {
+                    <li>Decision based on purchase rules</li>
+                    @if (!string.IsNullOrWhiteSpace(scenario?.Model)) { <li>Follow-up order assisted by @scenario.Model</li> }
+                }
+                else if (firstPurchase is null && !string.IsNullOrWhiteSpace(scenario?.Model)) { <li>Local model @scenario.Model</li> }
+            </ul>
+        </div>
+    </details>
+
+    @if (decision is not null)
+    {
+        <section class="buy-panel buy-block" aria-labelledby="outcome-title">
+            <h2 id="outcome-title">Track the actual outcome</h2>
+            <p>Record what you bought and sold. The original recommendation stays in the report for comparison.</p>
+            @if (Model.FollowThrough is { } outcome)
+            {
+                <p class="buy-note"><strong>@outcome.Status</strong> · @outcome.SoldUnits of @outcome.BoughtUnits units sold as of @Date(outcome.ObservedOn) · Seller-reported</p>
+            }
+            @if (TempData["PurchaseOutcomeMessage"] is string result)
+            {
+                <p class="buy-note" role="status">@result</p>
+            }
+            <form method="post" asp-action="RecordOutcome" asp-route-id="@order.AnalysisId" class="buy-outcome-form">
+                <div class="buy-field-grid">
+                    <label>Units bought <input name="BoughtUnits" type="number" min="0" max="1000000" value="@Model.FollowThrough?.BoughtUnits" required></label>
+                    <label>Units sold <input name="SoldUnits" type="number" min="0" max="1000000" value="@Model.FollowThrough?.SoldUnits" required></label>
+                    <label>Date bought <input name="PurchasedOn" type="date" value="@(Model.FollowThrough?.PurchasedOn?.ToString("yyyy-MM-dd"))"><small>Leave blank if you did not buy.</small></label>
+                </div>
+                <button type="submit" class="sm-btn sm-btn-primary">Save outcome</button>
+            </form>
+        </section>
+    }
+
+    <footer class="buy-footer">
+        <p>Report #@order.AnalysisId saved to your seller account.</p>
+        <div><a class="sm-btn sm-btn-secondary" asp-action="Index">New analysis</a><a class="sm-btn sm-btn-primary" asp-action="Download" asp-route-id="@order.AnalysisId">Download PDF</a></div>
+    </footer>
 </div>
-} else { <p>Add daily visitors to estimate demand from foot traffic.</p> }
-</article></div>
-<div><article class="analysis-card analysis-highlight"><p class="sm-eyebrow">RECOMMENDATION</p><h2>@Model.Recommendation</h2><p>Risk indicator: @(Model.RiskScore?.ToString("N0") ?? "—") / 100</p></article>
-<article class="analysis-card"><h3>Why this recommendation?</h3><dl class="analysis-factors">
-<div><dt>Estimated investment</dt><dd>JOD @((quantity * cost).ToString("N2"))</dd></div>
-<div><dt>Expected gross profit</dt><dd>JOD @((quantity * (price - cost)).ToString("N2"))</dd></div>
-<div><dt>Season and past sales</dt><dd>@(scenario?.Season ?? "Unknown") · @(scenario?.SimilarSales ?? "Unknown")</dd></div>
-<div><dt>Store and customers</dt><dd>@Model.StoreType · @Model.TargetCustomers</dd></div>
-</dl></article></div></div>
-<footer class="analysis-actions"><div><strong>Analysis saved</strong><p>Review the estimate before placing an order with your supplier.</p></div><a class="sm-btn sm-btn-secondary" asp-action="Download" asp-route-id="@Model.AnalysisId">Download report ↓</a><a class="sm-btn sm-btn-secondary" asp-action="Index" asp-route-analysisId="@Model.AnalysisId">Edit details</a></footer>
-</section>
-
-

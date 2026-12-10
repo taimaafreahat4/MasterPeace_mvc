@@ -1,0 +1,17 @@
+.google-choice { margin-top: 16px; }
+.google-choice-divider { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; color: #5d6983; font-size: 13px; }
+.google-choice-divider::before, .google-choice-divider::after { flex: 1; height: 1px; background: #dcddec; content: ""; }
+.google-choice-form { display: block; margin: 0; }
+.google-choice-form .google-choice-button {
+    display: flex; width: 100%; min-height: 44px; align-items: center; justify-content: center; gap: 12px;
+    margin: 0; padding: 9px 12px; background: #fff; border: 1px solid #747775;
+    border-radius: 8px; color: #1f1f1f; box-shadow: none; font: 600 14px Arial, sans-serif;
+}
+.google-choice-form .google-choice-button:hover:enabled { background: #f5f7fa; }
+.google-choice-form .google-choice-button:focus-visible { outline: 2px solid #315eba; outline-offset: 3px; }
+.google-choice-form .google-choice-button:disabled { opacity: .64; cursor: default; }
+.google-choice-note { margin: 6px 0 0; text-align: center; color: #5d6983; font-size: 12px; }
+.google-confirm-email { overflow-wrap: anywhere; }
+.recovery-card select { min-height: 49px; padding: 0 14px; border: 1px solid #ddd9ed; border-radius: 12px; background: #fbfaff; color: #192849; font: inherit; }
+.google-confirm-errors.validation-summary-valid { display: none; }
+.google-confirm-errors ul { margin: 4px 0; padding-left: 22px; color: #a62e40; font-size: 13px; }

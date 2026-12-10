@@ -9,6 +9,7 @@ using StockMind.Data;
 using StockMind.Models.Database;
 
 var builder = WebApplication.CreateBuilder(args);
+QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
 
 if (builder.Configuration.GetValue<bool>("SitePreview"))
 {
@@ -37,6 +38,23 @@ builder.Services.AddDbContext<StockMindDb>(options =>
         sql => sql.MigrationsHistoryTable("__StockMindMvc2MigrationsHistory")));
 builder.Services.AddSingleton<BusinessCalendar>();
 builder.Services.AddScoped<CommissionAccountingService>();
+builder.Services.Configure<OllamaOptions>(builder.Configuration.GetSection("Ollama"));
+builder.Services.AddScoped<SellerAiContextService>();
+builder.Services.AddScoped<PurchaseEvidenceService>();
+builder.Services.AddScoped<DemandForecastService>();
+if (builder.Environment.IsDevelopment())
+    builder.Services.AddHostedService<TestDelivery>();
+builder.Services.AddSingleton<DemandForecastPdfService>();
+builder.Services.AddSingleton<PurchaseAnalysisPdfService>();
+builder.Services.AddHttpClient<LocalSellerAiService>(client =>
+{
+    var baseUrl = builder.Configuration["Ollama:BaseUrl"] ?? "http://127.0.0.1:11434/";
+    if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out var uri)
+        || uri.Scheme != Uri.UriSchemeHttp || !uri.IsLoopback)
+        throw new InvalidOperationException("Ollama:BaseUrl must point to a local HTTP endpoint.");
+    client.BaseAddress = uri;
+    client.Timeout = TimeSpan.FromSeconds(150);
+});
 builder.Services.AddHttpClient<JoPaccPaymentService>(client =>
 {
     var baseUrl = builder.Configuration["JoPacc:BaseUrl"]
@@ -51,7 +69,7 @@ builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddTransient<IPasswordResetEmailSender, SmtpPasswordResetEmailSender>();
 builder.Services.AddDataProtection();
 builder.Services.AddScoped<DatabaseIdentity>();
-builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(options =>
+var authentication = builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(options =>
 {
     options.LoginPath = "/Account/Login";
     options.AccessDeniedPath = "/Account/Denied";
@@ -63,6 +81,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     options.SlidingExpiration = false;
     options.EventsType = typeof(DatabaseIdentity);
 });
+authentication.AddStockMindGoogle(builder.Configuration);
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = 429;
@@ -83,6 +102,47 @@ if (args is ["reset-password", var existingEmail])
     await using var scope = app.Services.CreateAsyncScope();
     await StockMind.Controllers.AccountController.ResetPassword(scope.ServiceProvider, existingEmail);
     return;
+}
+if (args is ["prepare-outfit", var sellerEmail, var dressName])
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    var db = scope.ServiceProvider.GetRequiredService<StockMindDb>();
+    var dress = await db.Products.AsNoTracking().Where(p => p.Seller.User.Email == sellerEmail
+            && p.ProductName == dressName && p.ApprovalStatus == "approved" && p.Status == "active")
+        .Select(p => new { p.SellerId, p.ProductId }).SingleOrDefaultAsync();
+    var location = dress is null ? null : await SellerOutfitExample.PrepareAsync(db, dress.SellerId, dress.ProductId);
+    Console.WriteLine(location is null ? "No matching approved dress with usable stock and location."
+        : $"Outfit example saved. /Surplus/Center?productId={dress!.ProductId}&locationId={location}");
+    Environment.ExitCode = location is null ? 1 : 0;
+    return;
+}
+if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("GoogleAccountSchema:Prepare"))
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    var db = scope.ServiceProvider.GetRequiredService<StockMindDb>();
+    try
+    {
+        await db.Database.ExecuteSqlRawAsync(StockMind.Migrations.AddGoogleAccountLinks.CreateTableSql);
+        app.Logger.LogInformation("Google account storage is ready.");
+    }
+    catch (Microsoft.Data.SqlClient.SqlException ex)
+    {
+        app.Logger.LogWarning(ex, "Google account storage could not be prepared. Apply the Google account migration before enabling sign-in.");
+    }
+}
+if (app.Environment.IsDevelopment())
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    var db = scope.ServiceProvider.GetRequiredService<StockMindDb>();
+    try
+    {
+        var updated = await RecommendationDemo.NormalizeLegacyNamesAsync(db);
+        if (updated > 0) app.Logger.LogInformation("Updated names for {ProductCount} preloaded products.", updated);
+    }
+    catch (Microsoft.Data.SqlClient.SqlException ex)
+    {
+        app.Logger.LogWarning(ex, "Preloaded product names could not be updated.");
+    }
 }
 if (!app.Environment.IsDevelopment()) app.UseExceptionHandler("/Home/Error");
 app.UseStatusCodePagesWithReExecute("/Home/Status", "?code={0}");

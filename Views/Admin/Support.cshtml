@@ -14,10 +14,13 @@
 @if (item.TicketStatus != "closed") { <form asp-action="Close" asp-route-id="@item.TicketId" method="post"><button>Close ticket</button></form> }
 </article>
 }
-<h2>Site feedback</h2>
+<h2>Order and site feedback</h2>
 @foreach (var item in (IEnumerable<SiteFeedback>)ViewBag.Feedback)
 {
-<article class="panel"><h3>@(item.DisplayName ?? "Guest") <span class="pill">@item.ApprovalStatus</span></h3><p>@item.Message</p>
+<article class="panel"><h3>@(item.DisplayName ?? "Guest") <span class="pill">@item.ApprovalStatus</span></h3>
+@if (item.Rating is byte rating) { <p aria-label="@rating out of 5 stars">@rating / 5 ★</p> }
+@if (item.OrderId is long orderId) { <p><a asp-controller="Orders" asp-action="Details" asp-route-id="@orderId">View delivered order</a></p> }
+<p>@item.Message</p>
 <form class="inline" asp-action="ModerateFeedback" asp-route-id="@item.FeedbackId" method="post"><button name="approve" value="true">Approve</button><button class="danger" name="approve" value="false">Reject</button></form></article>
 }
 <h2>Product reviews</h2>

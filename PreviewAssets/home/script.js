@@ -1,42 +1,4 @@
 /* =====================================================
-   MOBILE MENU
-===================================================== */
-
-const mobileMenu =
-    document.getElementById("mobileMenu");
-
-const navInner =
-    document.getElementById("navInner");
-
-if(mobileMenu && navInner){
-
-   if(mobileMenu && navInner){
-
-    mobileMenu.addEventListener("click", function(){
-
-        navInner.classList.toggle("mobile-open");
-
-    });
-
-}
-}
-
-
-/* Close menu when clicking navigation link */
-
-document.querySelectorAll(".nav-links a").forEach(link => {
-
-    link.addEventListener("click", function () {
-
-        navInner.classList.remove("mobile-open");
-
-    });
-
-});
-
-
-
-/* =====================================================
    MODAL ELEMENTS
 ===================================================== */
 

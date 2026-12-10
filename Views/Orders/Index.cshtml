@@ -7,7 +7,7 @@ else
 <div class="table-wrap"><table><thead><tr><th>Order</th><th>Date (UTC)</th><th>Status</th><th>Total</th></tr></thead><tbody>
 @foreach (var row in Model)
 {
-<tr><td><a asp-action="Details" asp-route-id="@row.OrderId">@row.OrderNumber</a></td><td>@row.CreatedAt.ToString("yyyy-MM-dd")</td><td><span class="pill">@row.OrderStatus</span></td><td>@row.GrandTotal.ToString("N2") JOD</td></tr>
+<tr><td><a asp-action="Details" asp-route-id="@row.OrderId">@row.OrderNumber</a><br><a asp-action="Track" asp-route-id="@row.OrderId">Track order</a></td><td>@row.CreatedAt.ToString("yyyy-MM-dd")</td><td><span class="pill">@row.OrderStatus</span></td><td>@row.GrandTotal.ToString("N2") JOD</td></tr>
 }
 </tbody></table></div>
 }

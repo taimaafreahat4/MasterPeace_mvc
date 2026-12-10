@@ -1,6 +1,7 @@
 @model ProductForm
 @{
     var market = (SellerMarketplace)ViewData["Marketplace"]!;
+    var category = market.ProductCategory;
 }
 <form asp-action="Edit" asp-fragment="listing-form" method="post" enctype="multipart/form-data" id="market-product-form">
     <div asp-validation-summary="All" role="alert"></div>
@@ -8,11 +9,11 @@
     <input asp-for="ReorderLevel" type="hidden">
     <div class="market-grid">
         <label>Product name * <input asp-for="Name" required placeholder="Example: Wireless mouse"></label>
-        <label>Category *
+        <label>Store category *
             <select asp-for="CategoryId" required>
-                <option value="">Choose a category</option>
-                @foreach (var category in market.Categories) { <option value="@category.CategoryId">@category.CategoryName</option> }
+                @if (category is not null) { <option value="@category.CategoryId">@category.CategoryName</option> }
             </select>
+            <small>All new products are automatically listed under your store category. Change it from Store Profile.</small>
         </label>
         <label>Selling method *
             <select asp-for="WholeLot">
@@ -57,9 +58,8 @@
                     <span hidden="@(market.CurrentPhoto is not null)">Product photo preview</span>
                 </div>
                 <div class="market-image-controls">
-                    <input asp-for="Photo" type="file" accept="image/png,image/jpeg,image/webp,image/gif" aria-describedby="market-photo-help">
-                    <small id="market-photo-help">PNG, JPEG, WEBP or GIF up to 5 MB.</small>
-                    <label>Or paste an image URL <input asp-for="ImageUrl" placeholder="https://example.com/product.jpg"></label>
+                    <input asp-for="Photo" type="file" accept="image/png,image/jpeg,image/webp,image/gif" aria-describedby="market-photo-help" required="@(string.IsNullOrWhiteSpace(market.CurrentPhoto) ? "required" : null)">
+                    <small id="market-photo-help">Upload a PNG, JPEG, WEBP or GIF up to 5 MB. New products and listings without a database-stored photo require an upload.</small>
                 </div>
             </div>
         </div>

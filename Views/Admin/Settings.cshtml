@@ -32,10 +32,14 @@
             <p>Configure the site's sender once. Every user can then request a reset link to their own email address.</p>
         </div>
     </div>
-    <p class="email-provider-hint"><span class="bi bi-lightbulb" aria-hidden="true"></span><span><strong>Using Gmail?</strong> Use <code>smtp.gmail.com</code>, port <code>587</code>, SSL/TLS enabled, your full Gmail address as username, and a Google app password.</span></p>
+    <p class="email-provider-hint"><span class="bi bi-lightbulb" aria-hidden="true"></span><span><strong>Using Gmail?</strong> Use <code>smtp.gmail.com</code>, port <code>587</code> or <code>465</code>, SSL/TLS enabled, your full Gmail address as username, and a Google app password.</span></p>
     @if (ViewBag.EmailSettingsStatus is string emailStatus)
     {
         <p class="email-settings-status" role="status"><span class="bi bi-check-circle" aria-hidden="true"></span> @emailStatus</p>
+    }
+    @if (ViewBag.EmailSettingsError is string emailError)
+    {
+        <p class="email-settings-validation" role="alert">@emailError</p>
     }
     <div asp-validation-summary="All" class="email-settings-validation" role="alert"></div>
     <form asp-action="SaveEmailDeliverySettings" method="post" class="setting-editor email-delivery-form">
@@ -43,13 +47,13 @@
         <div class="email-delivery-fields">
             <div class="setting-field">
                 <label for="smtp-host">SMTP server</label>
-                <input id="smtp-host" name="Host" type="text" value="@emailDelivery.Host" maxlength="255" placeholder="smtp.gmail.com" autocomplete="url" required>
-                <small>Provided by the email service used by Stock Mind.</small>
+                <input id="smtp-host" name="Host" type="text" value="@emailDelivery.Host" maxlength="255" placeholder="smtp.gmail.com" autocomplete="off">
+                <small>Stock Mind fills in the host for a Gmail sender. For another provider, enter its SMTP hostname.</small>
             </div>
             <div class="setting-field">
                 <label for="smtp-port">Port</label>
                 <input id="smtp-port" name="Port" type="number" value="@emailDelivery.Port" min="1" max="65535" required>
-                <small>Usually 587 with encryption enabled.</small>
+                <small>Gmail can retry on port 465 when the initial connection to 587 times out.</small>
             </div>
             <div class="setting-field">
                 <label for="smtp-from">Sender email</label>
@@ -72,13 +76,17 @@
                     <option value="true" selected="@emailDelivery.EnableSsl">SSL/TLS enabled</option>
                     <option value="false" selected="@(!emailDelivery.EnableSsl)">SSL/TLS disabled</option>
                 </select>
-                <small>Keep enabled for port 587 or 465.</small>
+                <small>Use SSL/TLS with Gmail. Port 587 uses STARTTLS and port 465 connects with TLS immediately.</small>
             </div>
         </div>
         <div class="setting-card-footer">
             <span><span class="bi bi-info-circle" aria-hidden="true"></span> This is a one-time site setup. Users only enter their own email on the recovery page.</span>
             <button type="submit"><span class="bi bi-check2" aria-hidden="true"></span> Save email setup</button>
         </div>
+    </form>
+    <form asp-action="TestEmailDelivery" method="post" class="setting-card-footer">
+        <span>Send a test message to the saved sender inbox.</span>
+        <button type="submit"><span class="bi bi-envelope" aria-hidden="true"></span> Send test email</button>
     </form>
 </section>
 

@@ -1,9 +1,13 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using System.Net.Mail;
 using StockMind.Data;
+using StockMind.Models.Database;
+using StockMind.Services;
 
 namespace StockMind.Controllers;
 
@@ -13,7 +17,9 @@ public sealed class AdminController(
     CommissionAccountingService accounting,
     BusinessCalendar calendar,
     IConfiguration configuration,
-    IDataProtectionProvider dataProtection) : StockController
+    IWebHostEnvironment environment,
+    IDataProtectionProvider dataProtection,
+    IPasswordResetEmailSender emailSender) : StockController
 {
     private readonly IDataProtector emailSecretProtector = dataProtection.CreateProtector("StockMind.Admin.EmailDelivery.SmtpPassword.v1");
 
@@ -76,7 +82,13 @@ public sealed class AdminController(
     {
         await LoadModerationTotals();
         ViewBag.Query = q;
-        ViewBag.Approval = approval;
+        ViewBag.Approval = Request.Query.ContainsKey("approval") ? approval : null;
+        if (environment.IsDevelopment())
+            ViewBag.RecommendationDemoSellers = await db.SellerProfiles.AsNoTracking()
+                .Where(seller => seller.VerificationStatus == "approved" && seller.User.AccountStatus == "active")
+                .OrderBy(seller => seller.StoreName).ThenBy(seller => seller.SellerId)
+                .Select(seller => new SelectListItem(seller.User.FullName + " · " + seller.StoreName, seller.SellerId.ToString()))
+                .ToListAsync();
         var products = db.Products.Include(p => p.Seller).Include(p => p.Category).Include(p => p.Listings)
             .Where(p => p.Status != "archived");
         if (!string.IsNullOrWhiteSpace(q))
@@ -107,6 +119,31 @@ public sealed class AdminController(
         if (product is null) return NotFound();
         if (approve && product.Seller.VerificationStatus != "approved")
             return Notice("seller-pending", "Admin", nameof(Products));
+        ApplyProductModeration(product, approve, reason);
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
+        return RedirectToAction(nameof(Products));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> CreateRecommendationDemo(long sellerId, CancellationToken cancellationToken)
+    {
+        if (!environment.IsDevelopment()) return NotFound();
+        if (sellerId <= 0) return BadRequest();
+        var count = await RecommendationDemo.CreateAsync(db, sellerId,
+            product => ApplyProductModeration(product, true, "Approved for the local Recommendations demo."),
+            cancellationToken);
+        TempData["RecommendationDemoResult"] = count switch
+        {
+            null => "An active, verified seller and an active category are required.",
+            0 => "The selected store already has its demo catalog.",
+            _ => $"Approved {count} demo products and added sample sales and bundle ideas."
+        };
+        return RedirectToAction(nameof(Products), new { approval = "approved" });
+    }
+
+    private void ApplyProductModeration(Product product, bool approve, string? reason)
+    {
         product.ApprovalStatus = approve ? "approved" : "rejected";
         product.Status = approve ? "active" : "inactive";
         product.ReviewedAt = DateTime.UtcNow;
@@ -118,12 +155,9 @@ public sealed class AdminController(
             listing.Status = approve && listing == latest ? "active" : "paused";
             if (listing.Status == "active") listing.PublishedAt = DateTime.UtcNow;
         }
-        db.ModerationActions.Add(new() { ModeratorUserId = UserId, ProductId = id, Reason = reason, ActionType = approve ? "approve" : "reject" });
+        db.ModerationActions.Add(new() { ModeratorUserId = UserId, ProductId = product.ProductId, Reason = reason, ActionType = approve ? "approve" : "reject" });
         db.Notifications.Add(new() { UserId = product.Seller.UserId, Title = "Product review",
             Body = $"{product.ProductName}: {product.ApprovalStatus}", NotificationType = "product" });
-        await db.SaveChangesAsync();
-        await transaction.CommitAsync();
-        return RedirectToAction(nameof(Products));
     }
 
     public async Task<IActionResult> Users() => View("~/Views/Preview/admin/users/users.cshtml", await db.Users.Include(u => u.Role).Include(u => u.SellerProfile)
@@ -233,12 +267,14 @@ public sealed class AdminController(
     {
         if (tracking?.Length > 100) return BadRequest();
         await using var transaction = await Commerce.Lock(db);
-        var shipment = await db.Shipments.Include(s => s.Order.Shipments)
+        var shipment = await db.Shipments.Include(s => s.Order.Shipments).ThenInclude(s => s.ShipmentEvents)
             .SingleOrDefaultAsync(s => s.ShipmentId == id);
         if (shipment is null) return NotFound();
         var now = DateTime.UtcNow;
         if (shipment.ShipmentStatus == "processing")
         {
+            if (shipment.Order.EstimatedDeliveryAt is null)
+                return RedirectToAction("Details", "Orders", new { id = shipment.OrderId, notice = "delivery-schedule-required" });
             shipment.ShipmentStatus = "shipped";
             shipment.ShippedAt = now;
             shipment.TrackingNumber = tracking;
@@ -254,13 +290,61 @@ public sealed class AdminController(
         order.OrderStatus = order.Shipments.All(s => s.ShipmentStatus == "delivered") ? "delivered"
             : order.Shipments.Any(s => s.ShipmentStatus == "processing") ? "processing" : "shipped";
         shipment.ShipmentEvents.Add(new() { Status = shipment.ShipmentStatus,
-            EventDescription = shipment.ShipmentStatus == "shipped" ? "Shipment dispatched" : "Shipment delivered", OccurredAt = now });
+            EventDescription = shipment.ShipmentStatus == "shipped" ? "Shipment dispatched"
+                : TestDelivery.IsScheduled(order) ? TestDelivery.Completed : "Shipment delivered", OccurredAt = now });
         if (order.BuyerId is long buyerId && !await db.UserPreferences.AnyAsync(p => p.UserId == buyerId && !p.ShippingNotifications))
             db.Notifications.Add(new() { UserId = buyerId, Title = "Shipment update",
                 Body = $"Order {order.OrderNumber}: shipment {shipment.ShipmentStatus}.", NotificationType = "shipping" });
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
         return RedirectToAction("Details", "Orders", new { id = shipment.OrderId });
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> ScheduleDelivery(long orderId, [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int estimatedDays)
+    {
+        var isTest = environment.IsDevelopment() && estimatedDays == 0;
+        if (!ModelState.IsValid || (!isTest && estimatedDays is < 1 or > 5))
+            return RedirectToAction("Details", "Orders", new { id = orderId, notice = "delivery-schedule-invalid" });
+
+        await using var transaction = await Commerce.Lock(db);
+        var order = await db.Orders.Include(o => o.Shipments).ThenInclude(s => s.ShipmentEvents)
+            .SingleOrDefaultAsync(o => o.OrderId == orderId);
+        if (order is null) return NotFound();
+        if (order.OrderStatus != "processing" || !order.Shipments.Any(s => s.ShipmentStatus == "processing"))
+            return RedirectToAction("Details", "Orders", new { id = orderId, notice = "delivery-schedule-closed" });
+
+        var now = DateTime.UtcNow;
+        var alreadyTest = TestDelivery.IsScheduled(order);
+        if (order.EstimatedDeliveryAt > now && (isTest ? alreadyTest : !alreadyTest && order.EstimatedDeliveryDays == estimatedDays))
+            return RedirectToAction("Details", "Orders", new { id = orderId, notice = "delivery-scheduled" });
+
+        var wasScheduled = order.EstimatedDeliveryAt is not null;
+        var scheduledAt = isTest
+            ? new DateTime(now.Ticks - now.Ticks % TimeSpan.TicksPerSecond, DateTimeKind.Utc)
+            : now;
+        var localDelivery = isTest ? calendar.ToLocal(scheduledAt.AddMinutes(1)) : calendar.ToLocal(now).AddDays(estimatedDays);
+        var duration = isTest ? "1 minute (test)" : estimatedDays == 1 ? "1 day" : $"{estimatedDays} days";
+        // Keep the existing day constraint while the test event identifies the one-minute estimate.
+        order.EstimatedDeliveryDays = isTest ? 1 : estimatedDays;
+        order.EstimatedDeliveryAt = isTest ? scheduledAt.AddMinutes(1) : calendar.ToUtc(localDelivery);
+        var description = isTest ? TestDelivery.Scheduled
+            : $"Estimated delivery {(wasScheduled ? "updated" : "scheduled")} for {localDelivery:ddd, dd MMM yyyy} (within {duration}).";
+        foreach (var shipment in order.Shipments.Where(s => s.ShipmentStatus == "processing"))
+        {
+            shipment.ShipmentEvents.Add(new() { Status = "processing", EventDescription = description, OccurredAt = scheduledAt });
+        }
+        if (!isTest && order.BuyerId is long buyerId
+            && !await db.UserPreferences.AnyAsync(p => p.UserId == buyerId && !p.ShippingNotifications))
+        {
+            db.Notifications.Add(new() { UserId = buyerId, Title = wasScheduled ? "Delivery estimate updated" : "Delivery estimate confirmed",
+                Body = $"Order {order.OrderNumber}: estimated delivery by {localDelivery:ddd, dd MMM yyyy} (within {duration}).",
+                NotificationType = "shipping" });
+        }
+
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
+        return RedirectToAction("Details", "Orders", new { id = orderId, notice = "delivery-scheduled" });
     }
 
     [HttpPost]
@@ -312,6 +396,8 @@ public sealed class AdminController(
     {
         ViewBag.EmailDelivery = await LoadEmailDeliverySettings();
         ViewBag.EmailSettingsStatus = TempData["EmailSettingsStatus"];
+        ViewBag.EmailSettingsError = TempData["EmailSettingsError"]
+            ?? await emailSender.GetConfigurationIssueAsync(HttpContext.RequestAborted);
         return View(await db.SiteSettings.Where(setting => setting.SettingKey != "email.smtp.password.protected")
             .OrderBy(setting => setting.SettingKey).ToListAsync());
     }
@@ -319,16 +405,39 @@ public sealed class AdminController(
     [HttpPost]
     public async Task<IActionResult> SaveEmailDeliverySettings(Models.AdminEmailDeliverySettingsForm form)
     {
+        var host = SmtpPasswordResetEmailSender.ResolveHost(form.Host, form.FromEmail, form.Username);
+        if (host is not null)
+        {
+            form.Host = host;
+            ModelState.Remove(nameof(form.Host));
+        }
+        var gmail = SmtpPasswordResetEmailSender.IsGmailHost(host);
+        if (gmail)
+        {
+            form.EnableSsl = true;
+            if (string.IsNullOrWhiteSpace(form.Username)) form.Username = form.FromEmail?.Trim();
+            if (form.Port is not (465 or 587))
+                ModelState.AddModelError(nameof(form.Port), "Use port 587 or 465 for Gmail.");
+        }
+        else if (form.Port == 465)
+            ModelState.AddModelError(nameof(form.Port), "Use your provider's STARTTLS port, usually 587.");
+
+        if (host is null && !string.IsNullOrWhiteSpace(form.Host))
+            ModelState.AddModelError(nameof(form.Host), "Enter only the SMTP server hostname, without https:// or a port.");
+        var password = gmail && form.Password is not null
+            ? string.Concat(form.Password.Where(c => !char.IsWhiteSpace(c))) : form.Password;
         var storedPassword = await db.SiteSettings.AsNoTracking()
             .Where(setting => setting.SettingKey == "email.smtp.password.protected")
             .Select(setting => setting.SettingValue).SingleOrDefaultAsync();
-        var passwordAvailable = !string.IsNullOrWhiteSpace(form.Password)
+        var passwordAvailable = !string.IsNullOrWhiteSpace(password)
             || !string.IsNullOrWhiteSpace(storedPassword)
             || !string.IsNullOrWhiteSpace(configuration["Smtp:Password"]);
         form.PasswordConfigured = passwordAvailable;
 
         if (!string.IsNullOrWhiteSpace(form.Username) && !passwordAvailable)
-            ModelState.AddModelError(nameof(form.Password), "Enter the SMTP password once for the site's sending account.");
+            ModelState.AddModelError(nameof(form.Password), gmail
+                ? "Enter the Google app password for the Gmail sending account."
+                : "Enter the SMTP password for the site's sending account.");
 
         if (!string.IsNullOrWhiteSpace(form.FromEmail) && !MailAddress.TryCreate(form.FromEmail, out _))
             ModelState.AddModelError(nameof(form.FromEmail), "Enter a valid sender email address.");
@@ -345,12 +454,12 @@ public sealed class AdminController(
         {
             ["email.smtp.host"] = form.Host.Trim(),
             ["email.smtp.port"] = form.Port.ToString(),
-            ["email.smtp.from"] = form.FromEmail.Trim(),
-            ["email.smtp.username"] = form.Username.Trim(),
+            ["email.smtp.from"] = form.FromEmail?.Trim(),
+            ["email.smtp.username"] = form.Username?.Trim(),
             ["email.smtp.ssl"] = form.EnableSsl ? "true" : "false"
         };
-        if (!string.IsNullOrWhiteSpace(form.Password))
-            values["email.smtp.password.protected"] = emailSecretProtector.Protect(form.Password);
+        if (!string.IsNullOrWhiteSpace(password))
+            values["email.smtp.password.protected"] = emailSecretProtector.Protect(password);
 
         foreach (var (key, value) in values)
         {
@@ -367,8 +476,38 @@ public sealed class AdminController(
 
         db.AuditLogs.Add(new() { ActorUserId = UserId, EntityName = "SiteSettings", EntityId = "email.smtp", ActionName = "email-delivery-configured" });
         await db.SaveChangesAsync();
-        TempData["EmailSettingsStatus"] = "Email delivery settings saved. Password reset links will now be sent automatically to each user's email.";
-        return RedirectToAction(nameof(Settings));
+        TempData["EmailSettingsStatus"] = "Email settings saved. Use Send test email to verify delivery.";
+        return RedirectToAction(nameof(Settings), null, "email-delivery-title");
+    }
+
+    [HttpPost, EnableRateLimiting("account")]
+    public async Task<IActionResult> TestEmailDelivery(CancellationToken cancellationToken)
+    {
+        if (await emailSender.GetConfigurationIssueAsync(cancellationToken) is { } issue)
+        {
+            TempData["EmailSettingsError"] = issue;
+            return RedirectToAction(nameof(Settings), null, "email-delivery-title");
+        }
+
+        try
+        {
+            await emailSender.SendTestAsync(cancellationToken);
+            TempData["EmailSettingsStatus"] = "The mail server accepted the test message. Check the sender inbox and spam folder.";
+        }
+        catch (SmtpException ex)
+        {
+            TempData["EmailSettingsError"] = ex.InnerException switch
+            {
+                MailKit.Security.AuthenticationException => "The mail server rejected the SMTP sign-in. Check the username and app password.",
+                MailKit.Security.SslHandshakeException => "Stock Mind could not establish an encrypted connection to the mail server. Check TLS and the network on the computer running Stock Mind.",
+                _ => "The mail server could not accept the test message. Check the SMTP host, port, TLS, and sender address."
+            };
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            TempData["EmailSettingsError"] = "The SMTP server did not respond in time. Check the host, port, and network connection.";
+        }
+        return RedirectToAction(nameof(Settings), null, "email-delivery-title");
     }
 
     private async Task<Models.AdminEmailDeliverySettingsForm> LoadEmailDeliverySettings()

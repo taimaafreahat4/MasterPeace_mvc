@@ -14,10 +14,10 @@ public sealed class AdminEmailDeliverySettingsForm
     public string FromEmail { get; set; } = "";
 
     [StringLength(255)]
-    public string Username { get; set; } = "";
+    public string? Username { get; set; }
 
     [DataType(DataType.Password), StringLength(1000)]
-    public string Password { get; set; } = "";
+    public string? Password { get; set; }
 
     public bool EnableSsl { get; set; } = true;
 

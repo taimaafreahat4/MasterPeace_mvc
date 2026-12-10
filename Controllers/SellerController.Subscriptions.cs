@@ -9,19 +9,53 @@ namespace StockMind.Controllers;
 
 public sealed partial class SellerController
 {
-    public async Task<IActionResult> Plans(long? productId)
+    public async Task<IActionResult> Plans(long? productId, bool required = false)
     {
         var seller = await SellerSubscriptions.SellerId(db, UserId);
-        var free = await db.Set<SellerFreePlan>().FindAsync(seller);
+        var remaining = await SellerSubscriptions.FreeTrialsRemaining(db, seller);
         ViewBag.Demo = environment.IsDevelopment();
-        var history = await db.Subscriptions.AsNoTracking().Include(s => s.Plan).Include(s => s.Payments)
-            .Where(s => s.SellerId == seller).OrderByDescending(s => s.EndAt).ToListAsync();
+
+        // A CliQ Sandbox call that timed out before returning a provider reference
+        // cannot be verified or resumed. Release these abandoned requests so they
+        // do not permanently hide the plan selection from the seller.
+        var abandonedSandboxCutoff = DateTime.UtcNow.AddMinutes(-5);
+        var abandonedSandboxPayments = await db.Payments.Include(p => p.Subscription)
+            .Where(p => p.SubscriptionId != null && p.Subscription!.SellerId == seller
+                && p.Subscription.Status == "scheduled" && p.PaymentMethod == "jopacc-cliq"
+                && p.PaymentStatus == "pending" && (p.ProviderReference == null || p.ProviderReference == "")
+                && p.CreatedAt < abandonedSandboxCutoff
+                && !p.Subscription.Payments.Any(other => other.PaymentStatus == "paid"
+                    || (other.PaymentStatus == "pending" && (other.PaymentMethod != "jopacc-cliq"
+                        || (other.ProviderReference != null && other.ProviderReference != "")))))
+            .ToListAsync();
+        foreach (var payment in abandonedSandboxPayments)
+        {
+            payment.PaymentStatus = "failed";
+            if (payment.Subscription?.Status == "scheduled") payment.Subscription.Status = "cancelled";
+        }
+        if (abandonedSandboxPayments.Count > 0) await db.SaveChangesAsync();
+
+        var history = await PlanHistory(seller).ToListAsync();
         var reports = await db.RecommendationAnalyses.AsNoTracking().Where(r => r.SellerId == seller)
             .OrderByDescending(r => r.RecommendationId)
             .Select(r => new SellerAnalysisSummary(r.RecommendationId, r.ProductName, r.SuggestedAction)).Take(20).ToListAsync();
+        ViewBag.PremiumActive = await SellerSubscriptions.HasPremium(db, seller, DateTime.UtcNow, environment.IsDevelopment());
+        ViewBag.Required = required;
         return View(new SellerPlans(await SellerSubscriptions.Plans(db).ToListAsync(), history,
-            free?.RecommendationUsedAt is not null, productId, reports));
+            remaining, productId, reports));
     }
+
+    [HttpGet]
+    public async Task<IActionResult> SubscriptionHistory(long? productId, CancellationToken cancellationToken)
+    {
+        var sellerId = await SellerSubscriptions.SellerId(db, UserId, cancellationToken);
+        ViewBag.ProductId = productId;
+        return View(await PlanHistory(sellerId).ToListAsync(cancellationToken));
+    }
+
+    private IQueryable<Subscription> PlanHistory(long sellerId) => db.Subscriptions.AsNoTracking()
+        .Where(s => s.SellerId == sellerId).Include(s => s.Plan).Include(s => s.Payments)
+        .OrderByDescending(s => s.EndAt).ThenByDescending(s => s.SubscriptionId);
 
     [HttpPost]
     public async Task<IActionResult> StartFreePlan(long? productId)
@@ -33,11 +67,16 @@ public sealed partial class SellerController
         {
             db.Add(new SellerFreePlan { SellerId = seller });
             await db.SaveChangesAsync();
+            free = await db.Set<SellerFreePlan>().FindAsync(seller);
+        }
+        if ((free?.AiTrialRunsUsed ?? 0) >= 2
+            && !await SellerSubscriptions.HasPremium(db, seller, DateTime.UtcNow, environment.IsDevelopment()))
+        {
+            await transaction.CommitAsync();
+            return RedirectToAction(nameof(Plans), new { productId, required = true });
         }
         await transaction.CommitAsync();
-        return free?.RecommendationUsedAt is not null
-            ? RedirectToAction(nameof(Plans), new { productId })
-            : RedirectToAction("Index", "Surplus", new { productId });
+        return RedirectToAction(nameof(Tools), new { selected = true, productId });
     }
 
     [HttpGet]
@@ -167,7 +206,7 @@ public sealed partial class SellerController
             .SingleOrDefaultAsync(c => c.CheckoutId == id && c.Subscription.Seller.UserId == UserId);
         if (checkout is null) return NotFound();
         ViewBag.ProductId = productId;
-        ViewBag.CanRecommend = await SellerSubscriptions.CanRecommend(db, checkout.Subscription.SellerId, environment.IsDevelopment());
+        ViewBag.CanRecommend = await SellerSubscriptions.CanUseAi(db, checkout.Subscription.SellerId, environment.IsDevelopment());
         ViewBag.JoPaccSandboxAvailable = joPacc.SandboxEnabled;
         return View(checkout);
     }
@@ -201,6 +240,19 @@ public sealed partial class SellerController
         }
         catch (Exception ex) when (ex is HttpRequestException or JsonException or InvalidOperationException)
         {
+            // No reference means the Sandbox did not give us a request that can
+            // be checked later. Mark this attempt as failed so the seller can
+            // choose a plan and try again instead of remaining blocked forever.
+            var failedAttempt = await db.Payments.Include(p => p.Subscription)
+                .SingleOrDefaultAsync(p => p.PaymentId == payment.PaymentId, cancellationToken);
+            if (failedAttempt is { PaymentStatus: "pending", PaymentMethod: "jopacc-cliq" }
+                && string.IsNullOrWhiteSpace(failedAttempt.ProviderReference))
+            {
+                failedAttempt.PaymentStatus = "failed";
+                if (failedAttempt.Subscription?.Status == "scheduled")
+                    failedAttempt.Subscription.Status = "cancelled";
+                await db.SaveChangesAsync(cancellationToken);
+            }
             ModelState.AddModelError("", ex.Message);
             return ShowCheckout(form, plans);
         }

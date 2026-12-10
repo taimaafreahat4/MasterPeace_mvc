@@ -444,6 +444,62 @@
 
 .navbar { position: fixed; top: 0; left: 0; height: 64px; z-index: 99999; }
 .stockmind-nav-placeholder { display: block; width: 100%; height: 64px; }
+
+/* Keep the mobile navigation and account actions in one visible dropdown. */
+.stockmind-nav .navbar-panel { display: contents; }
+@media (max-width: 860px) {
+    .stockmind-nav .nav-inner { position: static; }
+    .stockmind-nav .mobile-menu { width: 42px; height: 42px; flex: 0 0 42px; }
+    .stockmind-nav .navbar-panel { display: none; }
+    .stockmind-nav .nav-inner.mobile-open .navbar-panel {
+        position: fixed;
+        inset: 72px 14px auto auto;
+        z-index: 100000;
+        display: grid;
+        width: min(370px, calc(100vw - 28px));
+        max-height: calc(100vh - 88px);
+        max-height: calc(100dvh - 88px);
+        gap: 8px;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding: 12px;
+        border: 1px solid rgba(158, 174, 210, .28);
+        border-radius: 18px;
+        background: #09172e;
+        box-shadow: 0 18px 44px rgba(2, 9, 24, .38);
+    }
+    .stockmind-nav .nav-inner.mobile-open .nav-links {
+        position: static;
+        display: grid;
+        width: 100%;
+        gap: 4px;
+        margin: 0;
+        padding: 4px;
+        background: transparent;
+    }
+    .stockmind-nav .nav-inner.mobile-open .nav-links a {
+        display: flex;
+        align-items: center;
+        width: 100%;
+        min-height: 44px;
+        padding: 0 12px;
+        border-radius: 11px;
+        color: #e8edfa;
+    }
+    .stockmind-nav .nav-inner.mobile-open .nav-links a:hover { background: #1b2d4d; }
+    .stockmind-nav .nav-inner.mobile-open .nav-actions {
+        position: static;
+        inset: auto;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        gap: 8px;
+        margin: 0;
+        padding: 10px 4px 4px;
+        border-top: 1px solid rgba(158, 174, 210, .2);
+        background: transparent;
+    }
+}
 </style>
 
 <header class="navbar stockmind-nav">
@@ -462,6 +518,7 @@
         </a>
 
         <!-- NAVIGATION LINKS -->
+        <div class="navbar-panel" id="navbarPanel">
         <nav class="nav-links" id="navLinks">
             <a href="/home/index.html">Home</a>
             <a href="/category/category.html">Categories</a>
@@ -483,6 +540,7 @@
             <a href="/favorite/favorite.html"
                    aria-label="Favorites">
                     ❤️
+                    <span id="favoriteCount" hidden>0</span>
                 </a>
             </div>
 
@@ -558,6 +616,7 @@
                 </div>
             </div>
         </div>
+        </div>
 
         <!-- MOBILE MENU BUTTON -->
         <button
@@ -565,6 +624,7 @@
             class="mobile-menu"
             id="mobileMenu"
             aria-label="Toggle navigation menu"
+            aria-controls="navbarPanel"
             aria-expanded="false">
             ☰
         </button>

@@ -10,3 +10,28 @@ body{margin:0;background:radial-gradient(ellipse at 10% 8%,#eee8ff 0,transparent
 @media(max-width:430px){.feedback-page{width:calc(100% - 22px)}.feedback-form-card{padding:18px 14px}.rating-stars{gap:1px;flex-wrap:wrap}.rating-stars button{width:31px}.rating-stars #ratingLabel{font-size:13px}.feedback-actions{align-items:flex-start;flex-direction:column;gap:12px}}
 
 .feedback-page .review-meta small{font-size:13px!important}
+.order-feedback-stars { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.order-feedback-stars label { position: relative; cursor: pointer; }
+.order-feedback-stars input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.order-feedback-stars span {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    border: 1px solid #e5dcf5;
+    border-radius: 11px;
+    background: #faf7ff;
+    color: #786d94;
+    font-size: 28px;
+}
+.order-feedback-stars:not(:hover) label:has(input:checked) span,
+.order-feedback-stars:not(:hover) label:has(~ label input:checked) span,
+.order-feedback-stars label:hover span,
+.order-feedback-stars label:has(~ label:hover) span {
+    border-color: #efd798;
+    background: #fff4d5;
+    color: #895500;
+}
+.order-feedback-stars input:focus-visible + span { outline: 2px solid #7450d5; outline-offset: 2px; }
+.order-product-reviews { margin-top: 22px; padding-top: 14px; border-top: 1px solid #e5dcf5; }
+.order-product-reviews summary { cursor: pointer; font-weight: 700; }

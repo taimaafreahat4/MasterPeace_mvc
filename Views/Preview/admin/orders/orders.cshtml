@@ -19,7 +19,7 @@ Stock Mind | Orders Management
 
 <link rel="stylesheet" href="@Asset("orders.css", "admin/orders/orders.css")">
 
-<link rel="stylesheet" href="@Asset("../components/sidebar.css?v=rail-1", "admin/components/sidebar.css?v=rail-1")">
+<link rel="stylesheet" href="@Asset("../components/sidebar.css?v=rail-2", "admin/components/sidebar.css?v=rail-2")">
 
 
 <link rel="stylesheet" href="@Asset("../../responsive.css?v=site-responsive-2", "responsive.css?v=site-responsive-2")">
@@ -150,7 +150,7 @@ Cancelled
 
 <div>
 
-<h2>
+<h2 data-order-stat="total">
 @(Model is null ? "3450" : Model.Count.ToString("N0"))
 </h2>
 
@@ -187,13 +187,14 @@ Total Orders
 
 <div>
 
-<h2>
-@(Model is null ? "120" : Model.Count(row => row.OrderStatus == "pending").ToString("N0"))
+<h2 data-order-stat="delivery-pending">
+@(Model is null ? "120" : Model.Count(row => row.OrderStatus == "processing" && row.EstimatedDeliveryAt is null
+    && row.Shipments.Any(shipment => shipment.ShipmentStatus == "processing")).ToString("N0"))
 </h2>
 
 
 <p>
-Pending
+@(Model is null ? "Pending" : "Awaiting estimate")
 </p>
 
 
@@ -224,13 +225,13 @@ Need Action
 
 <div>
 
-<h2>
+<h2 data-order-stat="in-progress">
 @(Model is null ? "230" : Model.Count(row => row.OrderStatus == "processing" || row.OrderStatus == "shipped").ToString("N0"))
 </h2>
 
 
 <p>
-Shipped
+@(Model is null ? "Shipped" : "In progress")
 </p>
 
 
@@ -261,7 +262,7 @@ On Delivery
 
 <div>
 
-<h2>
+<h2 data-order-stat="delivered">
 @(Model is null ? "980" : Model.Count(row => row.OrderStatus == "delivered").ToString("N0"))
 </h2>
 
@@ -369,18 +370,9 @@ Actions
 
 
 
-<tbody id="ordersTable" data-workspace-rows>
+<tbody id="ordersTable" data-workspace-rows data-order-refresh="@(Model is null ? null : Url.Action("AdminList", "Orders", new { rowsOnly = true }))">
 @if (Model is not null) {
-@foreach (var order in Model)
-{
-    <tr data-filter="@order.OrderStatus">
-        <td>@order.OrderNumber</td><td>@order.ShippingName</td>
-        <td>@string.Join(", ", order.OrderItems.Select(item => item.Seller.StoreName).Distinct())</td>
-        <td>JOD @order.GrandTotal.ToString("N2")</td><td>@order.CreatedAt.ToString("yyyy-MM-dd")</td>
-        <td><span class="badge @order.OrderStatus">@order.OrderStatus</span></td>
-        <td><a href="@Url.Action("Details", "Orders", new { id = order.OrderId })">View details</a></td>
-    </tr>
-}
+@await Html.PartialAsync("~/Views/Orders/_AdminOrderRows.cshtml", Model)
 } else {
 
 
@@ -591,13 +583,13 @@ Cancelled
 
 
 @if (Model is null) {
-<script src="../../components/navbar.js?v=subscription-notification-1"></script>
+<script src="../../components/navbar.js?v=nav-routes-3"></script>
 <script src="orders.js"></script>
 
 
 <script>
 
-fetch("../components/sidebar.html?v=rail-1")
+fetch("../components/sidebar.html?v=rail-2")
 
 .then(response => response.text())
 
@@ -620,7 +612,7 @@ fetch("../components/sidebar.html?v=rail-1")
 
 
 <script src="../../components/site-validation.js"></script>
-} else { <script src="/admin/components/mvc-table-filter.js"></script> }
+} else { <script src="@Url.Content("~/admin/components/mvc-table-filter.js?v=orders-live-1")"></script> }
 </body>
 
 </html>

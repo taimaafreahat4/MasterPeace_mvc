@@ -1,38 +1,225 @@
+@using System.Globalization
+@using StockMind.Data
 @model PurchaseForm
-@{ Layout = "_SellerWorkspace"; ViewData["Title"] = "Before You Buy"; }
-<section class="analysis-hero"><div><p class="sm-eyebrow">SMART BUYING · SELLER CENTER</p><h1>Make your next purchase<br><em>with confidence.</em></h1><p>Estimate costs, selling margin, and a starting quantity before buying stock.</p><a href="#purchase-form" class="sm-btn sm-btn-primary">Start product analysis ↓</a></div><div class="analysis-emblem" aria-hidden="true">✦</div></section>
-<section class="analysis-frame" id="purchase-form">
-<header><div><p class="sm-eyebrow">PRODUCT EVALUATION</p><h2>Before You Buy</h2><p>Enter the product and store details for an illustrative recommendation.</p></div><a href="/Seller" class="sm-btn sm-btn-secondary">← Dashboard</a></header>
-<form class="analysis-layout" asp-action="Index" method="post" enctype="multipart/form-data">
-<div>
-<div asp-validation-summary="All"></div>
-<section class="analysis-card"><h3>Product information</h3><p>Define the order you are considering.</p>
-<div class="analysis-product-grid"><label class="analysis-upload">⇧ Product photo <small>Optional · JPG, PNG or WEBP</small><input asp-for="Photo" accept="image/jpeg,image/png,image/webp"></label>
-<div class="analysis-fields">
-<label class="full">Product name <input asp-for="ProductName" placeholder="e.g. Electric heater"></label>
-<label>Cost per unit (JOD) <input asp-for="UnitCost" type="number" min=".01" step=".01"></label>
-<label>Expected selling price (JOD) <input asp-for="SellingPrice" type="number" min=".01" step=".01"></label>
-<label>Planned quantity <input asp-for="Quantity" type="number" min="1"></label>
-<label>Product category <select asp-for="CategoryId"><option value="">Choose category</option>
-@foreach (var category in (IEnumerable<Category>)ViewBag.Categories) { <option value="@category.CategoryId">@category.CategoryName</option> }
-</select></label>
-</div></div></section>
-<section class="analysis-card"><h3>Your store &amp; customers</h3><div class="analysis-fields">
-<label class="full">Store location <input asp-for="StoreLocation"></label>
-<label>Store type <input asp-for="StoreType" placeholder="e.g. Residential area"></label>
-<label>Target customers <input asp-for="TargetCustomers" placeholder="e.g. Young adults"></label>
-<label>Expected arrival season <select asp-for="Season"><option value="">Choose season</option><option>Winter</option><option>Spring</option><option>Summer</option><option>Autumn</option></select></label>
-<label>Past sales of similar products <select asp-for="SimilarSales"><option value="">Unknown</option><option>Low</option><option>Average</option><option>High</option></select></label>
-<label>Similar units already in stock <input asp-for="SimilarStock" type="number" min="0"></label>
-<label>Average visitors per day <input asp-for="VisitorsPerDay" type="number" min="0"></label>
-</div></section></div>
-<aside class="analysis-summary" data-purchase-summary>
-<p class="sm-eyebrow">LIVE ORDER SUMMARY</p><h3>Your product</h3>
-<dl><div><dt>Total investment</dt><dd data-summary="investment">JOD 0.00</dd></div><div><dt>Expected revenue</dt><dd data-summary="revenue">JOD 0.00</dd></div><div><dt>Gross profit</dt><dd data-summary="profit">JOD 0.00</dd></div><div><dt>Profit per unit</dt><dd data-summary="unit">JOD 0.00</dd></div><div class="analysis-margin"><dt>Gross margin</dt><dd data-summary="margin">0%</dd></div></dl>
-<button class="sm-btn sm-btn-primary">Analyze product →</button>
-<p>Estimates use your inputs, before fees and shipping.</p>
-</aside>
-</form>
-</section>
-<partial name="_AnalysisHistory" model="@((IEnumerable<SellerAnalysisSummary>)ViewBag.History)" />
-<script defer src="/seller/stockmind_seller_center/mvc-analysis.js"></script>
+@{
+    Layout = "_SellerWorkspace";
+    ViewData["Title"] = "AI Analysis";
+    var history = (IEnumerable<SellerAnalysisSummary>)ViewBag.History;
+    var locations = (IReadOnlyList<PurchaseLocationOption>)ViewBag.Locations;
+    var selectedLocation = locations.FirstOrDefault(location => location.Id == Model.LocationId);
+    var mapPoint = PurchaseMapPoint.Parse(Model.MapCoordinates);
+    var mapUrl = mapPoint?.GoogleMapsUrl
+        ?? (selectedLocation?.Address is string address ? PurchaseMapPoint.SearchUrl(address) : "https://www.google.com/maps");
+    var substitutes = (IEnumerable<SellerProductOption>)ViewBag.Substitutes;
+    var tracked = history.Where(item => item.Outcome is not null).ToArray();
+}
+@section Styles { <link rel="stylesheet" href="~/seller/stockmind_seller_center/purchase-analysis.css" asp-append-version="true"> }
+
+<div class="buy-page">
+    <header class="buy-hero">
+        <p class="buy-kicker">AI Analysis</p>
+        <h1>Should I buy this new product?</h1>
+        <p>Check whether a new product is worth stocking. Compare the supplier quote with your selling window, customer demand, and similar stock at the location that would sell it.</p>
+    </header>
+
+    <form id="purchase-form" class="buy-form" asp-action="Index" method="post" enctype="multipart/form-data">
+        <div asp-validation-summary="All" class="buy-errors" role="alert"></div>
+        @if (ViewBag.PrefilledSuggestion == true)
+        {
+            <p class="buy-note">The suggested quantity has been filled in. Review the values before running a new analysis.</p>
+        }
+        @if (ViewBag.OldStockReport == true)
+        {
+            <p class="buy-note">The saved stock report is available in Saved analyses. Enter a new product below to review a first purchase.</p>
+        }
+
+        <section class="buy-panel buy-block buy-intake" aria-labelledby="buy-inputs">
+            <div class="buy-form-title">
+                <div><h2 id="buy-inputs">New product quote</h2><p>Enter the offer you received from your supplier.</p></div>
+                @if (ViewBag.PremiumActive != true)
+                {
+                    <span class="buy-pill">@ViewBag.FreeTrialsRemaining free AI runs left</span>
+                }
+            </div>
+            <div class="buy-intake-grid">
+                <div>
+                    <div class="buy-field-grid buy-order-fields">
+                        <label>New product name <input asp-for="ProductName" placeholder="Enter a product you want to carry" required></label>
+                        <label>Store category <input value="@ViewBag.StoreCategory" readonly></label>
+                    </div>
+                    <div class="buy-field-grid buy-order-fields buy-channel">
+                        <label>Where will you sell?
+                            <select asp-for="Planning.Channel" required data-sales-channel>
+                                <option value="">Choose a sales channel</option>
+                                <option value="InStore">Physical shop</option>
+                                <option value="StockMind">Online on Stock Mind</option>
+                            </select>
+                        </label>
+                        <p>Store traffic and local prices matter in a shop. Online sales include the platform fee and delivery costs.</p>
+                    </div>
+                    <div class="buy-field-grid buy-finance-fields">
+                        <label>Planned quantity <input asp-for="Quantity" type="number" min="1" max="100000" step="1" required></label>
+                        <label>Supplier cost per unit (JOD) <input asp-for="UnitCost" type="number" min=".01" max="100000" step=".01" placeholder="0.00" value="@(Model.UnitCost > 0 ? Model.UnitCost.ToString("0.00", CultureInfo.InvariantCulture) : "")" required></label>
+                        <label>Expected selling price (JOD) <input asp-for="SellingPrice" type="number" min=".01" max="100000" step=".01" placeholder="0.00" value="@(Model.SellingPrice > 0 ? Model.SellingPrice.ToString("0.00", CultureInfo.InvariantCulture) : "")" required></label>
+                        <label>Supplier lead time (days) <input asp-for="SupplierLeadTimeDays" type="number" min="1" max="365" step="1" required></label>
+                    </div>
+                    <fieldset class="buy-demand-inputs">
+                        <legend>Costs after the supplier price</legend>
+                        <p>Enter costs per unit in JOD. Use zero for a cost you do not pay.</p>
+                        <div class="buy-field-grid">
+                            <label>Inbound freight and costs <input asp-for="Planning.InboundPerUnit" type="number" min="0" max="100000" step=".01" required></label>
+                            <label>Expected returns (%) <input asp-for="Planning.ReturnRatePercent" type="number" min="0" max="100" step=".01" required></label>
+                        </div>
+                        <div class="buy-field-grid" data-online-fields>
+                            <label>Your shipping cost per sold unit <input asp-for="Planning.DeliveryPerUnit" type="number" min="0" max="100000" step=".01" data-required-online></label>
+                            <label>Days to deliver to customers <input asp-for="Planning.DeliveryDays" type="number" min="0" max="365" data-required-online></label>
+                            <label>Customer city <input asp-for="Planning.CustomerCity" placeholder="Defaults to the store or branch city"></label>
+                        </div>
+                    </fieldset>
+                    <fieldset class="buy-demand-inputs" data-purchase-location>
+                        <legend>Selling window and location</legend>
+                        <p>These details tell us where to check stock and whether the order would arrive in time.</p>
+                        <div class="buy-field-grid">
+                            <label>Selling location
+                                <select asp-for="LocationId" data-location-select>
+                                    <option value="">Whole store</option>
+                                    @foreach (var location in locations)
+                                    {
+                                        <option value="@location.Id" data-address="@location.Address">@location.Label</option>
+                                    }
+                                </select>
+                            </label>
+                            <label>Target selling season
+                                <select asp-for="TargetSellingSeason">
+                                    <option value="">Not specified</option>
+                                    <option value="YearRound">Year-round</option>
+                                    <option value="Winter">Winter · Dec–Feb</option>
+                                    <option value="Spring">Spring · Mar–May</option>
+                                    <option value="Summer">Summer · Jun–Aug</option>
+                                    <option value="Autumn">Autumn · Sep–Nov</option>
+                                </select>
+                            </label>
+                            <label>Needed by <input asp-for="NeededBy" type="date" asp-format="{0:yyyy-MM-dd}"><small>Optional customer or launch deadline</small></label>
+                        </div>
+                        @if (locations.Count == 0)
+                        {
+                            <p class="buy-location-empty">To analyze a physical branch, <a class="buy-link" asp-controller="SellerLocations" asp-action="Index">add a selling location</a>.</p>
+                        }
+                        else
+                        {
+                            <div class="buy-location-map" data-map-panel hidden="@(selectedLocation is null)">
+                                <div class="buy-location-map-header">
+                                    <span class="buy-icon" aria-hidden="true"><i class="fa-solid fa-location-dot"></i></span>
+                                    <div>
+                                        <strong>Branch map pin</strong>
+                                        <p data-branch-address>@(selectedLocation?.Address ?? "No street address on file")</p>
+                                    </div>
+                                    <a href="@mapUrl" target="_blank" rel="noopener noreferrer" class="sm-btn sm-btn-secondary" data-google-maps>Open Google Maps <span aria-hidden="true">↗</span></a>
+                                </div>
+                                <div class="buy-field-grid buy-coordinate-fields">
+                                    <label>Latitude, longitude
+                                        <input asp-for="MapCoordinates" dir="ltr" data-map-coordinates maxlength="80" autocomplete="off" spellcheck="false" aria-describedby="purchase-map-help">
+                                    </label>
+                                    <button type="button" class="sm-btn sm-btn-secondary" data-use-device hidden><i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i> Use current location</button>
+                                </div>
+                                <p id="purchase-map-help">When you’re at the branch, use your device location. You can also copy the coordinates of the exact spot from Google Maps. The pin is saved with this analysis.</p>
+                                <p class="buy-location-status" data-map-status role="status"></p>
+                            </div>
+                        }
+                    </fieldset>
+                    <fieldset class="buy-demand-inputs">
+                        <legend>Demand evidence <small>Optional</small></legend>
+                        <p>Use confirmed customer requests or 30-day sales of a comparable item if you have them.</p>
+                        <div class="buy-field-grid">
+                            <label>Confirmed customer units <input asp-for="ConfirmedCustomerUnits" type="number" min="0" max="1000000"></label>
+                            <label>Comparable product <input asp-for="ComparableProduct" placeholder="Name of a similar item"></label>
+                            <label>Comparable units sold in 30 days <input asp-for="ComparableUnitsSold30Days" type="number" min="0" max="1000000"></label>
+                        </div>
+                    </fieldset>
+                    <fieldset class="buy-demand-inputs">
+                        <legend>Equivalent stock <small>Optional</small></legend>
+                        <p>Choose an item you already carry that could serve the same customer need. We check its unreserved stock and recorded deliveries in the selected location.</p>
+                        <div class="buy-field-grid buy-substitute-field">
+                            <label>Existing alternative
+                                <select asp-for="SubstituteProductId">
+                                    <option value="">No alternative selected</option>
+                                    @foreach (var item in substitutes)
+                                    {
+                                        <option value="@item.ProductId">@item.Name</option>
+                                    }
+                                </select>
+                            </label>
+                        </div>
+                        <label class="buy-checkbox"><input asp-for="CustomerAcceptsSubstitute"> My confirmed customers will accept this alternative.</label>
+                        <div class="buy-field-grid buy-substitute-field">
+                            <label>Current unreserved equivalent stock
+                                <input asp-for="Planning.CurrentStockUnits" type="number" min="0" max="1000000" data-current-stock>
+                                <small>Enter 0 if you have none. A saved inventory count for the selected alternative and location takes priority.</small>
+                            </label>
+                        </div>
+                    </fieldset>
+                </div>
+                <aside class="buy-live" aria-label="Purchase cost preview" data-purchase-summary data-platform-rate="@CommissionAccountingService.MarketplaceRate.ToString(CultureInfo.InvariantCulture)">
+                    <h3>Cost preview</h3>
+                    <dl>
+                        <div><dt>Landed order cost</dt><dd data-summary="investment">—</dd></div>
+                        <div><dt>Units to recover cost</dt><dd data-summary="breakeven">—</dd></div>
+                        <div><dt>Estimated net profit if all sell</dt><dd data-summary="profit">—</dd></div>
+                        <div><dt>Estimated net margin</dt><dd data-summary="margin">—</dd></div>
+                    </dl>
+                    <button type="submit" class="sm-btn sm-btn-primary" data-analyze-button>Analyze first purchase <span aria-hidden="true">→</span></button>
+                    <span class="buy-loading" role="status" hidden>Analyzing the quote and demand evidence…</span>
+                </aside>
+            </div>
+        </section>
+
+        <details class="buy-panel buy-details buy-context">
+            <summary>Budget, competition and supplier details <small>Optional</small></summary>
+            <div class="buy-details-body">
+                <div class="buy-field-grid">
+                    <label>Available buying budget (JOD) <input asp-for="Planning.BuyingBudget" type="number" min="0" max="100000000" step=".01"></label>
+                    <label>Cash in slow-moving stock (JOD) <input asp-for="Planning.CashInSlowStock" type="number" min="0" max="100000000" step=".01"></label>
+                    <label>Comparable price in local shops (JOD) <input asp-for="Planning.LocalComparablePrice" type="number" min=".01" max="100000" step=".01"></label>
+                    <label>Expected buyer conversion (%) <input asp-for="Planning.ConversionPercent" type="number" min="0" max="100" step=".01"><small>Use your expected share of visitors who would buy this product.</small></label>
+                    <label>Daily product views online <input asp-for="Planning.DailyProductViews" type="number" min="0" max="1000000"></label>
+                    <label>Average daily store visitors <input asp-for="VisitorsPerDay" type="number" min="0" max="1000000"></label>
+                    <label>Supplier rating out of 5 <input asp-for="Planning.SupplierRating" type="number" min="1" max="5"></label>
+                    <label>Supplier on-time deliveries (%) <input asp-for="Planning.SupplierOnTimePercent" type="number" min="0" max="100" step=".01"></label>
+                    <label>Shelf life left at arrival (days) <input asp-for="Planning.ShelfDaysOnArrival" type="number" min="0" max="3650"><small>Leave blank when expiry does not apply or is unknown.</small></label>
+                    <label>Store type <input asp-for="StoreType"></label>
+                    <label>Target customers <input asp-for="TargetCustomers"></label>
+                    <label>Product photo <input asp-for="Photo" accept="image/jpeg,image/png,image/webp"><small>JPG, PNG or WEBP up to 1.5 MB</small></label>
+                </div>
+            </div>
+        </details>
+    </form>
+
+    <section class="buy-panel buy-block buy-history" aria-labelledby="buy-history">
+        <h2 id="buy-history">Saved analyses</h2>
+        @if (tracked.Length > 0)
+        {
+            <div class="buy-review-meta" aria-label="Seller-reported outcomes in the latest saved analyses">
+                <span class="buy-pill">@tracked.Length tracked</span>
+                @foreach (var group in tracked.GroupBy(item => item.Outcome))
+                {
+                    <span class="buy-pill">@group.Count() @group.Key</span>
+                }
+            </div>
+        }
+        @if (history.Any())
+        {
+            <ul>
+                @foreach (var item in history)
+                {
+                    <li><div><strong>@item.Name</strong>@if (!string.IsNullOrWhiteSpace(item.Action)) { <small>@item.Action</small> } @if (item.Outcome is not null) { <small>Recorded outcome · @item.Outcome</small> }</div><a class="buy-link" asp-action="Report" asp-route-id="@item.Id">Open report ↗</a></li>
+                }
+            </ul>
+        }
+        else
+        {
+            <p>Your reports will appear here after you analyze an order.</p>
+        }
+    </section>
+    <p class="buy-disclaimer" lang="en">@PurchaseDecisionDetails.Disclaimer <span lang="ar" dir="rtl">هذا تحليل مساعد وليس ضماناً للمبيعات.</span></p>
+</div>
+<script defer src="~/seller/stockmind_seller_center/mvc-analysis.js" asp-append-version="true"></script>

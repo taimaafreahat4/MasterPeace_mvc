@@ -6,6 +6,8 @@
     var subtotal = Model?.Sum(item => Commerce.Price(item.Listing) * item.Quantity) ?? 0m;
     var isGuest = ViewBag.IsGuest == true;
     var productCount = Model?.Count ?? 0;
+    var shopUrl = Model is null ? "../category/category.html" : Url.Action("Index", "Market");
+    var cartNotice = StockMind.Models.OperationNotice.Text(Context.Request.Query["notice"].ToString());
     string Asset(string relative, string path) => Model is null ? relative : Url.Content("~/github-assets/" + path);
 }
 
@@ -18,34 +20,35 @@
 
     <title>Stock Mind | Shopping Cart</title>
 
-    <link rel="stylesheet" href="@Asset("cart.css?v=cart-actions-20261203", "cart/cart.css?v=cart-actions-20261203")">
-    <link rel="stylesheet" href="@Asset("../components/navbar.css?v=navbar-links-glow-1", "components/navbar.css?v=navbar-links-glow-1")">
+    <link rel="stylesheet" href="@Asset("cart.css?v=light-cart-1", "cart/cart.css?v=light-cart-1")">
+    <link rel="stylesheet" href="@Asset("../components/navbar.css?v=mobile-menu-2", "components/navbar.css?v=mobile-menu-2")">
     <link rel="stylesheet" href="@Asset("../components/footer.css", "components/footer.css")">
     <link rel="stylesheet" href="@Asset("../responsive.css?v=site-responsive-2", "responsive.css?v=site-responsive-2")">
+    @if (Model is not null) { <link rel="stylesheet" href="/css/stock-brand.css?v=db-product-photo-1"> }
+    <link rel="stylesheet" href="@Asset("../checkout/purchase-flow.css?v=1", "checkout/purchase-flow.css?v=1")">
 </head>
 
-<body class="@(Model is null ? "cart-preview" : "cart-mvc")">
+<body class="purchase-flow-body @(Model is null ? "cart-preview" : "cart-mvc")">
 
     <div id="navbar-container">@if (Model is not null) { @await Html.PartialAsync("~/Views/Preview/components/navbar.cshtml") }</div>
 
-    <main class="cart-page">
+    <main class="cart-page purchase-flow">
 
-        <header class="cart-heading cart-hero">
+        <header class="cart-heading cart-hero purchase-hero">
             <div class="cart-hero-copy">
-                <span class="eyebrow">YOUR WHOLESALE ORDER</span>
-                <h1>Review your <span>cart</span></h1>
-                <p>Take a final look at your products, quantities, and order total before checkout.</p>
+                <h1>Review your cart</h1>
+                <p>Check your items and quantities before checkout.</p>
             </div>
             <div class="cart-hero-actions">
-                <div class="cart-hero-note">
-                    <span class="cart-hero-note-icon" aria-hidden="true">✓</span>
-                    <div><span>Flexible checkout</span><strong>Shop first. Confirm when ready.</strong></div>
-                </div>
-                <a class="continue-link" href="../category/category.html"><span aria-hidden="true">←</span> Continue shopping</a>
+                <a class="continue-link purchase-secondary" href="@shopUrl"><span aria-hidden="true">←</span> Continue shopping</a>
             </div>
         </header>
 
-        <div class="cart-layout">
+        @if (cartNotice is not null)
+        {
+            <p class="purchase-notice" role="status">@cartNotice</p>
+        }
+        <div class="cart-layout purchase-grid @(Model is { Count: 0 } ? "cart-layout-empty" : "")">
 
             <section class="cart-panel">
 
@@ -55,24 +58,24 @@
                         <p id="productCount">@productCount @(productCount == 1 ? "product" : "products")</p>
                     </div>
 
-                    <span class="wholesale-badge">
-                        Wholesale
-                    </span>
                 </div>
 
                 <div id="cartItems" class="cart-items">
     @foreach (var item in Model ?? Array.Empty<CartItem>())
     {
         var listing = item.Listing;
-                var image = StockMind.Models.ProductPresentation.Image(listing.Product);
         <article class="cart-item">
             <div class="cart-item-image">
-                <img src="@image" alt="@listing.Product.ProductName" loading="lazy">
+                @await Html.PartialAsync("~/Views/Shared/_Photo.cshtml", listing.Product)
             </div>
             <div class="cart-item-info">
                 <h3 class="cart-item-name">@listing.Product.ProductName</h3>
                 <p class="cart-item-seller">@listing.Product.Seller.StoreName</p>
                 <span class="cart-item-category">@listing.Product.Category.CategoryName</span>
+                @if (listing.SellingMethod == "whole_lot")
+                {
+                    <p class="cart-item-pack">@Commerce.UnitsPerPurchase(listing) units per lot</p>
+                }
             </div>
             <div class="cart-item-right">
                 <div class="cart-unit-price">
@@ -111,8 +114,8 @@
                         and build your wholesale order.
                     </p>
 
-                    <a href="../category/category.html" class="primary-button">
-                        Explore products <span>→</span>
+                    <a href="@shopUrl" class="primary-button">
+                        Explore products <span aria-hidden="true">→</span>
                     </a>
                 </section>
 
@@ -120,15 +123,13 @@
 
             </section>
 
-            <aside class="order-summary">
+            <aside class="order-summary" hidden="@(Model is { Count: 0 })">
 
                 <div class="summary-heading">
                     <div>
-                        <span class="eyebrow">ORDER OVERVIEW</span>
                         <h2>Order summary</h2>
                     </div>
 
-                    <div class="summary-icon">▤</div>
                 </div>
 
                 <div class="summary-line">
@@ -158,15 +159,15 @@
                 {
                 <section id="cartAccountPrompt" class="cart-account-prompt" aria-labelledby="cartAccountTitle">
                     <h3 id="cartAccountTitle">Sign in to check out</h3>
-                    <p>Your order is ready. Sign in or create a buyer account when you’re ready to confirm it.</p>
+                    <p>Log in or create a buyer account to place your order.</p>
                     <div class="cart-account-actions">
-                        <a class="primary-button" href="@Url.Action("Register", "Account", new { role = "buyer", returnUrl = "/Cart/Checkout" })">Create an account</a>
-                        <a class="cart-account-login" href="@Url.Action("Login", "Account", new { returnUrl = "/Cart/Checkout" })">Log in</a>
+                        <a class="primary-button" href="@Url.Action("Login", "Account", new { returnUrl = "/Cart/Checkout" })">Log in</a>
+                        <a class="cart-account-login" href="@Url.Action("Register", "Account", new { role = "buyer", returnUrl = "/Cart/Checkout" })">Create an account</a>
                     </div>
                 </section>
                 }
 
-                @if (Model?.Count > 0 && !isGuest) { <a class="primary-button checkout-button" href="@Url.Action("Checkout", "Cart")">Proceed to checkout <span>→</span></a> } else if (Model?.Count > 0) { <a class="primary-button checkout-button" href="@Url.Action("Login", "Account", new { returnUrl = "/Cart/Checkout" })">Continue to confirm order <span>→</span></a> } else { <button
+                @if (Model?.Count > 0 && !isGuest) { <a class="primary-button checkout-button" href="@Url.Action("Checkout", "Cart")">Proceed to checkout <span aria-hidden="true">→</span></a> } else if (Model is null) { <button
                     id="checkoutButton"
                     class="primary-button checkout-button"
                     type="button"
@@ -174,11 +175,6 @@
                 >
                     Proceed to checkout <span>→</span>
                 </button> }
-
-                <div class="summary-features">
-                    <p><span>✓</span> Wholesale quantities</p>
-                    <p><span>✓</span> Review before confirming</p>
-                </div>
 
             </aside>
 
@@ -203,7 +199,7 @@
             .catch(error => console.error(error));
     </script>
 @if (Model is not null) { @await Html.PartialAsync("~/Views/Shared/_GitHubSession.cshtml") }
-<script src="@Asset("../components/navbar.js?v=cart-unified-nav-2", "components/navbar.js?v=cart-unified-nav-2")"></script>
+<script src="@Asset("../components/navbar.js?v=nav-routes-3", "components/navbar.js?v=nav-routes-3")"></script>
 @if (Model is null)
 {
     <script src="@Asset("../components/load-navbar.js", "components/load-navbar.js")"></script>

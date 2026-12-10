@@ -541,14 +541,24 @@
         border: 1px solid var(--nav-edge);
         border-radius: 50%;
         background: #12213c;
+        box-shadow: inset 0 1px rgba(255,255,255,.06), 0 5px 14px rgba(2,9,24,.2);
+        transition: background .18s, border-color .18s, box-shadow .18s, transform .18s;
     }
+    .stockmind-nav .mobile-menu:hover { transform: translateY(-1px); border-color: #8465c7; background: #1b2d4d; }
+    .stockmind-nav .mobile-menu:active { transform: scale(.96); }
+    .stockmind-nav .mobile-menu:focus-visible { outline: 2px solid #c4aaff; outline-offset: 3px; }
+    .stockmind-nav .nav-inner.mobile-open .mobile-menu { border-color: #9675dc; background: #30244f; box-shadow: 0 0 0 3px rgba(150,117,220,.18); }
     .stockmind-nav .navbar-panel { display: none; }
     .stockmind-nav .nav-inner.mobile-open .navbar-panel {
-        position: absolute;
+        position: fixed;
         z-index: 9999;
-        inset: calc(100% + 8px) 14px auto auto;
+        inset: 72px 14px auto auto;
         display: grid;
         width: min(370px, calc(100vw - 28px));
+        max-height: calc(100vh - 88px);
+        max-height: calc(100dvh - 88px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
         padding: 10px;
         gap: 8px;
         border: 1px solid var(--nav-edge);
@@ -564,7 +574,7 @@
         justify-self: stretch;
         gap: 3px;
     }
-    .stockmind-nav .nav-links a { min-height: 40px; width: 100%; }
+    .stockmind-nav .nav-links a { min-height: 44px; width: 100%; padding-inline: 12px; }
     .stockmind-nav .nav-inner.mobile-open .nav-actions {
         position: relative;
         inset: auto;
@@ -673,8 +683,39 @@
 .stockmind-nav .notification-empty { padding: 26px 15px; color: #52617e; text-align: center; }
 .stockmind-nav .notification-footer { padding: 7px 9px; border-top: 1px solid #e0e5f2; }
 .stockmind-nav .notification-footer i { margin-right: 4px; }
-.stockmind-nav #navActions .navbar-notification-trigger[aria-expanded="true"] { background: #332750; color: #dfcbff; }
-.stockmind-nav #navActions .notification-count { border-color: #101d34; background: #7242d7; }
+.stockmind-nav #navActions .navbar-notification-trigger {
+    position: relative;
+    overflow: visible;
+    appearance: none;
+    border: 1px solid #50436e;
+    background: #292443;
+    color: #eadfff;
+    box-shadow: none;
+    font: inherit;
+}
+.stockmind-nav #navActions .navbar-notification-trigger:hover { background: #3d305e; color: #fff; }
+.stockmind-nav #navActions .navbar-notification-trigger[aria-expanded="true"] { background: #6336c6; border-color: #9673e2; color: #fff; }
+.stockmind-nav #navActions .navbar-notification-trigger:focus-visible { outline: 2px solid #cbb4ff; outline-offset: 2px; }
+.stockmind-nav #navActions .notification-count {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    display: grid;
+    box-sizing: border-box;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 3px;
+    place-items: center;
+    border: 2px solid #101d34;
+    border-radius: 999px;
+    background: #7242d7;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 800;
+    line-height: 1;
+    pointer-events: none;
+}
+.stockmind-nav #navActions .notification-count[hidden] { display: none; }
 @@media (max-width: 860px) {
     .stockmind-nav .notification-panel { top: calc(100% + 9px); right: 0; width: 100%; }
 }
@@ -685,7 +726,6 @@
 /* Shared fixed Stock Mind header with a matching flow spacer on every page. */
 .stockmind-nav { position: fixed !important; top: 0; left: 0; width: 100%; height: 64px; min-height: 64px; z-index: 99999; }
 .stockmind-nav-placeholder { display: block; width: 100%; height: 64px; flex: 0 0 64px; }
-.stockmind-nav #navActions .navbar-notification-trigger { appearance: none; border: 0; color: #e3e9f8; box-shadow: none; font: inherit; }
 </style>
 
 <div class="stockmind-nav-placeholder" aria-hidden="true"></div>
@@ -752,6 +792,7 @@
             <a href="/favorite/favorite.html" data-nav-route="favorite/favorite.html"
                    aria-label="Favorites">
                     <i class="bi bi-heart-fill navbar-action-icon" aria-hidden="true"></i>
+                    <span id="favoriteCount" hidden>0</span>
                 </a>
             </div>
 

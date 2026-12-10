@@ -11,8 +11,18 @@ WHERE NOT EXISTS (SELECT 1 FROM dbo.SubscriptionPlans existing WHERE existing.Pl
 IF OBJECT_ID(N'dbo.SellerFreePlans', N'U') IS NULL
     CREATE TABLE dbo.SellerFreePlans (
         SellerId bigint PRIMARY KEY REFERENCES dbo.SellerProfiles(SellerId),
+        AiTrialRunsUsed int NOT NULL CONSTRAINT DF_SellerFreePlans_AiTrialRunsUsed DEFAULT (0),
         RecommendationUsedAt datetime2 NULL
     );
+
+IF COL_LENGTH(N'dbo.SellerFreePlans', N'AiTrialRunsUsed') IS NULL
+BEGIN
+    ALTER TABLE dbo.SellerFreePlans
+        ADD AiTrialRunsUsed int NOT NULL CONSTRAINT DF_SellerFreePlans_AiTrialRunsUsed DEFAULT (0);
+    UPDATE dbo.SellerFreePlans
+    SET AiTrialRunsUsed = 1
+    WHERE RecommendationUsedAt IS NOT NULL;
+END;
 
 IF OBJECT_ID(N'dbo.SubscriptionCheckouts', N'U') IS NULL
     CREATE TABLE dbo.SubscriptionCheckouts (

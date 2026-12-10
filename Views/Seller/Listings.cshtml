@@ -4,20 +4,34 @@
     var heading = Model.Form?.Id > 0 ? "Edit marketplace listing" : "Create marketplace listing";
     var location = string.Join(", ", new[] { Model.Seller.LocationDetails, Model.Seller.City, Model.Seller.Country }.Where(s => !string.IsNullOrWhiteSpace(s)));
     var notice = Context.Request.Query["notice"].ToString();
+    var scope = Model.OtherStores ? "market" : null;
+    bool MatchesStatus(SellerListingCard card, string? value) => value switch
+    {
+        "approved" => card.Listing.Product.ApprovalStatus == "approved",
+        "pending" => card.Listing.Product.ApprovalStatus == "pending",
+        "out-of-stock" => card.OutOfStock,
+        _ => true
+    };
+    var statusFilters = new (string? Value, string Label)[] {
+        (null, "All"), ("approved", "Approved"), ("pending", "Pending"), ("out-of-stock", "Out of stock")
+    }.Select(filter => (filter.Value, filter.Label, Count: Model.Listings.Count(card => MatchesStatus(card, filter.Value))));
+    var visibleListings = Model.Listings.Where(card => MatchesStatus(card, Model.Status)).ToList();
 }
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Marketplace | Stock Mind</title>
+    <title>My listings | Stock Mind</title>
     <link rel="stylesheet" href="/seller/stockmind_seller_center/seller-shared.css">
     <link rel="stylesheet" href="/seller/stockmind_seller_center/seller-tabs.css">
-    <link rel="stylesheet" href="/seller/stockmind_seller_center/marketplace.css">
-    <link rel="stylesheet" href="/css/stock-brand.css">
+    <link rel="stylesheet" href="~/seller/stockmind_seller_center/marketplace.css" asp-append-version="true">
+    <link rel="stylesheet" href="/category/market-cart.css?v=quantity-confirm-2">
+    <link rel="stylesheet" href="~/css/stock-brand.css" asp-append-version="true">
     <link rel="stylesheet" href="/components/footer.css">
     <link rel="stylesheet" href="/responsive.css?v=site-responsive-2">
     <script defer src="/seller/stockmind_seller_center/mvc-marketplace.js"></script>
+    <script defer src="/category/market-cart.js?v=quantity-confirm-2"></script>
 </head>
 <body data-seller-page="marketplace">
     <partial name="_StockNavigation" />
@@ -25,9 +39,9 @@
     <main class="sm-page seller-marketplace">
         <header class="sm-heading">
             <div>
-                <span class="sm-eyebrow">STOCK MIND MARKETPLACE</span>
-                <h1>Turn surplus into opportunity.</h1>
-                <p>Publish extra inventory for other businesses and buyers. Approved listings also appear on the Category page.</p>
+                <span class="sm-eyebrow">SELLER WORKSPACE</span>
+                <h1>Listings</h1>
+                <p>Manage your catalog and browse stock from other stores.</p>
             </div>
             <a class="sm-btn sm-btn-primary" asp-action="Listings" asp-route-add="true" asp-route-category="@Model.Category" asp-route-q="@Model.Query" asp-route-offer="@Model.Offer" asp-fragment="listing-form">+ Add a product</a>
         </header>
@@ -47,10 +61,39 @@
             </section>
         }
 
-        <form class="market-filters" asp-action="Listings" method="get" asp-fragment="products">
-            <div class="market-grid">
-                <label>Search listings <input name="q" type="search" value="@Model.Query" placeholder="Product, category, seller..."></label>
-                <label>Filter category
+        <nav class="listing-scope" aria-label="Choose listings">
+            <a asp-action="Listings" class="@(!Model.OtherStores ? "is-active" : null)" aria-current="@(!Model.OtherStores ? "page" : null)">
+                My listings
+            </a>
+            <a asp-action="Listings" asp-route-scope="market" class="@(Model.OtherStores ? "is-active" : null)" aria-current="@(Model.OtherStores ? "page" : null)">
+                Other stores
+            </a>
+        </nav>
+
+        <section id="products" aria-labelledby="products-heading">
+            <header class="listing-heading">
+                <div>
+                    <h2 id="products-heading">@(Model.OtherStores ? "Products from other stores" : "My store products")</h2>
+                    <p>@(Model.OtherStores ? "Browse approved listings from other sellers." : $"Manage products listed by {Model.Seller.StoreName}.")</p>
+                </div>
+                @if (!Model.OtherStores)
+                {
+                    <nav class="listing-status-filters" aria-label="Filter by listing status">
+                        @foreach (var filter in statusFilters)
+                        {
+                            <a class="@(filter.Value == Model.Status ? "is-active" : null)" aria-current="@(filter.Value == Model.Status ? "true" : null)"
+                               asp-action="Listings" asp-route-category="@Model.Category" asp-route-q="@Model.Query" asp-route-offer="@Model.Offer"
+                               asp-route-status="@filter.Value" asp-fragment="products">@filter.Label <span>@filter.Count</span></a>
+                        }
+                    </nav>
+                }
+            </header>
+
+            <form class="listing-filters" asp-action="Listings" method="get" asp-fragment="products">
+                <input type="hidden" name="scope" value="@scope">
+                <input type="hidden" name="status" value="@Model.Status">
+                <label>Search <input name="q" type="search" value="@Model.Query" placeholder="Product, category or store"></label>
+                <label>Category
                     <select name="category">
                         <option value="0">All categories</option>
                         @foreach (var category in Model.Categories)
@@ -59,82 +102,143 @@
                         }
                     </select>
                 </label>
-            </div>
-            <input type="hidden" name="offer" value="@Model.Offer">
-            <button class="sm-btn sm-btn-secondary" type="submit">Apply filters</button>
-        </form>
+                <label>Selling method
+                    <select name="offer">
+                        <option value="">All offers</option>
+                        <option value="regular" selected="@(Model.Offer == "regular")">Buy by quantity</option>
+                        <option value="whole_lot" selected="@(Model.Offer == "whole_lot")">Whole lots</option>
+                    </select>
+                </label>
+                <button class="sm-btn sm-btn-secondary" type="submit">Apply filters</button>
+            </form>
 
-        @if (Model.StoreCategory is not null)
-        {
-            <div class="marketplace-store-context market-message">
-                <span>@Model.Seller.StoreName's store category is @Model.StoreCategory. Your listings are included across categories.</span>
-                <a asp-action="StoreProfile">Edit store category</a>
-            </div>
-        }
-        <nav class="sm-lot-filter" aria-label="Selling method">
-            @foreach (var filter in new[] { (Value: (string?)null, Label: "All products"), (Value: "regular", Label: "Buy by quantity"), (Value: "whole_lot", Label: "Whole lots") })
+            @if (visibleListings.Count == 0)
             {
-                <a class="sm-lot-filter__btn @(Model.Offer == filter.Value ? "is-active" : "")" aria-current="@(Model.Offer == filter.Value ? "true" : null)" asp-action="Listings" asp-route-q="@Model.Query" asp-route-category="@Model.Category" asp-route-offer="@filter.Value" asp-fragment="products">@filter.Label</a>
+                <div class="listing-empty">
+                    <strong>No listings to show</strong>
+                    <p>Try a different search or reset the filters.</p>
+                    <a class="sm-btn sm-btn-secondary" asp-action="Listings" asp-route-scope="@scope" asp-fragment="products">Reset filters</a>
+                </div>
             }
-        </nav>
-
-        <section id="products" aria-labelledby="products-heading">
-            <header class="market-row">
-                <div><h2 id="products-heading">Available products</h2><p class="sm-muted">@Model.Listings.Count @(Model.Listings.Count == 1 ? "listing" : "listings")</p></div>
-                <a class="sm-btn sm-btn-secondary" asp-controller="Market" asp-action="Index" asp-route-category="@(Model.Category == 0 ? null : (int?)Model.Category)" asp-route-offer="@Model.Offer">Open Category page &#8599;</a>
-            </header>
-            @if (Model.Listings.Count == 0)
+            else
             {
-                <p class="sm-card market-message">No listings match these filters.</p>
-            }
-            <div class="sm-products">
-                @foreach (var listing in Model.Listings)
-                {
-                    var product = listing.Product;
-                    var own = product.SellerId == Model.Seller.SellerId;
-                    var whole = listing.SellingMethod == "whole_lot";
-                    var approval = listing.Status == "sold" ? "Sold" : product.ApprovalStatus switch
+                <div class="listing-grid">
+                    @foreach (var card in visibleListings)
                     {
-                        "approved" when listing.Status == "active" => "Approved for marketplace",
-                        "approved" => "Approved",
-                        "rejected" => "Changes requested",
-                        _ => "Pending review"
-                    };
-                    var itemLocation = string.Join(", ", new[] { product.Seller.LocationDetails, product.Seller.City, product.Seller.Country }.Where(s => !string.IsNullOrWhiteSpace(s)));
-                    <article class="sm-market-card">
-                        <div class="sm-market-image"><partial name="_Photo" model="product" /></div>
-                        <div class="sm-market-body">
-                            <div class="market-row"><span class="sm-pill">@product.Category.CategoryName</span><span class="sm-pill sm-sale-type">@(whole ? "Whole Lot" : "Buy by Quantity")</span><small class="sm-muted">@itemLocation</small></div>
-                            <h3>@product.ProductName</h3>
-                            <span class="sm-muted">@product.Seller.StoreName &middot; @(product.ProductCondition ?? "Condition unspecified")</span>
-                            @if (own)
-                            {
-                                <span class="sm-listing-review-status is-@product.ApprovalStatus">@approval</span>
-                                @if (!string.IsNullOrWhiteSpace(product.RejectionReason)) { <p class="sm-muted">@product.RejectionReason</p> }
-                            }
-                            <div class="sm-market-price">JOD @Commerce.Price(listing).ToString("N2") <small>/ @(whole ? "entire lot" : "unit")</small></div>
-                            <p class="sm-muted">@listing.ListingQuantity units available &middot; @(whole ? $"{listing.LotUnits} units per lot" : $"Minimum order: {listing.MinOrderQuantity}")</p>
-                            @if (!string.IsNullOrWhiteSpace(product.Description)) { <p class="sm-muted">@product.Description</p> }
-                            <div class="sm-market-actions">
-                                @if (own)
+                        var listing = card.Listing;
+                        var product = listing.Product;
+                        var own = !Model.OtherStores;
+                        var whole = listing.SellingMethod == "whole_lot";
+                        var price = whole ? listing.LotPrice : listing.UnitPrice;
+                        var hasPrice = price is > 0m;
+                        var approval = listing.Status == "sold" ? ("Sold", "sold") : product.ApprovalStatus switch
+                        {
+                            "approved" when listing.Status == "active" => ("Approved", "approved"),
+                            "approved" => ("Approved · inactive", "approved"),
+                            "rejected" => ("Changes requested", "rejected"),
+                            _ => ("Pending review", "pending")
+                        };
+                        var canBuy = !own && !card.OutOfStock && hasPrice;
+                        var minimumOrder = Commerce.Minimum(listing);
+                        <article class="listing-card">
+                            <div class="listing-media">
+                                <partial name="_Photo" model="product" />
+                                <div class="listing-card-badges">
+                                    @if (own)
+                                    {
+                                        <span class="listing-badge listing-badge-@approval.Item2">@approval.Item1</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="listing-badge @(canBuy ? "listing-badge-approved" : "listing-badge-sold")">@(canBuy ? "In stock" : "Unavailable")</span>
+                                    }
+                                    <span class="listing-badge listing-badge-method">@(whole ? "Whole lot" : "Buy by quantity")</span>
+                                </div>
+                            </div>
+
+                            <div class="listing-card-body">
+                                <div class="listing-identity">
+                                    <p class="listing-category">@product.Category.CategoryName</p>
+                                    <h3>@product.ProductName</h3>
+                                    <p class="listing-store"><span>@product.Seller.StoreName</span> <span aria-hidden="true">·</span> @(product.ProductCondition ?? "Condition unspecified")</p>
+                                </div>
+                                <div class="listing-price">
+                                    @if (hasPrice)
+                                    {
+                                        <strong>JOD @price!.Value.ToString("N2")</strong><span>per @(whole ? "entire lot" : "unit")</span>
+                                    }
+                                    else
+                                    {
+                                        <strong class="listing-price-missing">Price not set</strong>
+                                    }
+                                </div>
+                                <dl class="listing-inventory">
+                                    <div><dt>Available</dt><dd class="@(card.OutOfStock ? "is-low" : null)">@card.AvailableUnits.ToString("N0") @(card.AvailableUnits == 1 ? "unit" : "units")</dd></div>
+                                    <div><dt>@(whole ? "Units per lot" : "Min. order")</dt><dd>@(whole ? listing.LotUnits?.ToString("N0") ?? "—" : listing.MinOrderQuantity.ToString("N0"))</dd></div>
+                                </dl>
+                                @if (own && card.StoreUnits > card.AvailableUnits)
                                 {
-                                    <a class="sm-btn sm-btn-primary" asp-action="Listings" asp-route-edit="@product.ProductId" asp-route-category="@Model.Category" asp-route-q="@Model.Query" asp-route-offer="@Model.Offer" asp-fragment="listing-form">Edit your listing</a>
-                                    <a class="sm-btn sm-btn-secondary" asp-controller="Surplus" asp-action="Index" asp-route-productId="@product.ProductId">Analyze</a>
-                                    <form asp-action="Archive" asp-route-id="@product.ProductId" method="post" data-confirm-archive>
-                                        <button class="sm-btn sm-btn-secondary" type="submit">Archive</button>
-                                    </form>
+                                    <p class="listing-stock-note">@card.StoreUnits.ToString("N0") free across the store</p>
+                                }
+                                @if (own && !hasPrice)
+                                {
+                                    <p class="listing-warning">Set a @(whole ? "lot" : "unit") price to offer this product for sale.</p>
+                                }
+                                @if (own && !string.IsNullOrWhiteSpace(product.RejectionReason))
+                                {
+                                    <p class="listing-warning">@product.RejectionReason</p>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(product.Description))
+                                {
+                                    <p class="listing-description">@product.Description</p>
+                                }
+
+                                @if (own && SellerBundleStock.IsBundle(product))
+                                {
+                                    <div class="listing-actions"><a class="sm-btn sm-btn-primary" asp-controller="Surplus" asp-action="Center">Manage bundle</a></div>
+                                }
+                                else if (own)
+                                {
+                                    <div class="listing-actions listing-owner-actions">
+                                        <a class="sm-btn sm-btn-primary" asp-action="Listings" asp-route-edit="@product.ProductId" asp-route-category="@Model.Category"
+                                           asp-route-q="@Model.Query" asp-route-offer="@Model.Offer" asp-route-status="@Model.Status" asp-fragment="listing-form">Edit listing</a>
+                                        <a class="sm-btn sm-btn-secondary" asp-controller="Surplus" asp-action="Index" asp-route-productId="@product.ProductId">Analyze</a>
+                                        <form asp-action="Archive" asp-route-id="@product.ProductId" method="post" data-confirm-archive>
+                                            <button class="sm-btn sm-btn-secondary listing-archive" type="submit" title="Archive listing" aria-label="Archive @product.ProductName">
+                                                Archive
+                                            </button>
+                                        </form>
+                                    </div>
                                 }
                                 else
                                 {
-                                    <a class="sm-btn sm-btn-secondary" asp-controller="Market" asp-action="Details" asp-route-id="@listing.ListingId">View listing</a>
+                                    <div class="listing-actions listing-buyer-actions">
+                                        <a class="sm-btn sm-btn-secondary" asp-controller="Market" asp-action="Details" asp-route-id="@listing.ListingId">View details</a>
+                                        @if (canBuy)
+                                        {
+                                            <form class="seller-market-cart-form" asp-controller="Cart" asp-action="Set" asp-route-id="@listing.ListingId"
+                                                  method="post" data-cart-add-form data-product-name="@product.ProductName"
+                                                  data-unit-label="@(whole ? "lot" : "unit")"
+                                                  data-unit-price="@price!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+                                                <label>
+                                                    <span>@(whole ? "Lots" : "Quantity")</span>
+                                                    <input type="number" name="quantity" min="@minimumOrder" max="@(whole ? 1 : card.AvailableUnits)" value="@minimumOrder"
+                                                           step="1" inputmode="numeric" required aria-label="@(whole ? "Number of complete lots" : "Order quantity in units")">
+                                                </label>
+                                                <button class="sm-btn sm-btn-primary" type="submit" name="add" value="true">Add to cart</button>
+                                                <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString + "#products")">
+                                            </form>
+                                        }
+                                    </div>
                                 }
                             </div>
-                        </div>
-                    </article>
-                }
-            </div>
+                        </article>
+                    }
+                </div>
+            }
         </section>
     </main>
+    <div id="marketCartToast" class="market-cart-toast" role="status" aria-live="polite"></div>
     <partial name="_StockFooter" />
 </body>
 </html>

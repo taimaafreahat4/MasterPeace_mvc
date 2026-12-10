@@ -1,0 +1,44 @@
+@model GoogleAccountForm
+@{ Layout = null; }
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Continue with Google | Stock Mind</title>
+    <link rel="stylesheet" href="@Url.Content("~/github-assets/login/password-recovery.css")">
+    <link rel="stylesheet" href="@Url.Content("~/github-assets/login/google-account.css")">
+</head>
+<body>
+    <main class="recovery-wrap">
+        <a class="recovery-brand" asp-controller="Home" asp-action="Index">
+            <img src="@Url.Content("~/github-assets/components/logo.png")" alt="">
+            <span>Stock <b>Mind</b></span>
+        </a>
+        <section class="recovery-card">
+            <p class="recovery-eyebrow">VERIFIED GOOGLE ACCOUNT</p>
+            <h1>@(ViewBag.Recovery == true ? "Confirm your account" : ViewBag.NewAccount == true ? "Complete your account" : "Sign in to Stock Mind")</h1>
+            <p class="recovery-copy google-confirm-email">@ViewBag.GoogleEmail</p>
+            <form asp-controller="GoogleAccount" asp-action="Complete" method="post">
+                <label asp-for="Role">Account role</label>
+                <select asp-for="Role">
+                    <option value="">Select Buyer or Seller</option>
+                    <option value="buyer">Buyer</option>
+                    <option value="seller">Seller</option>
+                </select>
+                @if (ViewBag.NewAccount == true)
+                {
+                    <label asp-for="FullName">Full name</label><input asp-for="FullName" autocomplete="name" required>
+                    <label asp-for="Phone">Phone</label><input asp-for="Phone" type="tel" autocomplete="tel" required>
+                    <label asp-for="Country">Country</label><input asp-for="Country" autocomplete="country-name" required>
+                    <label asp-for="City">City</label><input asp-for="City" autocomplete="address-level2" required>
+                    <label asp-for="StreetAddress">Street address</label><input asp-for="StreetAddress" autocomplete="street-address" required>
+                }
+                <div asp-validation-summary="All" class="google-confirm-errors" role="alert"></div>
+                <button type="submit">@(ViewBag.Recovery == true ? "Set a new password" : ViewBag.NewAccount == true ? "Create account" : "Sign in")</button>
+            </form>
+            <a class="back-link" asp-controller="Account" asp-action="Login">← Back to login</a>
+        </section>
+    </main>
+</body>
+</html>

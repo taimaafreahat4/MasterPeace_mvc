@@ -114,6 +114,7 @@
         chip.className = "t-chip";
         chip.textContent = review.tag || (review.category === "selling-experience" ? "Selling experience" :
             review.category === "buying-experience" ? "Buying experience" :
+            review.category === "order-feedback" ? "Order experience" :
             review.id.startsWith("SM-") ? "Order experience" : "Merchant feedback");
         foot.appendChild(chip);
 

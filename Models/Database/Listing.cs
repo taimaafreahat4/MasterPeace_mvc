@@ -9,6 +9,8 @@ public partial class Listing
 
     public long ProductId { get; set; }
 
+    public long? FulfillmentLocationId { get; set; }
+
     public string SellingMethod { get; set; } = null!;
 
     public decimal? UnitPrice { get; set; }
@@ -34,4 +36,6 @@ public partial class Listing
     public virtual ICollection<OrderItem> OrderItems { get; set; } = new List<OrderItem>();
 
     public virtual Product Product { get; set; } = null!;
+
+    public virtual SellerLocation? FulfillmentLocation { get; set; }
 }

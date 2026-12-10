@@ -20,7 +20,30 @@ internal static class SellerSubscriptions
     internal static Task<long> SellerId(StockMindDb db, long userId, CancellationToken token = default)
         => db.SellerProfiles.Where(s => s.UserId == userId).Select(s => s.SellerId).SingleAsync(token);
 
-    internal static async Task<bool> CanRecommend(StockMindDb db, long sellerId, bool allowDemo, CancellationToken token = default)
+    internal static async Task<int> FreeTrialsRemaining(StockMindDb db, long sellerId, CancellationToken token = default)
+    {
+        var used = await db.Set<SellerFreePlan>().Where(f => f.SellerId == sellerId)
+            .Select(f => (int?)f.AiTrialRunsUsed).SingleOrDefaultAsync(token) ?? 0;
+        return Math.Clamp(2 - used, 0, 2);
+    }
+
+    internal static async Task<bool> CanUseAi(StockMindDb db, long sellerId, bool allowDemo, CancellationToken token = default)
         => await HasPremium(db, sellerId, DateTime.UtcNow, allowDemo, token)
-            || await db.Set<SellerFreePlan>().AnyAsync(f => f.SellerId == sellerId && f.RecommendationUsedAt == null, token);
+            || await FreeTrialsRemaining(db, sellerId, token) > 0;
+
+    // Call inside the short commerce transaction, after Ollama has returned successfully.
+    internal static async Task<bool> ConsumeAiTrial(StockMindDb db, long sellerId, bool allowDemo, CancellationToken token = default)
+    {
+        if (await HasPremium(db, sellerId, DateTime.UtcNow, allowDemo, token)) return true;
+        var free = await db.Set<SellerFreePlan>().FindAsync([sellerId], token);
+        if (free is null)
+        {
+            free = new SellerFreePlan { SellerId = sellerId };
+            db.Add(free);
+        }
+        if (free.AiTrialRunsUsed >= 2) return false;
+        free.AiTrialRunsUsed++;
+        free.RecommendationUsedAt ??= DateTime.UtcNow;
+        return true;
+    }
 }

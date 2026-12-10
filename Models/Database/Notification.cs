@@ -20,4 +20,18 @@ public partial class Notification
     public DateTime CreatedAt { get; set; }
 
     public virtual User User { get; set; } = null!;
+
+    public string? GetTrackedOrderNumber()
+    {
+        const string prefix = "Order ";
+        if (!Body.StartsWith(prefix, StringComparison.Ordinal)) return null;
+
+        var end = NotificationType switch
+        {
+            "shipping" => Body.IndexOf(':', prefix.Length),
+            "order" => Body.IndexOf(" is being processed.", prefix.Length, StringComparison.Ordinal),
+            _ => -1
+        };
+        return end > prefix.Length ? Body[prefix.Length..end] : null;
+    }
 }

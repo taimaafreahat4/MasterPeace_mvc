@@ -6,6 +6,7 @@ namespace StockMind.Data;
 public partial class StockMindDb
 {
     public DbSet<RegistrationProfile> RegistrationProfiles => Set<RegistrationProfile>();
+    public DbSet<GoogleAccountLink> GoogleAccountLinks => Set<GoogleAccountLink>();
 
     partial void OnModelCreatingPartial(ModelBuilder modelBuilder)
     {
@@ -17,6 +18,12 @@ public partial class StockMindDb
         profile.Property(p => p.PhotoType).HasMaxLength(20);
         profile.HasIndex(p => p.Username).IsUnique();
         profile.HasOne(p => p.User).WithOne().HasForeignKey<RegistrationProfile>(p => p.UserId).OnDelete(DeleteBehavior.NoAction);
+
+        var google = modelBuilder.Entity<GoogleAccountLink>();
+        google.ToTable("GoogleAccountLinks", "dbo");
+        google.HasKey(link => link.Subject);
+        google.Property(link => link.Subject).HasMaxLength(255).IsUnicode(false).UseCollation("Latin1_General_100_BIN2");
+        google.HasOne(link => link.User).WithOne().HasForeignKey<GoogleAccountLink>(link => link.UserId);
     }
 
     private static void OnModelCreatingFinancialFeatures(ModelBuilder modelBuilder)

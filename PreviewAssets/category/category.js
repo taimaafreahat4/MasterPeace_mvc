@@ -2,6 +2,16 @@
 document.addEventListener("DOMContentLoaded", () => {
     "use strict";
 
+    document.querySelectorAll(".market-page .category-image img").forEach(image => {
+        const usePlaceholder = () => {
+            if (image.classList.contains("category-placeholder")) return;
+            image.src = "/github-assets/Images/product-placeholder.svg";
+            image.classList.add("category-placeholder");
+        };
+        image.addEventListener("error", usePlaceholder);
+        if (image.complete && image.naturalWidth === 0) usePlaceholder();
+    });
+
     // =========================
     // ELEMENTS
     // =========================
@@ -165,7 +175,8 @@ document.addEventListener("DOMContentLoaded", () => {
             id: String(item.id),
             name: String(item.name || item.title || "Seller Product"),
             price: unitPrice,
-            lotPrice: sellingMethod === "whole_lot" ? Number(item.lotPrice) || unitPrice * quantity : null,
+            lotPrice: sellingMethod === "whole_lot" ? Number(item.lotPrice) || unitPrice * Number(item.lotUnits || quantity) : null,
+            lotUnits: sellingMethod === "whole_lot" ? Math.max(1, Math.floor(Number(item.lotUnits) || quantity || 1)) : null,
             sellingMethod,
             oldPrice: Number(item.oldPrice) || 0,
             minimumOrder: sellingMethod === "whole_lot" ? 1 : Math.max(1, Math.floor(Number(item.minOrder) || 1)),
@@ -197,6 +208,7 @@ document.addEventListener("DOMContentLoaded", () => {
     let browseCategory = "all";
     let currentProduct = null;
     let currentQuantity = 1;
+    let cartAddPending = false;
     let trendsOnly = false;
     let mainImageIndex = 0;
 
@@ -212,7 +224,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function getPrice(product) {
         if (product?.sellingMethod === "whole_lot") {
-            return Number(product.price) * Number(product.quantity || 0);
+            return Number(product.lotPrice) || Number(product.price) * Number(product.lotUnits || product.quantity || 1);
         }
         return Number(product.price) || 0;
     }
@@ -253,25 +265,10 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
-function saveCart(cart) {
-    sessionStorage.setItem(CART_KEY, JSON.stringify(cart));
-
-    updateCartCount();
-
-    window.dispatchEvent(new Event("cartUpdated"));
-}
-function updateCartCount() {
-    const cart = getCart();
-
-    const count = cart.length;
-
-    document.querySelectorAll(
-        "[data-cart-count], .cart-count"
-    ).forEach(badge => {
-        badge.textContent = String(count);
-        badge.hidden = count === 0;
-    });
-}
+    function saveCart(cart) {
+        sessionStorage.setItem(CART_KEY, JSON.stringify(cart));
+        window.dispatchEvent(new Event("cartUpdated"));
+    }
 
     function showNotice(message) {
         let notice = $("#categoryNotice");
@@ -279,21 +276,8 @@ function updateCartCount() {
         if (!notice) {
             notice = document.createElement("div");
             notice.id = "categoryNotice";
+            notice.className = "category-notice";
             notice.setAttribute("role", "status");
-
-            notice.style.cssText = `
-                position:fixed;
-                right:24px;
-                bottom:24px;
-                z-index:9999;
-                max-width:calc(100% - 32px);
-                padding:14px 20px;
-                border-radius:12px;
-                background:#061735;
-                color:white;
-                box-shadow:0 8px 30px rgba(0,0,0,.18);
-                font:600 14px Arial,sans-serif;
-            `;
 
             document.body.appendChild(notice);
         }
@@ -312,22 +296,28 @@ function updateCartCount() {
     // CART
     // =========================
 
-    function submitDatabaseAction(url, fields) {
-        const form = document.getElementById("github-market-action");
-        form.action = url;
-        form.method = "post";
-        for (const [name, value] of Object.entries(fields)) {
-            const input = document.createElement("input");
-            input.type = "hidden";
-            input.name = name;
-            input.value = value;
-            form.append(input);
-        }
-        form.submit();
+    function showCartAdded(product) {
+        if (currentProduct !== product || !addToCartButton) return;
+        addToCartButton.textContent = "Added to cart ✓";
+        window.clearTimeout(showCartAdded.timer);
+        showCartAdded.timer = window.setTimeout(() => {
+            if (currentProduct === product && addToCartButton.textContent === "Added to cart ✓") {
+                addToCartButton.textContent = product.sellingMethod === "whole_lot" ? "Buy Entire Lot" : "Add to Cart";
+            }
+        }, 1400);
     }
 
-    function addProductToCart(product, quantity, category = currentCategory) {
-        if (!product) return;
+    function setDatabaseFavorite(id, isFavorite, count) {
+        const favorites = new Set((databaseMarket.favorites || []).map(String));
+        if (isFavorite) favorites.add(String(id));
+        else favorites.delete(String(id));
+        databaseMarket.favorites = [...favorites];
+        if (window.stockMindDatabaseHome) window.stockMindDatabaseHome.favoritesCount = count;
+        window.dispatchEvent(new Event("favoritesUpdated"));
+    }
+
+    async function addProductToCart(product, quantity, category = currentCategory) {
+        if (!product || cartAddPending) return;
 
         if (
             product.sellerProduct &&
@@ -342,55 +332,73 @@ function updateCartCount() {
             return;
         }
 
-        if (databaseMarket) {
-            const accountRole = window.stockMindDatabaseHome?.user?.role;
-            if (accountRole === "admin") {
-                showNotice("Administrator accounts cannot place marketplace orders.");
-                return;
-            }
-            submitDatabaseAction(databaseMarket.cartUrl, { id: product.id, quantity, add: true });
+        const accountRole = databaseMarket && window.stockMindDatabaseHome?.user?.role;
+        if (accountRole === "admin") {
+            showNotice("Administrator accounts cannot place marketplace orders.");
             return;
         }
 
         const minimum = getMinimum(product);
-        const amount = product.sellingMethod === "whole_lot" ? 1 : Math.max(
-            minimum,
-            Math.floor(Number(quantity) || minimum)
-        );
-
-        if (
-            product.sellerProduct &&
-            amount > Number(product.quantity)
-        ) {
-            showNotice(
-                `Only ${product.quantity} units are available.`
-            );
+        const amount = product.sellingMethod === "whole_lot"
+            ? 1
+            : Math.max(minimum, Math.floor(Number(quantity) || minimum));
+        const availableUnits = Number(product.quantity) || 0;
+        const unitsPerPurchase = product.sellingMethod === "whole_lot"
+            ? Math.max(1, Math.floor(Number(product.lotUnits) || availableUnits || 1))
+            : amount;
+        if (product.sellerProduct && unitsPerPurchase > availableUnits) {
+            showNotice("Only " + availableUnits + " units are available.");
             return;
         }
 
-        const cart = getCart();
-        const existing = cart.find(
-            item => String(item.id) === String(product.id)
-        );
+        const cart = databaseMarket ? [] : getCart();
+        const existing = cart.find(item => String(item.id) === String(product.id));
+        if (!databaseMarket && existing && product.sellingMethod === "whole_lot") {
+            showNotice("This complete lot is already in your cart.");
+            return;
+        }
+        if (!databaseMarket && existing && Number(existing.quantity || 0) + amount > availableUnits) {
+            showNotice("Only " + availableUnits + " units are available.");
+            return;
+        }
+
+        const lotUnits = Math.max(1, Math.floor(Number(product.lotUnits) || availableUnits || 1));
+        if (databaseMarket) {
+            cartAddPending = true;
+            addToCartButton.disabled = true;
+
+            try {
+                const body = new FormData(document.getElementById("github-market-action"));
+                body.set("id", product.id);
+                body.set("quantity", String(amount));
+                body.set("add", "true");
+
+                const response = await fetch(databaseMarket.cartUrl, {
+                    method: "POST",
+                    credentials: "same-origin",
+                    headers: { "X-Requested-With": "XMLHttpRequest", "Accept": "application/json" },
+                    body
+                });
+                const result = await response.json();
+                if (!response.ok || !result?.success || !Number.isInteger(result.cartCount) || result.cartCount < 0) {
+                    showNotice(result?.message || "Could not add to your cart. Please try again.");
+                    return;
+                }
+
+                window.stockMindDatabaseHome.cartCount = result.cartCount;
+                window.dispatchEvent(new Event("cartUpdated"));
+                showCartAdded(product);
+            } catch {
+                showNotice("Could not add to your cart. Please try again.");
+            } finally {
+                cartAddPending = false;
+                if (currentProduct === product) addToCartButton.disabled = false;
+            }
+            return;
+        }
 
         if (existing) {
-            if (product.sellingMethod === "whole_lot") {
-                showNotice("This complete lot is already in your cart.");
-                return;
-            }
-            const newQuantity = Number(existing.quantity || 0) + amount;
-
-            if (
-                product.sellerProduct &&
-                newQuantity > Number(product.quantity)
-            ) {
-                showNotice(
-                    `Only ${product.quantity} units are available.`
-                );
-                return;
-            }
-
-            existing.quantity = newQuantity;
+            existing.quantity = Number(existing.quantity || 0) + amount;
         } else {
             cart.push({
                 id: product.id,
@@ -399,9 +407,9 @@ function updateCartCount() {
                 unitPrice: Number(product.price) || 0,
                 minimum: minimum,
                 quantity: amount,
-                maxQuantity: product.sellingMethod === "whole_lot" ? 1 : Number(product.quantity) || undefined,
+                maxQuantity: product.sellingMethod === "whole_lot" ? 1 : availableUnits || undefined,
                 sellingMethod: product.sellingMethod || "regular",
-                lotUnits: product.sellingMethod === "whole_lot" ? Number(product.quantity) : null,
+                lotUnits: product.sellingMethod === "whole_lot" ? lotUnits : null,
                 marketplaceListingId: product.marketplaceListingId || null,
                 sellerId: product.sellerId || "",
                 sellerEmail: product.sellerEmail || "",
@@ -413,9 +421,8 @@ function updateCartCount() {
         }
 
         saveCart(cart);
-        showNotice(`${product.name} added to your cart.`);
+        showCartAdded(product);
     }
-
     // =========================
     // PRODUCT LIST
     // =========================
@@ -595,21 +602,57 @@ updateFavoriteIcon();
 
 
 
-favoriteButton.onclick = function(e){
+favoriteButton.onclick = async function(e){
 
     e.stopPropagation();
 
 
     if (databaseMarket) {
         if (window.stockMindDatabaseHome?.user?.role !== "buyer") {
-            location.href = "/Account/Login?role=buyer&returnUrl=" + encodeURIComponent(location.pathname + location.search);
+            showNotice("Sign in as a buyer to save products to favorites.");
             return;
         }
-        submitDatabaseAction(databaseMarket.favoriteUrl, {
-            id: product.id,
-            remove: getFavorites().some(item => item.id === product.id),
-            returnUrl: location.pathname + location.search
-        });
+
+        const wasFavorite = getFavorites().some(item => item.id === product.id);
+        const previousFavorites = [...databaseMarket.favorites];
+        const previousCount = Number(window.stockMindDatabaseHome.favoritesCount) || 0;
+        const nextFavorite = !wasFavorite;
+        favoriteButton.disabled = true;
+        favoriteButton.classList.add("is-saving");
+        setDatabaseFavorite(product.id, nextFavorite, Math.max(0, previousCount + (nextFavorite ? 1 : -1)));
+        updateFavoriteIcon();
+
+        try {
+            const token = document.querySelector('#github-market-action input[name="__RequestVerificationToken"]')?.value;
+            if (!token) throw new Error("Missing request token");
+
+            const response = await fetch(databaseMarket.favoriteUrl, {
+                method: "POST",
+                credentials: "same-origin",
+                headers: { "X-Requested-With": "XMLHttpRequest", "Accept": "application/json" },
+                body: new URLSearchParams({
+                    id: product.id,
+                    remove: String(wasFavorite),
+                    __RequestVerificationToken: token
+                })
+            });
+            if (!response.ok) throw new Error("Favorite request failed");
+
+            const result = await response.json();
+            if (!result.success) throw new Error("Favorite was not saved");
+            setDatabaseFavorite(product.id, result.isFavorite, Number(result.favoritesCount) || 0);
+            updateFavoriteIcon();
+            showNotice(result.isFavorite ? "Added to favorites." : "Removed from favorites.");
+        } catch {
+            databaseMarket.favorites = previousFavorites;
+            if (window.stockMindDatabaseHome) window.stockMindDatabaseHome.favoritesCount = previousCount;
+            window.dispatchEvent(new Event("favoritesUpdated"));
+            updateFavoriteIcon();
+            showNotice("Could not update favorites. Please try again.");
+        } finally {
+            favoriteButton.disabled = false;
+            favoriteButton.classList.remove("is-saving");
+        }
         return;
     }
 
@@ -693,7 +736,9 @@ imageBox.appendChild(favoriteButton);
 
         const fallback = document.createElement("div");
         fallback.className = "image-error";
-        fallback.textContent = "🛍️";
+        fallback.setAttribute("role", "img");
+        fallback.setAttribute("aria-label", `${product.name} image unavailable`);
+        fallback.innerHTML = '<img src="/github-assets/Images/product-placeholder.svg" alt="">';
         fallback.hidden = Boolean(firstImage);
 
         imageBox.append(image, fallback);
@@ -701,6 +746,10 @@ imageBox.appendChild(favoriteButton);
         image.addEventListener("error", () => {
             image.hidden = true;
             fallback.hidden = false;
+        });
+        image.addEventListener("load", () => {
+            image.hidden = false;
+            fallback.hidden = true;
         });
 
         // Rotate through the product's own photos while hovering.
@@ -735,10 +784,12 @@ imageBox.appendChild(favoriteButton);
         cartButton.type = "button";
         const unavailable = product.status === "sold" || product.status === "reserved" || (product.sellerProduct && Number(product.quantity) <= 0);
         cartButton.disabled = unavailable;
-        cartButton.textContent = unavailable ? (product.status === "reserved" ? "Reserved" : "Sold out") : product.sellingMethod === "whole_lot" ? "Buy entire lot" : "Add to Cart";
+        cartButton.textContent = unavailable ? (product.status === "reserved" ? "Reserved" : "Sold out") : product.sellingMethod === "whole_lot" ? "Review complete lot" : "Choose quantity";
         cartButton.setAttribute(
             "aria-label",
-            `Add ${product.name} to cart`
+            product.sellingMethod === "whole_lot"
+                ? `Review ${product.name} and choose the complete lot`
+                : `View ${product.name} details and choose a quantity`
         );
 
 
@@ -823,7 +874,7 @@ imageBox.appendChild(favoriteButton);
         card.append(imageBox, info);
 
         cartButton.addEventListener("click", () => {
-            addProductToCart(product, getMinimum(product), category);
+            openProductDetails(product, category);
         });
 
         detailsButton.addEventListener("click", () => {
@@ -1090,23 +1141,8 @@ imageBox.appendChild(favoriteButton);
     });
 
     // =========================
-    // NAVBAR CART LINK
-    // =========================
-
-    document.querySelectorAll(
-        "[data-open-cart], .navbar-cart-link"
-    ).forEach(button => {
-        button.addEventListener("click", event => {
-            event.preventDefault();
-            window.location.href = "../cart/cart.html";
-        });
-    });
-
-    // =========================
     // START PAGE
     // =========================
-
-    updateCartCount();
 
     const requestedCategory = new URLSearchParams(location.search).get("category");
     showProducts(normalizeCategory(requestedCategory) || "all");

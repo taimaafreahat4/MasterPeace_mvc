@@ -1,7 +1,8 @@
 const search = document.querySelector("[data-workspace-search]");
 const filter = document.querySelector("[data-workspace-filter]");
-const rows = [...document.querySelectorAll("[data-workspace-rows] tr")];
+const tableBody = document.querySelector("[data-workspace-rows]");
 function showMatchingRows() {
+    const rows = [...tableBody.querySelectorAll("tr")];
     const query = search.value.trim().toLowerCase();
     const value = filter.value === "completed" ? "delivered" : filter.value;
     for (const row of rows) {
@@ -16,4 +17,16 @@ function showMatchingRows() {
 }
 search.addEventListener("input", showMatchingRows);
 filter.addEventListener("change", showMatchingRows);
+tableBody.addEventListener("workspaceRowsUpdated", () => {
+    showMatchingRows();
+    const counts = {
+        total: tableBody.rows.length,
+        "delivery-pending": tableBody.querySelectorAll("[data-delivery-pending]").length,
+        "in-progress": tableBody.querySelectorAll('[data-filter="processing"], [data-filter="shipped"]').length,
+        delivered: tableBody.querySelectorAll('[data-filter="delivered"]').length
+    };
+    for (const stat of document.querySelectorAll("[data-order-stat]")) {
+        stat.textContent = counts[stat.dataset.orderStat].toLocaleString();
+    }
+});
 showMatchingRows();

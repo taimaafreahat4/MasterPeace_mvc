@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using StockMind.Data;
+using StockMind.Models;
 
 namespace StockMind.Controllers;
 
@@ -62,7 +63,12 @@ public sealed class MarketController(StockMindDb db) : StockController
         if (!visible) return NotFound();
 
         var photo = await db.ListingPhotos.AsNoTracking().SingleOrDefaultAsync(p => p.ProductId == id);
-        if (photo is null) return NotFound();
+        if (photo is null)
+        {
+            var product = await db.Products.AsNoTracking().SingleOrDefaultAsync(p => p.ProductId == id);
+            var demoImage = product is null ? null : ProductPresentation.DemoImage(product);
+            return demoImage is null ? NotFound() : Redirect(demoImage);
+        }
         Response.Headers.CacheControl = "no-store";
         Response.Headers.XContentTypeOptions = "nosniff";
         return File(photo.Content, photo.ContentType);
@@ -82,6 +88,12 @@ public sealed class MarketController(StockMindDb db) : StockController
             db.Favorites.Add(new() { UserId = UserId, ListingId = id });
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
+        if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
+        {
+            var isFavorite = await db.Favorites.AnyAsync(f => f.UserId == UserId && f.ListingId == id);
+            var favoritesCount = await db.Favorites.CountAsync(f => f.UserId == UserId);
+            return Json(new { success = true, isFavorite, favoritesCount });
+        }
         return Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl) : RedirectToAction(nameof(Favorites));
     }
 }

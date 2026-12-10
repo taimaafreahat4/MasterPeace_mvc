@@ -13,7 +13,10 @@ public sealed class ProfileController(StockMindDb db) : StockController
 {
     public override async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
-        if (User.IsInRole("seller") && !await db.SellerProfiles.AsNoTracking().AnyAsync(s => s.UserId == UserId && s.VerificationStatus == "approved"))
+        var isNotificationAction = context.ActionDescriptor.RouteValues["action"]
+            is nameof(Notifications) or nameof(NotificationInbox) or nameof(UnreadNotificationCount) or nameof(Read);
+        if (!isNotificationAction && User.IsInRole("seller")
+            && !await db.SellerProfiles.AsNoTracking().AnyAsync(s => s.UserId == UserId && s.VerificationStatus == "approved"))
         {
             context.Result = RedirectToAction("Index", "Seller", new { notice = "seller-approval-required" });
             return;
@@ -161,14 +164,48 @@ public sealed class ProfileController(StockMindDb db) : StockController
         return Notice("profile-saved", "Profile", nameof(Edit));
     }
 
+    [HttpGet, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> UnreadNotificationCount(CancellationToken cancellationToken)
+        => Json(await db.Notifications.CountAsync(n => n.UserId == UserId && !n.IsRead, cancellationToken));
+
+    [HttpGet, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> NotificationInbox(bool unreadOnly, CancellationToken cancellationToken)
+    {
+        var inbox = db.Notifications.AsNoTracking().Where(n => n.UserId == UserId);
+        var unread = await inbox.CountAsync(n => !n.IsRead, cancellationToken);
+        var notifications = await inbox.Where(n => !unreadOnly || !n.IsRead)
+            .OrderByDescending(n => n.CreatedAt).ThenByDescending(n => n.NotificationId)
+            .Take(15).ToListAsync(cancellationToken);
+
+        return Json(new
+        {
+            unread,
+            items = notifications.Select(item => new
+            {
+                id = item.NotificationId.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                item.Title,
+                message = item.Body,
+                kind = item.NotificationType,
+                item.IsRead,
+                createdAt = DateTime.SpecifyKind(item.CreatedAt, DateTimeKind.Utc),
+                href = item.GetTrackedOrderNumber() is string orderNumber
+                    ? Url.Action("Track", "Orders", new { orderNumber })
+                    : null
+            })
+        });
+    }
+
     public async Task<IActionResult> Notifications() => View(await db.Notifications.Where(n => n.UserId == UserId)
         .OrderByDescending(n => n.CreatedAt).Take(100).ToListAsync());
 
     [HttpPost]
-    public async Task<IActionResult> Read()
+    public async Task<IActionResult> Read(long? notificationId, bool inbox, CancellationToken cancellationToken)
     {
-        await db.Notifications.Where(n => n.UserId == UserId && !n.IsRead).ExecuteUpdateAsync(n => n.SetProperty(x => x.IsRead, true));
-        return RedirectToAction(nameof(Notifications));
+        if (!ModelState.IsValid) return BadRequest();
+        await db.Notifications.Where(n => n.UserId == UserId && !n.IsRead
+                && (notificationId == null || n.NotificationId == notificationId))
+            .ExecuteUpdateAsync(n => n.SetProperty(x => x.IsRead, true), cancellationToken);
+        return inbox ? NoContent() : RedirectToAction(nameof(Notifications));
     }
 }
 

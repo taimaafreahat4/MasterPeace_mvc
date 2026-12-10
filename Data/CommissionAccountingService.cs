@@ -5,6 +5,7 @@ namespace StockMind.Data;
 
 public sealed class CommissionAccountingService(StockMindDb db, BusinessCalendar calendar)
 {
+    public const decimal MarketplaceRate = 0.30m;
     public async Task RecordPaidOrderInCurrentTransactionAsync(long orderId, CancellationToken cancellationToken = default)
     {
         var order = await db.Orders.Include(x => x.Payments).Include(x => x.OrderItems).ThenInclude(x => x.Listing)
@@ -39,7 +40,7 @@ public sealed class CommissionAccountingService(StockMindDb db, BusinessCalendar
             }
             affectedMonths.Add((item.SellerId, settlementMonth));
             var netSales = item.LineTotal;
-            var commission = Math.Round(netSales * 0.30m, 2, MidpointRounding.AwayFromZero);
+            var commission = Math.Round(netSales * MarketplaceRate, 2, MidpointRounding.AwayFromZero);
             var physicalQuantity = checked(item.Quantity * (item.UnitsPerLot ?? 1));
             var product = item.Listing.Product;
             db.MarketplaceCommissionEntries.Add(new MarketplaceCommissionEntry
@@ -60,7 +61,7 @@ public sealed class CommissionAccountingService(StockMindDb db, BusinessCalendar
                 DiscountAmount = 0,
                 RefundAmount = 0,
                 NetProductSales = netSales,
-                CommissionRate = 0.30m,
+                CommissionRate = MarketplaceRate,
                 CommissionAmount = commission,
                 SellerEarnings = netSales - commission,
                 PaymentStatusSnapshot = payment.PaymentStatus,
@@ -104,7 +105,7 @@ public sealed class CommissionAccountingService(StockMindDb db, BusinessCalendar
                     statement = new MonthlyFinancialStatement
                     {
                         SellerId = seller.SellerId, StatementMonth = month, StoreNameSnapshot = seller.StoreName,
-                        Currency = "JOD", CommissionRate = 0.30m, StatementStatus = "Pending", GeneratedAt = DateTime.UtcNow
+                        Currency = "JOD", CommissionRate = MarketplaceRate, StatementStatus = "Pending", GeneratedAt = DateTime.UtcNow
                     };
                     db.MonthlyFinancialStatements.Add(statement);
                 }
@@ -141,7 +142,7 @@ public sealed class CommissionAccountingService(StockMindDb db, BusinessCalendar
         {
             var storeName = await db.SellerProfiles.Where(x => x.SellerId == sellerId).Select(x => x.StoreName).SingleAsync(cancellationToken);
             statement = new MonthlyFinancialStatement { SellerId = sellerId, StatementMonth = month,
-                StoreNameSnapshot = storeName, Currency = "JOD", CommissionRate = 0.30m,
+                StoreNameSnapshot = storeName, Currency = "JOD", CommissionRate = MarketplaceRate,
                 StatementStatus = "Pending", GeneratedAt = DateTime.UtcNow };
             db.MonthlyFinancialStatements.Add(statement);
         }
@@ -174,7 +175,7 @@ public sealed class CommissionAccountingService(StockMindDb db, BusinessCalendar
             SellerId = sellerId, EntryType = "Adjustment", IdempotencyKey = prefix + version,
             StoreNameSnapshot = storeName, ProductNameSnapshot = "Monthly commission rounding reconciliation",
             Currency = "JOD", Quantity = 0, UnitPrice = 0, GrossProductSales = 0, DiscountAmount = 0,
-            RefundAmount = 0, NetProductSales = 0, CommissionRate = 0.30m,
+            RefundAmount = 0, NetProductSales = 0, CommissionRate = MarketplaceRate,
             CommissionAmount = difference, SellerEarnings = -difference, PaymentStatusSnapshot = "paid",
             TransactionAt = now, EligibilityAt = now, SettlementMonth = month, CreatedAt = now
         });

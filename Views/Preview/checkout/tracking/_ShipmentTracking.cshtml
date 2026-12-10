@@ -1,0 +1,158 @@
+@model Order
+@{
+    var orderState = (Model?.OrderStatus ?? "processing").ToLowerInvariant();
+    var currentStep = orderState == "delivered" ? 3 : orderState == "shipped" ? 2 : orderState == "processing" ? 1 : 0;
+    var estimatedDeliveryLocal = orderState is "processing" or "shipped" ? ViewData["EstimatedDeliveryLocal"] as DateTime? : null;
+    var testDelivery = Model is not null && StockMind.Services.TestDelivery.IsScheduled(Model);
+    var duration = testDelivery ? "1 minute (test)" : Model?.EstimatedDeliveryDays is int days ? $"{days} {(days == 1 ? "day" : "days")}" : null;
+    var estimateDate = estimatedDeliveryLocal?.ToString(testDelivery ? "dddd, dd MMM yyyy HH:mm:ss" : "dddd, dd MMM yyyy");
+    var events = Model?.Shipments.SelectMany(shipment => shipment.ShipmentEvents)
+        .DistinctBy(entry => (entry.EventDescription,
+            entry.EventDescription == "Order received" ? Model.CreatedAt : entry.OccurredAt))
+        .OrderByDescending(entry => entry.OccurredAt).ThenByDescending(entry => entry.EventId).ToList();
+}
+<header class="tracking-header" data-order-refresh-complete="@(orderState is "delivered" or "cancelled" ? "true" : null)">
+    <div>
+        <h1>Track your order</h1>
+        <p>Follow your shipment from confirmation to delivery.</p>
+    </div>
+    <div class="tracking-arrival" id="trackingArrival" hidden="@(Model is null || estimatedDeliveryLocal is null)">
+        <i class="bi bi-calendar2-check" aria-hidden="true"></i>
+        <div>
+            <span id="deliveryDateLabel">@(duration is null ? "Estimated delivery" : $"Estimated delivery · within {duration}")</span>
+            <strong id="deliveryDate">@(estimateDate is null ? "—" : $"By {estimateDate}")</strong>
+        </div>
+    </div>
+</header>
+
+<div class="tracking-overview">
+    <section class="tracking-card tracking-progress" aria-labelledby="shipment-progress-title">
+        <header class="tracking-card-heading">
+            <h2 id="shipment-progress-title">Shipment progress</h2>
+            <span id="statusBadge" class="status-badge @(Model is null ? "" : "status-" + orderState)">@(Model is null ? "Loading" : System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(orderState))</span>
+        </header>
+        <p class="tracking-status-message" id="statusMessage" role="status">
+            @if (estimateDate is not null)
+            {
+                <span>Delivery is expected by @estimateDate.</span>
+            }
+            else if (Model is not null && orderState == "processing")
+            {
+                <span>Your order is being processed. The delivery estimate will appear here after the admin confirms it.</span>
+            }
+        </p>
+
+        <ol class="timeline" id="shipmentTimeline" aria-label="Shipment stages" hidden="@(Model is null || orderState == "cancelled")">
+            <li class="timeline-step @(currentStep > 0 ? "completed" : currentStep == 0 ? "active" : "")" data-order-step="0">
+                <span class="circle"><i class="bi bi-bag-check" aria-hidden="true"></i></span>
+                <span>Ordered</span>
+            </li>
+            <li class="timeline-step @(currentStep > 1 ? "completed" : currentStep == 1 ? "active" : "")" data-order-step="1">
+                <span class="circle"><i class="bi bi-box-seam" aria-hidden="true"></i></span>
+                <span>Processing</span>
+            </li>
+            <li class="timeline-step @(currentStep > 2 ? "completed" : currentStep == 2 ? "active" : "")" data-order-step="2">
+                <span class="circle"><i class="bi bi-truck" aria-hidden="true"></i></span>
+                <span>Shipped</span>
+            </li>
+            <li class="timeline-step @(currentStep == 3 ? "active" : "")" data-order-step="3">
+                <span class="circle"><i class="bi bi-house-check" aria-hidden="true"></i></span>
+                <span>Delivered</span>
+            </li>
+        </ol>
+    </section>
+
+    <section class="tracking-card details-card" aria-labelledby="shipment-details-title">
+        <h2 id="shipment-details-title">Shipment details</h2>
+        <dl>
+            <div class="detail">
+                <dt><i class="bi bi-receipt" aria-hidden="true"></i> Order number</dt>
+                <dd id="orderNumber" class="tracking-reference">@(Model?.OrderNumber ?? "—")</dd>
+            </div>
+            <div class="detail">
+                <dt><i class="bi bi-upc-scan" aria-hidden="true"></i> Tracking number</dt>
+                <dd id="trackingNumber">@(Model is null ? "—" : string.Join(", ", Model.Shipments.Select(shipment => shipment.TrackingNumber).Where(number => !string.IsNullOrEmpty(number))))</dd>
+            </div>
+            <div class="detail">
+                <dt><i class="bi bi-calendar3" aria-hidden="true"></i> Order date</dt>
+                <dd id="orderDate">@(Model?.CreatedAt.ToString("yyyy-MM-dd") ?? "—")</dd>
+            </div>
+            @if (Model is not null && (orderState == "processing" || estimateDate is not null))
+            {
+                <div class="detail">
+                    <dt><i class="bi bi-calendar2-check" aria-hidden="true"></i> Estimated delivery</dt>
+                    <dd id="orderDeliveryEstimate">
+                        @(estimateDate is null ? "Awaiting confirmation" : $"By {estimateDate}")
+                        @if (estimateDate is not null && duration is not null)
+                        {
+                            <small>Delivery window · @duration</small>
+                        }
+                    </dd>
+                </div>
+            }
+        </dl>
+    </section>
+</div>
+
+@if (Model is not null)
+{
+    @if (ViewData["CanLeaveOrderFeedback"] is true)
+    {
+        var feedback = ViewData["OrderFeedback"] as SiteFeedback;
+        <section class="tracking-card tracking-action" aria-labelledby="order-feedback-title">
+            <div class="tracking-action-content">
+                <span class="tracking-action-icon"><i class="bi bi-chat-square-heart" aria-hidden="true"></i></span>
+                <div>
+                    <h2 id="order-feedback-title">How was your order?</h2>
+                    @if (feedback is null)
+                    {
+                        <p>Choose a star rating and tell us about your delivery.</p>
+                    }
+                    else
+                    {
+                        <p>@(feedback.ApprovalStatus == "approved" ? "Your feedback was approved and is on the homepage."
+                            : feedback.ApprovalStatus == "rejected" ? "Your feedback was reviewed."
+                            : "Your feedback is waiting for admin approval.")</p>
+                    }
+                </div>
+            </div>
+            <div class="tracking-feedback-tools">
+                @if (feedback is null)
+                {
+                    <div class="tracking-rating-stars" role="group" aria-label="Rate your delivered order">
+                        @for (var score = 1; score <= 5; score++)
+                        {
+                            <a href="@Url.Action("Feedback", "Orders", new { id = Model.OrderId, rating = score })" aria-label="Rate @score out of 5"><i class="bi bi-star" aria-hidden="true"></i></a>
+                        }
+                    </div>
+                }
+                <a class="tracking-primary-button" href="@Url.Action("Feedback", "Orders", new { id = Model.OrderId })">@(feedback is null ? "Leave feedback" : "View feedback")</a>
+            </div>
+        </section>
+    }
+    <section class="tracking-card tracking-events" aria-label="Recorded shipment events">
+        <div class="tracking-events-heading">
+            <div>
+                <span class="tracking-events-kicker">ORDER ACTIVITY</span>
+                <h2>Shipment updates</h2>
+            </div>
+            <a class="tracking-details-link" href="@Url.Action("Details", "Orders", new { id = Model.OrderId })">View order details <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+        </div>
+        @if (events is not { Count: > 0 })
+        {
+            <p class="tracking-events-empty">Your order activity will appear here as its status changes.</p>
+        }
+        else
+        {
+            <ol class="tracking-event-list">
+            @foreach (var entry in events)
+            {
+                <li class="tracking-event">
+                    <span class="tracking-event-marker"><i class="bi bi-check2" aria-hidden="true"></i></span>
+                    <div><strong>@entry.EventDescription</strong><time>@entry.OccurredAt.ToString("dd MMM yyyy · HH:mm") UTC</time></div>
+                </li>
+            }
+            </ol>
+        }
+    </section>
+}

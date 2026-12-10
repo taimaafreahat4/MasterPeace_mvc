@@ -15,6 +15,7 @@
 @if (theme is not null) { <link rel="stylesheet" href="/admin/@theme/@(theme).css" asp-append-version="true"> }
 <link rel="stylesheet" href="~/admin/components/admin-theme.css" asp-append-version="true">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@@1.11.3/font/bootstrap-icons.min.css">
+@await RenderSectionAsync("Styles", required: false)
 </head>
 <body class="admin-theme admin-mvc-workspace @(ViewContext.RouteData.Values["action"]?.ToString() is "Products" or "Support" ? "moderation-page" : "")">
 <partial name="_OriginalAdminSidebar" />

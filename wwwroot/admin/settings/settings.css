@@ -48,7 +48,7 @@
 .email-delivery-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
 .email-settings-status{display:flex;align-items:flex-start;gap:8px;margin:18px 0;padding:12px 14px;border:1px solid #bcebd9;border-radius:11px;background:#effbf6;color:#087b58;font-size:13px;line-height:1.5}
 .email-settings-status .bi{flex:none;margin-top:1px}
-.email-settings-validation:empty{display:none}
+.email-settings-validation:empty,.email-settings-validation.validation-summary-valid{display:none}
 .email-settings-validation:not(:empty){margin:16px 0;padding:12px 14px;border:1px solid #ffd2d2;border-radius:11px;background:#fff5f5;color:#b33131;font-size:13px}
 .email-delivery-form{margin-top:20px}
 @media(max-width:1050px){.settings-grid{grid-template-columns:1fr}}

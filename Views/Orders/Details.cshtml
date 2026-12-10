@@ -1,8 +1,27 @@
 @model Order
-@{ if (User.IsInRole("admin")) Layout = "_AdminWorkspace"; ViewData["Title"] = "Order details"; }
-<div class="page-head"><a asp-action="Index">Orders</a><h1>Order details</h1><p>@Model.OrderNumber · <span class="pill">@Model.OrderStatus</span></p></div>
+@inject StockMind.Data.BusinessCalendar BusinessCalendar
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment Environment
+@{
+    var isAdmin = User.IsInRole("admin");
+    if (isAdmin) Layout = "_AdminWorkspace";
+    ViewData["Title"] = "Order details";
+    var estimatedLocal = Model.EstimatedDeliveryAt is DateTime eta ? BusinessCalendar.ToLocal(eta) : (DateTime?)null;
+    var testDelivery = StockMind.Services.TestDelivery.IsScheduled(Model);
+    var duration = testDelivery ? "1 minute (test)" : Model.EstimatedDeliveryDays == 1 ? "1 day" : $"{Model.EstimatedDeliveryDays} days";
+}
+@section Styles { <link rel="stylesheet" href="/orders/delivery-schedule.css" asp-append-version="true"> }
+<div class="page-head"><a asp-action="@(isAdmin ? "AdminList" : "Index")">Orders</a><h1>Order details</h1><p>@Model.OrderNumber · <span class="pill">@Model.OrderStatus</span></p></div>
 <div class="grid">
-<section class="panel"><h2>Delivery</h2><p>@Model.ShippingName<br>@Model.ShippingAddress<br>@Model.ShippingCity, @Model.ShippingCountry<br>@Model.ShippingPhone</p>@if (!string.IsNullOrWhiteSpace(Model.DeliveryNotes)) { <p>@Model.DeliveryNotes</p> }</section>
+<section class="panel"><h2>Delivery</h2><p>@Model.ShippingName<br>@Model.ShippingAddress<br>@Model.ShippingCity, @Model.ShippingCountry<br>@Model.ShippingPhone</p>@if (!string.IsNullOrWhiteSpace(Model.DeliveryNotes)) { <p>@Model.DeliveryNotes</p> }
+@if (estimatedLocal is DateTime deliveryAt)
+{
+<div class="delivery-estimate"><span class="delivery-estimate__icon" aria-hidden="true">◷</span><div><strong>Estimated delivery</strong><span>By @deliveryAt.ToString(testDelivery ? "dddd, dd MMM yyyy HH:mm:ss" : "dddd, dd MMM yyyy")</span><small>Delivery window · @duration</small></div></div>
+}
+else if (!User.IsInRole("admin") && Model.OrderStatus == "processing")
+{
+<div class="delivery-estimate delivery-estimate--pending"><span class="delivery-estimate__icon" aria-hidden="true">◷</span><div><strong>Awaiting delivery estimate</strong><span>The delivery estimate will appear after the admin confirms it.</span></div></div>
+}
+</section>
 <section class="panel"><h2>Payment</h2><p>Subtotal @Model.Subtotal.ToString("N2") JOD · Service fee @Model.ServiceFee.ToString("N2") JOD</p><p class="price">@Model.GrandTotal.ToString("N2") JOD</p>
 @foreach (var payment in Model.Payments)
 {
@@ -14,6 +33,29 @@
 }
 </section>
 </div>
+@if (User.IsInRole("admin") && Model.OrderStatus == "processing" && Model.Shipments.Any(shipment => shipment.ShipmentStatus == "processing"))
+{
+<section class="panel delivery-admin-panel" id="delivery-estimate">
+<div><h2>@(estimatedLocal is null ? "Set delivery estimate" : "Update delivery estimate")</h2><p>Choose the delivery window. The customer's tracking page updates after you save.</p></div>
+<form asp-controller="Admin" asp-action="ScheduleDelivery" method="post" class="delivery-schedule-form">
+<input type="hidden" name="orderId" value="@Model.OrderId">
+<label>Delivery within
+<select name="estimatedDays" required>
+<option value="" selected="@(estimatedLocal is null)" disabled>Select delivery window</option>
+@if (Environment.EnvironmentName == Microsoft.Extensions.Hosting.Environments.Development)
+{
+<option value="0" selected="@testDelivery">1 minute (test) · automatically marks as delivered</option>
+}
+@for (var days = 1; days <= 5; days++)
+{
+<option value="@days" selected="@(!testDelivery && Model.EstimatedDeliveryDays == days)">@days @(days == 1 ? "day" : "days")</option>
+}
+</select>
+</label>
+<button type="submit">Save delivery estimate</button>
+</form>
+</section>
+}
 <h2>Items</h2>
 <div class="table-wrap"><table><thead><tr><th>Product</th><th>Quantity</th><th>Total</th>@if (User.IsInRole("buyer") && Model.OrderStatus == "delivered") { <th>Review</th> }</tr></thead><tbody>
 @foreach (var item in Model.OrderItems)

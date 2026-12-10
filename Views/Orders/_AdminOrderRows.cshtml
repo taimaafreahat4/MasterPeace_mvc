@@ -1,0 +1,22 @@
+@model IReadOnlyList<Order>
+@foreach (var order in Model)
+{
+    var canSchedule = order.OrderStatus == "processing" && order.Shipments.Any(shipment => shipment.ShipmentStatus == "processing");
+    var duration = StockMind.Services.TestDelivery.IsScheduled(order) ? "1 minute (test)"
+        : order.EstimatedDeliveryDays == 1 ? "1 day" : $"{order.EstimatedDeliveryDays} days";
+    <tr data-filter="@order.OrderStatus" data-delivery-pending="@(canSchedule && order.EstimatedDeliveryAt is null ? "true" : null)">
+        <td>@order.OrderNumber</td>
+        <td>@order.ShippingName</td>
+        <td>@string.Join(", ", order.OrderItems.Select(item => item.Seller.StoreName).Distinct())</td>
+        <td>JOD @order.GrandTotal.ToString("N2")</td>
+        <td>@order.CreatedAt.ToString("yyyy-MM-dd")</td>
+        <td>
+            <span class="badge @order.OrderStatus">@order.OrderStatus</span>
+            @if (canSchedule || order.OrderStatus == "shipped")
+            {
+                <small class="admin-order-estimate">@(order.EstimatedDeliveryAt is null ? "Awaiting delivery estimate" : $"Delivery within {duration}")</small>
+            }
+        </td>
+        <td><a asp-controller="Orders" asp-action="Details" asp-route-id="@order.OrderId" asp-fragment="@(canSchedule ? "delivery-estimate" : null)">@(canSchedule && order.EstimatedDeliveryAt is null ? "Set delivery estimate" : "View details")</a></td>
+    </tr>
+}

@@ -1,0 +1,540 @@
+@using System.Globalization
+@model RecommendationCenterPageModel
+@{
+    Layout = "_SellerWorkspace";
+    ViewData["Title"] = "AI Recommendations";
+    var scanned = ViewContext.RouteData.Values["action"]?.ToString() == "AnalyzeCatalogBundles";
+    var showProduct = !scanned && ViewContext.HttpContext.Request.Query.ContainsKey("productId");
+    var selected = Model.Inventory.SingleOrDefault(product => product.ProductId == Model.ProductId);
+    var location = Model.Locations.FirstOrDefault(stockLocation => stockLocation.LocationId == Model.LocationId);
+    var canScan = Model.Products.Count > 0 && Model.HasLocations;
+    var previousScan = scanned || Model.CatalogScannedAt.HasValue || Model.CatalogProductsScanned > 0;
+    var scanLabel = previousScan ? "Scan again" : "Scan my store";
+    var transfers = Model.StockIdeas.Count(idea => idea.TargetId.HasValue);
+    var lots = Model.StockIdeas.Count - transfers;
+    var ideaCount = Model.CatalogBundles.Count + Model.StockIdeas.Count;
+    var unitsCovered = Model.Impact.Sum(impact => impact.Units);
+    var pricedUnits = Model.Impact.Sum(impact => impact.PricedUnits);
+    var totalCost = Model.Impact.Sum(impact => impact.Cost);
+    var bundleCost = Model.Impact.FirstOrDefault(impact => impact.Label == "Bundles")?.Cost ?? 0;
+    var transferCost = Model.Impact.FirstOrDefault(impact => impact.Label == "Transfers")?.Cost ?? 0;
+    var demandRows = Model.Inventory.OrderByDescending(item => item.Forecast30Days.HasValue)
+        .ThenByDescending(item => Math.Max(0, item.Available - item.Reserved)).Take(6).ToList();
+    var chartScale = demandRows.Select(item => Math.Max(Math.Max(0, item.Available - item.Reserved), item.Forecast30Days ?? 0))
+        .Append(1).Max();
+    var activity = Model.Activity;
+    var hasSalesEvidence = Model.Inventory.Any(item => item.Forecast30Days.HasValue);
+    var steps = new[] {
+        ("Scan your store", "Start with your latest stock and sales."),
+        ("Review ideas", "See what to bundle, move or sell as a lot."),
+        ("Choose an action", "Check the quantity and location first."),
+        ("Track progress", "Follow drafts, reservations and transfers.")
+    };
+    static string Percent(decimal value, decimal max) =>
+        (max <= 0 ? 0 : Math.Clamp(value * 100 / max, 0, 100)).ToString("0.##", CultureInfo.InvariantCulture) + "%";
+    static string PriceLabel(decimal? value) => value is decimal amount ? $"JOD {amount:N2}" : "—";
+}
+
+<div class="recommendation-center rec-dashboard">
+    <header class="rd-hero">
+        <div class="rd-hero-copy">
+            <p class="rd-eyebrow"><span aria-hidden="true"></span> AI Recommendations</p>
+            <h1>What should I do with the stock I already have?</h1>
+            <p>Find products to sell together, see where stock could move between branches, and decide what to offer as a whole lot.</p>
+        </div>
+
+        <section class="rd-panel rd-scan" aria-labelledby="scan-title">
+            <div class="rd-scan-icon"><i class="fa-solid fa-boxes-stacked" aria-hidden="true"></i></div>
+            <div>
+                <h2 id="scan-title">Scan my whole store</h2>
+                <p>Stock Mind looks for bundle ideas in your listings and uses branch stock and recent deliveries to find transfer and surplus options.</p>
+            </div>
+            <ul class="rd-pills" aria-label="Scan scope">
+                <li>@Model.Products.Count.ToString("N0") @(Model.Products.Count == 1 ? "product" : "products")</li>
+                <li>@Model.Locations.Count.ToString("N0") @(Model.Locations.Count == 1 ? "location" : "locations")</li>
+                <li>Reserved stock excluded</li>
+            </ul>
+            @if (canScan)
+            {
+                <form class="rd-scan-form" asp-action="AnalyzeCatalogBundles" asp-fragment="bundle-results" method="post" data-catalog-scan>
+                    <input type="hidden" name="productId" value="@Model.ProductId">
+                    <input type="hidden" name="locationId" value="@Model.LocationId">
+                    <button class="sm-btn sm-btn-primary" type="submit"><i class="fa-solid fa-rotate" aria-hidden="true"></i><span data-scan-label>@scanLabel</span></button>
+                    @if (Model.CatalogScannedAt is DateTime scanTime)
+                    {
+                        <small>Last scan <time data-scan-time datetime="@scanTime.ToString("O", CultureInfo.InvariantCulture)">@scanTime.ToString("MMM d, HH:mm", CultureInfo.InvariantCulture) UTC</time></small>
+                    }
+                    else if (!previousScan)
+                    {
+                        <small>Start your first scan</small>
+                    }
+                    <small class="rd-scan-status" role="status" hidden>Checking your store. This may take a moment.</small>
+                </form>
+            }
+            else
+            {
+                <div class="rd-scan-form">
+                    @if (Model.Products.Count == 0)
+                    {
+                        <a class="sm-btn sm-btn-primary" asp-controller="Seller" asp-action="Listings" asp-route-add="true">Add a product</a>
+                    }
+                    @if (!Model.HasLocations)
+                    {
+                        <a class="sm-btn sm-btn-secondary" asp-controller="SellerLocations" asp-action="Index">Set up stock locations</a>
+                    }
+                </div>
+            }
+        </section>
+    </header>
+
+    @if (Model.HasDemoCatalog)
+    {
+        <div class="rd-demo-notice">
+            <span class="rd-tag rd-tag-gold">Sales data note</span>
+            <p>Sales history for the preloaded products is simulated. Stock availability comes from the store's inventory records.</p>
+        </div>
+    }
+
+    <ol class="rd-steps rd-panel" aria-label="How recommendations work">
+        @for (var index = 0; index < steps.Length; index++)
+        {
+            <li><span aria-hidden="true">@(index + 1)</span><div><strong>@steps[index].Item1</strong><p>@steps[index].Item2</p></div></li>
+        }
+    </ol>
+
+    <dl class="rd-metrics" aria-label="Store recommendation summary">
+        <div class="rd-panel rd-stat"><dt>Products in inventory</dt><dd>@Model.Inventory.Count.ToString("N0")</dd><small>@(previousScan ? $"{Model.CatalogProductsScanned:N0} reviewed by AI for bundles" : "Products available for review")</small></div>
+        <div class="rd-panel rd-stat rd-stat-purple"><dt>Ideas available</dt><dd>@ideaCount.ToString("N0")</dd><small>@Model.CatalogBundles.Count.ToString("N0") bundles · @transfers.ToString("N0") transfers · @lots.ToString("N0") lots</small></div>
+        <div class="rd-panel rd-stat"><dt>Units covered by ideas</dt><dd>@unitsCovered.ToString("N0")</dd><small>Unreserved units counted once</small></div>
+        <div class="rd-panel rd-stat rd-stat-gold"><dt>Recorded cost of covered stock</dt><dd>@(pricedUnits > 0 ? totalCost.ToString("N2") : "—") @if (pricedUnits > 0) { <small>JOD</small> }</dd><small>@(pricedUnits > 0 ? $"{pricedUnits:N0} of {unitsCovered:N0} covered units have a cost" : "Shows purchase cost when recorded")</small></div>
+    </dl>
+
+    <section class="rd-section" id="bundle-results" aria-labelledby="bundle-title">
+        <div class="rd-section-head">
+            <div>
+                <h2 id="bundle-title">Bundle ideas</h2>
+                <p>Pair products that go together. Each card shows what’s free at the same location and how many bundles to try.</p>
+            </div>
+            <div class="rd-section-tools">
+                <a class="rec-link" asp-action="Complements">Manage product pairs <span aria-hidden="true">↗</span></a>
+                @if (Model.CatalogBundles.Count > 0)
+                {
+                    <div class="rd-filter" role="group" aria-label="Filter bundle ideas" data-bundle-filters hidden>
+                        <button type="button" data-bundle-filter="all" aria-pressed="true">All @Model.CatalogBundles.Count</button>
+                        <button type="button" data-bundle-filter="ai" aria-pressed="false">AI ideas</button>
+                        <button type="button" data-bundle-filter="confirmed" aria-pressed="false">Confirmed</button>
+                    </div>
+                }
+            </div>
+        </div>
+
+        @if (Model.CatalogBundleMessage is { } message)
+        {
+            <p class="rd-message" role="status"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> @message</p>
+        }
+
+        @if (Model.CatalogBundles.Count > 0)
+        {
+            <p class="rd-dismiss-bar" role="status" data-dismiss-bar hidden><span data-dismiss-message></span> <button type="button" class="rec-link" data-undo-dismiss>Undo</button></p>
+            <div class="rd-bundle-grid" data-bundle-grid>
+                @foreach (var suggestion in Model.CatalogBundles)
+                {
+                    var confirmed = suggestion.ConfirmedPairId.HasValue;
+                    var maxFree = Math.Max(suggestion.ProductFree, suggestion.CompanionFree);
+                    <article class="rd-panel rd-bundle" data-bundle-kind="@(confirmed ? "confirmed" : "ai")">
+                        <div class="rd-card-top">
+                            <span class="rd-tag @(confirmed ? "rd-tag-green" : "rd-tag-purple")">@(confirmed ? "Confirmed pair" : "AI suggestion")</span>
+                            <span><i class="fa-solid fa-location-dot" aria-hidden="true"></i> @suggestion.LocationName</span>
+                        </div>
+                        <h3 class="rd-pair">
+                            @foreach (var (id, name, units, unitPrice) in new[] {
+                                (suggestion.ProductId, suggestion.ProductName, suggestion.ProductUnitsPerBundle, suggestion.Pricing.ProductUnitPrice),
+                                (suggestion.CompanionId, suggestion.CompanionName, suggestion.CompanionUnitsPerBundle, suggestion.Pricing.CompanionUnitPrice) })
+                            {
+                                if (id == suggestion.CompanionId)
+                                {
+                                    <span class="rd-plus" aria-label="plus">+</span>
+                                }
+                                <span class="rd-product">
+                                    @if (Model.ProductPhotos.GetValueOrDefault(id) is { } photo)
+                                    {
+                                        <img class="rd-product-photo" src="@photo" alt="" loading="lazy" decoding="async">
+                                    }
+                                    else
+                                    {
+                                        <span class="rd-product-photo rd-photo-placeholder" aria-hidden="true"><i class="fa-solid fa-box"></i></span>
+                                    }
+                                    <span class="rd-product-label">@name <small>@units per bundle</small></span>
+                                    <span class="rd-unit-price">@(unitPrice.HasValue ? $"{PriceLabel(unitPrice)} each" : "No unit price")</span>
+                                </span>
+                            }
+                        </h3>
+                        <p class="rd-reason"><strong>Why these go together</strong> @suggestion.Reason</p>
+                        <div class="rd-bundle-stock">
+                            <strong>Unreserved stock at @suggestion.LocationName</strong>
+                            @foreach (var (name, free, shade) in new[] { (suggestion.ProductName, suggestion.ProductFree, "rd-fill-stock"), (suggestion.CompanionName, suggestion.CompanionFree, "rd-fill-companion") })
+                            {
+                                <div class="rd-bar-label"><span>@name</span><span class="rd-track" aria-hidden="true"><span class="@shade" style="--fill:@Percent(free, maxFree)"></span></span><b>@free.ToString("N0")</b></div>
+                            }
+                        </div>
+                        <div class="rd-pilot"><span>Suggested trial</span><strong>@suggestion.Quantity.ToString("N0") @(suggestion.Quantity == 1 ? "bundle" : "bundles")</strong></div>
+                        <dl class="rd-bundle-pricing">
+                            <div><dt>Sold separately</dt><dd>@PriceLabel(suggestion.Pricing.SeparateTotal)</dd></div>
+                            <div><dt>Suggested bundle price</dt><dd>@PriceLabel(suggestion.Pricing.SuggestedPrice)</dd></div>
+                            @if (suggestion.Pricing is { SeparateTotal: decimal separate, SuggestedPrice: decimal bundlePrice })
+                            {
+                                var difference = separate - bundlePrice;
+                                <div class="rd-price-difference" data-price-tone="@(difference > 0 ? "saving" : difference < 0 ? "premium" : "even")">
+                                    <dt>Price difference</dt>
+                                    <dd>@(difference == 0 ? "Same total" : $"{PriceLabel(Math.Abs(difference))} {(difference > 0 ? "less" : "more")}")</dd>
+                                </div>
+                            }
+                        </dl>
+                        <footer class="rd-card-actions">
+                            @if (suggestion.ConfirmedPairId is long pairId)
+                            {
+                                <a class="sm-btn sm-btn-primary" asp-action="ReviewBundle" asp-route-complementId="@pairId" asp-route-locationId="@suggestion.LocationId" asp-route-quantity="@suggestion.Quantity">Review bundle <span aria-hidden="true">→</span></a>
+                            }
+                            else
+                            {
+                                <form asp-action="AcceptCatalogPair" method="post">
+                                    <input type="hidden" name="productId" value="@suggestion.ProductId">
+                                    <input type="hidden" name="companionId" value="@suggestion.CompanionId">
+                                    <input type="hidden" name="locationId" value="@suggestion.LocationId">
+                                    <input type="hidden" name="quantity" value="@suggestion.Quantity">
+                                    <input type="hidden" name="reason" value="@suggestion.Reason">
+                                    <button type="submit" class="sm-btn sm-btn-primary">Review bundle <span aria-hidden="true">→</span></button>
+                                </form>
+                            }
+                            <button type="button" class="sm-btn sm-btn-secondary" data-dismiss-bundle hidden>Dismiss</button>
+                        </footer>
+                    </article>
+                }
+            </div>
+            <div class="rd-panel rd-empty" data-empty-filter hidden>
+                <strong>No bundle ideas in this view</strong>
+                <p>Choose another filter or undo the last dismissal.</p>
+            </div>
+        }
+        else
+        {
+            <div class="rd-panel rd-empty">
+                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                <div>
+                    <strong>@(previousScan ? "No bundles available to review" : "Find your first bundle idea")</strong>
+                    <p>@(previousScan ? "Check whether complementary products have unreserved stock at the same location, then scan again." : "List two or more products with stock at the same location, then scan your store.")</p>
+                </div>
+                <a class="sm-btn sm-btn-secondary" asp-controller="SellerLocations" asp-action="Index">View stock by location</a>
+            </div>
+        }
+    </section>
+
+    <section class="rd-section" aria-labelledby="evidence-title">
+        <div class="rd-section-head"><div><h2 id="evidence-title">The data behind the ideas</h2><p>Compare free stock with the recent sales pace and see how much stock cost is represented in each type of idea.</p></div></div>
+        <div class="rd-two">
+            <article class="rd-panel rd-chart">
+                <h3>Stock vs. expected demand</h3>
+                <p>Next 30 days · based on delivered units in the previous 30 days.</p>
+                @if (demandRows.Count > 0)
+                {
+                    <ul class="rd-legend"><li><i class="rd-fill-stock"></i> Free stock</li><li><i class="rd-fill-demand"></i> Expected demand</li></ul>
+                    @if (!hasSalesEvidence)
+                    {
+                        <p class="rd-chart-note">Demand appears once the product has recorded deliveries.</p>
+                    }
+                    <ul class="rd-demand">
+                        @foreach (var item in demandRows)
+                        {
+                            var free = Math.Max(0, item.Available - item.Reserved);
+                            var expected = item.Forecast30Days;
+                            <li>
+                                <a asp-controller="DemandForecast" asp-action="Index" asp-route-productId="@item.ProductId" asp-route-horizonDays="30">@item.Name</a>
+                                <div class="rd-demand-bars">
+                                    <div class="rd-track" aria-hidden="true"><span class="rd-fill-stock" style="--fill:@Percent(free, chartScale)"></span></div>
+                                    @if (expected is int forecast)
+                                    {
+                                        <div class="rd-track" aria-hidden="true"><span class="rd-fill-demand" style="--fill:@Percent(forecast, chartScale)"></span></div>
+                                    }
+                                </div>
+                                <small>@free.ToString("N0") free <span aria-hidden="true">·</span> @(expected.HasValue ? $"{expected.Value:N0} expected" : "No sales data")</small>
+                            </li>
+                        }
+                    </ul>
+                    @if (Model.Inventory.Count > demandRows.Count)
+                    {
+                        <p class="rd-chart-note">Showing @demandRows.Count of @Model.Inventory.Count products. <a href="#store-inventory" class="rec-link">View all inventory</a></p>
+                    }
+                }
+                else
+                {
+                    <p class="rd-chart-note">Stock and sales will appear here after products are added.</p>
+                }
+            </article>
+            <article class="rd-panel rd-chart">
+                <h3>Stock cost by idea type</h3>
+                <p>Recorded purchase cost in JOD. Shared units are counted once, starting with bundles.</p>
+                @if (pricedUnits > 0 && totalCost > 0)
+                {
+                    <div class="rd-donut-layout">
+                        <div class="rd-donut" style="--bundles:@Percent(bundleCost, totalCost);--through-transfers:@Percent(bundleCost + transferCost, totalCost)" aria-hidden="true">
+                            <div><strong>@totalCost.ToString("N2")</strong><span>JOD total</span></div>
+                        </div>
+                        <ul class="rd-cost-legend">
+                            @foreach (var (impact, index) in Model.Impact.Select((impact, index) => (impact, index)))
+                            {
+                                var color = index is 0 ? "rd-fill-stock" : index is 1 ? "rd-fill-demand" : "rd-fill-lot";
+                                <li><i class="@color" aria-hidden="true"></i><span>@impact.Label</span><strong>@(impact.PricedUnits == 0 && impact.Units > 0 ? "Cost missing" : impact.Cost.ToString("N2"))</strong></li>
+                            }
+                        </ul>
+                    </div>
+                    @if (pricedUnits < unitsCovered)
+                    {
+                        <p class="rd-chart-note">@((unitsCovered - pricedUnits).ToString("N0")) covered units are missing a unit cost. The total includes recorded costs only.</p>
+                    }
+                }
+                else
+                {
+                    <p class="rd-chart-note">@(unitsCovered == 0 ? "When ideas cover available stock, its recorded cost will appear here." : pricedUnits == 0 ? "The products in these ideas are missing a recorded unit cost." : "The recorded cost totals JOD 0.00.")</p>
+                }
+            </article>
+        </div>
+    </section>
+
+    <section class="rd-section" aria-labelledby="stock-actions-title">
+        <div class="rd-section-head">
+            <div><h2 id="stock-actions-title">Ideas for individual products</h2><p>Move stock to a branch with stronger sales or offer extra units as one lot.</p></div>
+            <a class="rec-link" href="#product-actions">Review one product <span aria-hidden="true">↓</span></a>
+        </div>
+        @if (Model.StockIdeas.Count > 0)
+        {
+            <div class="rd-two rd-stock-ideas">
+                @foreach (var idea in Model.StockIdeas)
+                {
+                    <article class="rd-panel rd-stock-card">
+                        @if (Model.ProductPhotos.GetValueOrDefault(idea.ProductId) is { } photo)
+                        {
+                            <img class="rd-stock-photo" src="@photo" alt="" loading="lazy" decoding="async">
+                        }
+                        @if (idea.TargetId is long targetId)
+                        {
+                            <div class="rd-card-top"><span class="rd-tag rd-tag-blue">Transfer</span><span>@idea.ProductName</span></div>
+                            <h3>Move @idea.Quantity.ToString("N0") units to @idea.TargetName</h3>
+                            <p>@idea.LocationName has stock available after covering regular sales. @idea.TargetName has fewer free and incoming units than its recent deliveries.</p>
+                            <dl class="rd-transfer-data">
+                                <div><dt>@idea.LocationName</dt><dd>@idea.SourceFree.ToString("N0") free · @idea.SourceDelivered.ToString("N0") delivered · @idea.KeepForSales.ToString("N0") kept for sales</dd></div>
+                                <div><dt>@idea.TargetName</dt><dd>@idea.TargetFree.ToString("N0") free · @idea.TargetIncoming.ToString("N0") incoming · @idea.TargetDelivered.ToString("N0") delivered</dd></div>
+                            </dl>
+                            <a class="sm-btn sm-btn-primary" asp-action="ReviewTransfer" asp-route-productId="@idea.ProductId" asp-route-sourceLocationId="@idea.LocationId" asp-route-targetLocationId="@targetId" asp-route-quantity="@idea.Quantity">Review transfer <span aria-hidden="true">→</span></a>
+                        }
+                        else
+                        {
+                            <div class="rd-card-top"><span class="rd-tag rd-tag-gold">Surplus lot</span><span>@idea.ProductName</span></div>
+                            <h3>Offer @idea.Quantity.ToString("N0") extra units as one lot</h3>
+                            <p>@idea.LocationName recorded @idea.SourceDelivered.ToString("N0") deliveries in 30 days and has @idea.SourceFree.ToString("N0") free units. Buyers purchase the lot together.</p>
+                            <div class="rd-lot-bar">
+                                <div><span>Outside this lot <strong>@((idea.SourceFree - idea.Quantity).ToString("N0"))</strong></span><span>Lot size <strong>@idea.Quantity.ToString("N0")</strong></span></div>
+                                <div class="rd-track rd-lot-track" aria-hidden="true"><span class="rd-fill-lot" style="--fill:@Percent(idea.Quantity, idea.SourceFree)"></span></div>
+                                <small>@idea.KeepForSales.ToString("N0") units kept for regular sales</small>
+                            </div>
+                            <a class="sm-btn sm-btn-primary" asp-action="ReviewBulkListing" asp-route-productId="@idea.ProductId" asp-route-locationId="@idea.LocationId" asp-route-quantity="@idea.Quantity">Review lot <span aria-hidden="true">→</span></a>
+                        }
+                    </article>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="rd-panel rd-empty">
+                <i class="fa-solid fa-box-open" aria-hidden="true"></i>
+                <div><strong>No transfer or whole-lot suggestions yet</strong><p>@(hasSalesEvidence ? "The current branch stock and deliveries do not show enough surplus or a branch shortage to act on." : "Record delivered sales to see how much stock your branches may need and what can be offered as surplus.")</p></div>
+                <a class="sm-btn sm-btn-secondary" href="#product-actions">Check a product</a>
+            </div>
+        }
+    </section>
+
+    <section class="rd-section" id="saved-bundles" aria-labelledby="track-title">
+        <div class="rd-section-head">
+            <div><h2 id="track-title">Track your actions</h2><p>See bundle reservations, whole-lot drafts and recent transfers.</p></div>
+            <a class="rec-link" asp-controller="Seller" asp-action="Listings">Open listings <span aria-hidden="true">↗</span></a>
+        </div>
+        @if (activity.Count > 0)
+        {
+            <div class="rd-panel rd-table-wrap" role="region" aria-label="Recommendation activity" tabindex="0">
+                <table class="rd-table">
+                    <thead><tr><th scope="col">Action</th><th scope="col">Type</th><th scope="col">Units</th><th scope="col">Status</th><th scope="col">Next step</th></tr></thead>
+                    <tbody>
+                        @foreach (var action in activity)
+                        {
+                            var statusClass = action.Status is "Published" or "Completed" or "Approved" ? "rd-tag-green" :
+                                action.Status == "Under review" ? "rd-tag-gold" : action.Status == "Rejected" ? "rd-tag-red" : "rd-tag-purple";
+                            <tr>
+                                <th scope="row">@action.Name<small>@action.Detail</small></th>
+                                <td>@action.Type</td>
+                                <td>@action.Quantity.ToString("N0") <small>@(action.BundleDraftId.HasValue ? "held" : action.Type == "Transfer" ? "moved" : "in lot")</small></td>
+                                <td><span class="rd-tag @statusClass">@action.Status</span></td>
+                                <td>
+                                    @if (action.BundleDraftId is long draftId)
+                                    {
+                                        <div class="rd-table-actions">
+                                            @if (action.CanSubmit)
+                                            {
+                                                <form asp-action="SubmitBundle" method="post"><input type="hidden" name="id" value="@draftId"><button class="sm-btn sm-btn-primary" type="submit">Submit for review</button></form>
+                                            }
+                                            <form asp-action="CancelBundle" method="post"><input type="hidden" name="id" value="@draftId"><button class="rec-link" type="submit">Cancel and release stock</button></form>
+                                        </div>
+                                    }
+                                    else if (action.Type == "Whole-lot draft")
+                                    {
+                                        <a class="rec-link" asp-controller="Seller" asp-action="Listings">View drafts</a>
+                                    }
+                                    else
+                                    {
+                                        <span aria-label="No next step">—</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="rd-panel rd-empty"><i class="fa-solid fa-list-check" aria-hidden="true"></i><div><strong>No actions started yet</strong><p>Save a bundle or lot draft, or confirm a transfer. Its status will appear here.</p></div></div>
+        }
+    </section>
+
+    <details class="rec-disclosure" id="product-actions" open="@showProduct">
+        <summary><span><strong>Review one product</strong><small>See stock, transfers, bulk listings and forecasts.</small></span></summary>
+        <div class="rec-disclosure-body">
+            @if (Model.Products.Count > 0 && Model.HasLocations)
+            {
+                <form method="get" asp-action="Center" asp-fragment="product-actions" class="rec-product-filters">
+                    <label>Product
+                        <select name="productId" required>
+                            @foreach (var product in Model.Products)
+                            {
+                                <option value="@product.ProductId" selected="@(Model.ProductId == product.ProductId)">@product.Name</option>
+                            }
+                        </select>
+                    </label>
+                    <label>Stock location
+                        <select name="locationId" required>
+                            @foreach (var branch in Model.Locations)
+                            {
+                                <option value="@branch.LocationId" selected="@(Model.LocationId == branch.LocationId)">@branch.Name @(branch.IsPrimary ? "· Primary" : "")</option>
+                            }
+                        </select>
+                    </label>
+                    <button class="sm-btn sm-btn-secondary" type="submit">Show product recommendations</button>
+                </form>
+            }
+            else
+            {
+                <p class="rec-empty">Add a product and set up a stock location to see product recommendations.</p>
+            }
+
+            @if (selected is not null && Model.BundleOptions.Count == 0 && SellerBundleStock.IsDress(selected.Name))
+            {
+                <details class="rec-stock-details rec-example">
+                    <summary>Try the dress and sunglasses example</summary>
+                    <p>Adds 10 example sunglasses at JOD 2 each to your store.</p>
+                    <form asp-action="PrepareOutfitExample" method="post">
+                        <input type="hidden" name="productId" value="@selected.ProductId">
+                        <button type="submit" class="sm-btn sm-btn-secondary">Add example sunglasses</button>
+                    </form>
+                </details>
+            }
+
+            @if (selected is not null && location is not null)
+            {
+                var forecast = Model.Forecast;
+                var transferTarget = Model.Locations.FirstOrDefault(branch => branch.LocationId == Model.TransferTargetId);
+                <div class="rec-product-summary">
+                    <div><h3>@selected.Name</h3><p>@location.Name</p></div>
+                    <dl>
+                        <div><dt>On hand</dt><dd>@(forecast?.Available.ToString("N0") ?? "—")</dd></div>
+                        <div><dt>Reserved</dt><dd>@(forecast?.Reserved.ToString("N0") ?? "—")</dd></div>
+                        <div><dt>Delivered in 30 days</dt><dd>@(forecast?.SalesLast30Days?.ToString("N0") ?? "—")</dd></div>
+                    </dl>
+                </div>
+
+                <div class="rec-product-links">
+                    @if (forecast is not null)
+                    {
+                        <div><strong>30-day forecast</strong><span>@(forecast.ForecastLow is int low && forecast.ForecastHigh is int high ? $"{low:N0}–{high:N0} units" : "Insufficient sales records")</span><a class="rec-link" asp-controller="DemandForecast" asp-action="Index" asp-route-productId="@forecast.ProductId" asp-route-locationId="@forecast.SelectedLocationId" asp-route-horizonDays="30">View forecast</a></div>
+                    }
+                    <div><strong>Detailed AI analysis</strong><span>Generate a report for @selected.Name. A saved report uses one AI run.</span><a class="rec-link" asp-action="Index" asp-route-productId="@selected.ProductId">Open product analysis</a></div>
+                </div>
+
+                <div class="rec-section-heading"><div><h3>Actions for this product</h3></div></div>
+                <div class="rec-action-list">
+                    @if (Model.SuggestedTransferQuantity > 0 && transferTarget is not null)
+                    {
+                        <article class="rec-action">
+                            <div><h4>Transfer @Model.SuggestedTransferQuantity units to @transferTarget.Name</h4><p>@Model.TransferReason</p></div>
+                            <a class="sm-btn sm-btn-secondary" asp-action="ReviewTransfer" asp-route-productId="@selected.ProductId" asp-route-sourceLocationId="@location.LocationId" asp-route-targetLocationId="@transferTarget.LocationId" asp-route-quantity="@Model.SuggestedTransferQuantity">Review transfer</a>
+                        </article>
+                    }
+                    @foreach (var bundle in Model.BundleOptions.Where(option => option.SuggestedBundleQuantity > 0))
+                    {
+                        <article class="rec-action">
+                            <div><h4>Bundle with @bundle.ProductName</h4><p>@bundle.SuggestedBundleQuantity suggested · @bundle.Reason</p></div>
+                            @if (bundle.ComplementId == 0)
+                            {
+                                <form asp-action="AcceptOutfitPair" method="post">
+                                    <input type="hidden" name="productId" value="@selected.ProductId">
+                                    <input type="hidden" name="companionId" value="@bundle.ComplementProductId">
+                                    <input type="hidden" name="locationId" value="@location.LocationId">
+                                    <input type="hidden" name="quantity" value="@bundle.SuggestedBundleQuantity">
+                                    <button type="submit" class="sm-btn sm-btn-secondary">Review bundle</button>
+                                </form>
+                            }
+                            else
+                            {
+                                <a class="sm-btn sm-btn-secondary" asp-action="ReviewBundle" asp-route-complementId="@bundle.ComplementId" asp-route-locationId="@location.LocationId" asp-route-quantity="@bundle.SuggestedBundleQuantity">Review bundle</a>
+                            }
+                        </article>
+                    }
+                    @if (Model.SuggestedBulkQuantity > 0)
+                    {
+                        <article class="rec-action">
+                            <div><h4>Offer @Model.SuggestedBulkQuantity units as a bulk lot</h4><p>Review the quantity and price before saving a private listing draft.</p></div>
+                            <a class="sm-btn sm-btn-secondary" asp-action="ReviewBulkListing" asp-route-productId="@selected.ProductId" asp-route-locationId="@location.LocationId" asp-route-quantity="@Model.SuggestedBulkQuantity">Review bulk lot</a>
+                        </article>
+                    }
+                    @if (Model.SuggestedTransferQuantity == 0 && Model.SuggestedBulkQuantity == 0 && Model.SuggestedBundleQuantity == 0)
+                    {
+                        <p class="rec-empty">There are no stock actions to review for this product at @location.Name.</p>
+                    }
+                </div>
+                @if (Model.SourceReserve > 0)
+                {
+                    <p class="rec-reserve">Stock to keep for regular sales · @Model.SourceReserve.ToString("N0") units</p>
+                }
+            }
+        </div>
+    </details>
+
+    @if (Model.Inventory.Count > 0)
+    {
+        <details class="rec-disclosure" id="store-inventory">
+            <summary><span><strong>Store inventory</strong><small>View stock and sales records for @Model.Inventory.Count.ToString("N0") products.</small></span></summary>
+            <div class="rec-disclosure-body">
+                <div class="analysis-table-wrap" role="region" aria-label="Store inventory" tabindex="0">
+                    <table class="analysis-table">
+                        <thead><tr><th scope="col">Product</th><th scope="col">On hand</th><th scope="col">Reserved</th><th scope="col">Incoming</th><th scope="col">Delivered in 30 days</th></tr></thead>
+                        <tbody>
+                            @foreach (var stock in Model.Inventory)
+                            {
+                                <tr><th scope="row">@stock.Name @if (stock.Sku is { } sku) { <small>@sku</small> }</th><td>@stock.Available</td><td>@stock.Reserved</td><td>@stock.Incoming</td><td>@(stock.Sales30Days?.ToString("N0") ?? "—")</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </details>
+    }
+</div>
+
+<script src="~/seller/stockmind_seller_center/recommendations.js" asp-append-version="true" defer></script>

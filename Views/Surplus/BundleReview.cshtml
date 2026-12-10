@@ -1,0 +1,62 @@
+@using System.Globalization
+@model BundleReviewPage
+@{
+    Layout = "_SellerWorkspace";
+    ViewData["Title"] = "Preview bundle";
+    var pricing = Model.Pricing;
+    var enteredPrice = Model.Form.BundlePrice > 0 ? Model.Form.BundlePrice.ToString("0.00", CultureInfo.InvariantCulture) : "";
+    static string PriceLabel(decimal? value) => value is decimal amount ? $"JOD {amount:N2}" : "—";
+}
+
+<section class="sm-ai-review-page bundle-review">
+    <a asp-action="Center">← Back to recommendations</a>
+    <h1>Preview bundle draft</h1>
+    <p>Choose a price and quantity for the bundle at <strong>@Model.LocationName</strong>. Saving reserves both products. You can submit the draft for marketplace review or cancel it to release the stock.</p>
+
+    <div class="sm-ai-review-grid">
+        <article>
+            <strong>@Model.ProductName</strong>
+            <span>@Model.ProductUnitsPerBundle per bundle</span>
+            <small>@(pricing.ProductUnitPrice.HasValue ? $"{PriceLabel(pricing.ProductUnitPrice)} each" : "No unit price")</small>
+        </article>
+        <article>
+            <strong>@Model.ComplementName</strong>
+            <span>@Model.ComplementUnitsPerBundle per bundle</span>
+            <small>@(pricing.CompanionUnitPrice.HasValue ? $"{PriceLabel(pricing.CompanionUnitPrice)} each" : "No unit price")</small>
+        </article>
+        <article>
+            <span>Sold separately</span>
+            <strong>@PriceLabel(pricing.SeparateTotal)</strong>
+            <small>Recorded cost per bundle · @PriceLabel(pricing.CombinedCost)</small>
+        </article>
+    </div>
+    <blockquote>@Model.ConfirmedReason</blockquote>
+
+    <form asp-action="ConfirmBundle" method="post" class="sm-ai-review-form">
+        <div asp-validation-summary="All"></div>
+        <input asp-for="Form.ComplementId" type="hidden">
+        <input asp-for="Form.LocationId" type="hidden">
+        <label>Bundle quantity
+            <input asp-for="Form.Quantity" type="number" min="1" required>
+        </label>
+        <label>Price per bundle (JOD)
+            <input asp-for="Form.BundlePrice" type="number" value="@enteredPrice" min="0.01" max="@BundleReviewForm.MaximumPrice" step="0.01" required data-bundle-price>
+        </label>
+        <div class="rd-bundle-pricing bundle-review-pricing">
+            <dl>
+                <div><dt>Suggested bundle price</dt><dd>@PriceLabel(pricing.SuggestedPrice)</dd></div>
+                @if (pricing.SeparateTotal is decimal separate)
+                {
+                    var difference = Model.Form.BundlePrice > 0 ? separate - Model.Form.BundlePrice : (decimal?)null;
+                    <div class="rd-price-difference" data-price-tone="@(difference > 0 ? "saving" : difference < 0 ? "premium" : "even")">
+                        <dt>Difference from sold separately</dt>
+                        <dd aria-live="polite" data-bundle-difference="@separate.ToString(CultureInfo.InvariantCulture)">@(difference is not decimal amount ? "—" : amount == 0 ? "Same total" : $"{PriceLabel(Math.Abs(amount))} {(amount > 0 ? "less" : "more")}")</dd>
+                    </div>
+                }
+            </dl>
+        </div>
+        <p>The starting quantity of @Model.Form.Quantity bundles needs <strong>@(Model.Form.Quantity * Model.ProductUnitsPerBundle)</strong> units of @Model.ProductName and <strong>@(Model.Form.Quantity * Model.ComplementUnitsPerBundle)</strong> units of @Model.ComplementName. Current free stock is @(Model.ProductAvailable - Model.ProductReserved) and @(Model.ComplementAvailable - Model.ComplementReserved), respectively.</p>
+        <button class="sm-btn sm-btn-primary" type="submit">Save private draft and reserve stock</button>
+    </form>
+</section>
+<script src="~/seller/stockmind_seller_center/recommendations.js" asp-append-version="true" defer></script>

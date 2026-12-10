@@ -39,6 +39,16 @@ public partial class Product
 
     public virtual Inventory? Inventory { get; set; }
 
+    public virtual ICollection<ProductLocationInventory> LocationInventories { get; set; } = new List<ProductLocationInventory>();
+
+    public virtual ICollection<SellerProductComplement> Complements { get; set; } = new List<SellerProductComplement>();
+
+    public virtual ICollection<SellerProductComplement> ComplementFor { get; set; } = new List<SellerProductComplement>();
+
+    public virtual ICollection<SellerBundleDraft> BundleDrafts { get; set; } = new List<SellerBundleDraft>();
+
+    public virtual ICollection<SellerBundleDraft> ComplementBundleDrafts { get; set; } = new List<SellerBundleDraft>();
+
     public virtual ICollection<Listing> Listings { get; set; } = new List<Listing>();
 
     public virtual ICollection<ModerationAction> ModerationActions { get; set; } = new List<ModerationAction>();

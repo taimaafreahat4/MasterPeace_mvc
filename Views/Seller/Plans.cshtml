@@ -7,13 +7,14 @@
     var next = eligible.FirstOrDefault(s => s.Status == "active" && s.Plan.Price > 0 && s.StartAt > now);
     var pending = Model.History.Any(s => s.Status == "scheduled");
     var monthly = Model.Plans.FirstOrDefault(p => p.DurationMonths == 1)?.Price ?? 0;
+    var trialsRemaining = Math.Clamp(Model.FreeTrialsRemaining, 0, 2);
 }
 <!doctype html>
 <html lang="en">
 <head>
     <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Premium plans | Stock Mind</title>
-    <link rel="stylesheet" href="/seller/stockmind_seller_center/subscription.css">
+    <link rel="stylesheet" href="~/seller/stockmind_seller_center/subscription.css" asp-append-version="true">
     <link rel="stylesheet" href="/css/stock-brand.css">
     <link rel="stylesheet" href="/components/footer.css">
 </head>
@@ -26,24 +27,36 @@
         <p>Review the free option or choose a Premium plan for continued AI Recommendations and demand forecasts.</p>
     </div></section>
     <section class="plans">
+        <div class="plans-account-link">
+            <a class="history-link" asp-action="SubscriptionHistory" asp-route-productId="@Model.ProductId">
+                <i class="bi bi-clock-history" aria-hidden="true"></i>
+                Subscription history
+                <span aria-hidden="true">&#8594;</span>
+            </a>
+        </div>
         @if (active is not null || next is not null || pending || Context.Request.Query.ContainsKey("required"))
         {
             <div class="subscription-status" role="status">
                 @if (active is not null)
                 {
-                    <p>Premium is active until @active.EndAt.ToString("MMMM d, yyyy"). <a asp-controller="Surplus" asp-action="Index" asp-route-productId="@Model.ProductId">Open AI Recommendations</a></p>
+                    <p>Premium is active until @active.EndAt.ToString("MMMM d, yyyy"). <a asp-controller="Seller" asp-action="Tools" asp-route-selected="true" asp-route-productId="@Model.ProductId">Continue to AI tools</a></p>
                 }
                 @if (next is not null) { <p>Your next plan starts @next.StartAt.ToString("MMMM d, yyyy").</p> }
                 @if (pending) { <p>Your subscription request is awaiting confirmation.</p> }
-                @if (active is null && Context.Request.Query.ContainsKey("required")) { <p>Choose a plan to continue to AI Recommendations.</p> }
+                @if (active is null && ViewBag.Required == true) { <p>Choose the free option or a Premium plan to continue.</p> }
             </div>
         }
         <section class="freemium-overview" aria-label="Free plan">
             <div><span class="free-plan-label">FREE PLAN &middot; JOD 0</span>
-                <h2>Try AI Recommendations once for free</h2>
-                <p>@(Model.FreeUsed ? "You have used your free analysis." : "Includes a demand forecast when you provide recent sales.") Marketplace and seller dashboard stay free.</p>
+                <h2>Try local AI reports before subscribing</h2>
+                <p>You have <strong>@trialsRemaining of 2 free AI runs</strong> remaining, shared by purchase analysis, surplus recommendations, and AI interpretations in forecast PDFs. A run is used only after Ollama responds and the report is generated successfully. No payment is required for the free runs.</p>
+                <p>Your seller dashboard and marketplace remain free. AI analysis runs on the local Ollama model on this computer.</p>
             </div>
-            @if (!Model.FreeUsed && active is null)
+            @if (active is not null)
+            {
+                <a class="free-plan-button" asp-controller="Seller" asp-action="Tools" asp-route-selected="true" asp-route-productId="@Model.ProductId">Continue to AI tools &#8594;</a>
+            }
+            else if (trialsRemaining > 0)
             {
                 <form asp-action="StartFreePlan" method="post">
                     <input name="productId" type="hidden" value="@Model.ProductId">
@@ -64,18 +77,25 @@
                 </div>
                 <div class="plan__price"><strong class="plan__amount">@plan.Price.ToString("0.##")</strong> <span class="plan__per">@plan.Currency / @(plan.DurationMonths == 1 ? "month" : $"{plan.DurationMonths} months")</span></div>
                 <p class="plan__sub">@(savings > 0 ? $"{plan.Currency} {plan.Price / plan.DurationMonths:N2} per month · save {plan.Currency} {savings:0.##}" : "Flexible access, one month at a time.")</p>
-                @if (!pending && next is null)
-                {
-                    <a class="plan__btn" asp-action="PlanCheckout" asp-route-id="@plan.PlanId" asp-route-productId="@Model.ProductId">Continue with plan &#8594;</a>
-                }
                 <div class="plan__divider"></div>
                 <ul class="plan__features">
-                    <li>Unlimited surplus analyses during your plan</li>
-                    <li>Demand forecasts using reported sales</li>
+                    <li>Purchase analysis with store context</li>
+                    <li>Unlimited surplus recommendations during your plan</li>
+                    <li>Demand forecast charts and PDF reports from recorded sales</li>
                     <li>Save analyses to your seller account</li>
                     <li>Review past analysis reports</li>
                 </ul>
                 <p class="plan__fine">One-time plan &middot; no automatic renewal</p>
+                @if (!pending && next is null)
+                {
+                    <a class="plan__btn" asp-action="PlanCheckout" asp-route-id="@plan.PlanId" asp-route-productId="@Model.ProductId">Choose this plan &#8594;</a>
+                }
+                else
+                {
+                    <p class="plan__availability">
+                        @(pending ? "A subscription request is awaiting confirmation." : "Your next Premium plan is already scheduled.")
+                    </p>
+                }
             </article>
         }
         </div>
@@ -83,32 +103,38 @@
     </section>
     <section class="faq"><div class="faq__inner">
         <span class="eyebrow">GOOD TO KNOW</span><h2>Questions before you subscribe</h2>
-        <details class="faq__item" open><summary>What do I get with a subscription?</summary><p>Premium gives you unlimited AI Recommendations and demand forecasts during the selected period. The Free plan includes one analysis.</p></details>
+        <details class="faq__item" open><summary>How do the free AI runs work?</summary><p>You get two runs shared by purchase analysis, surplus recommendations, and forecast PDF interpretations. They are counted only when the local Ollama model responds and the report is generated successfully. Ollama runs on this computer; forecast data and charts remain available even without an AI run.</p></details>
+        <details class="faq__item"><summary>What do I get with a subscription?</summary><p>Premium gives you unlimited local AI analysis, recommendations, and forecast PDF interpretations during the selected period, using your store profile, inventory, and available sales history.</p></details>
         <details class="faq__item"><summary>Can I choose a new plan before this one ends?</summary><p>Yes. Your next confirmed plan starts when your current plan ends.</p></details>
-        <details class="faq__item"><summary>What happens when my plan ends?</summary><p>You can still open your saved reports. Choose another Premium plan to continue analyzing after using your free analysis.</p></details>
-        @if (Model.History.Count > 0)
-        {
-            <h2>Subscription history</h2>
-            @foreach (var subscription in Model.History)
-            {
-                var state = subscription.Status == "active"
-                    ? subscription.StartAt > now ? "Scheduled" : subscription.EndAt <= now ? "Expired" : "Active"
-                    : subscription.Status == "scheduled" ? "Awaiting confirmation" : subscription.Status;
-                <p class="faq__item">@subscription.Plan.PlanName &middot; @state &middot; @subscription.StartAt.ToString("MMM d, yyyy") &ndash; @subscription.EndAt.ToString("MMM d, yyyy") @(subscription.Payments.Any(p => p.PaymentMethod == "demo") ? " · Demo" : "")</p>
-            }
-        }
-        @if (Model.Reports.Count > 0)
-        {
-            <h2>Saved recommendations</h2>
-            <ul>
-            @foreach (var report in Model.Reports)
-            {
-                <li><a asp-controller="Surplus" asp-action="Report" asp-route-id="@report.Id">@report.Name</a></li>
-            }
-            </ul>
-        }
-        <a asp-action="Tools">Back to AI Tools</a>
+        <details class="faq__item"><summary>What happens when my plan ends?</summary><p>You can still open your saved reports. Choose another Premium plan to keep analyzing after your free runs are used.</p></details>
     </div></section>
+    <section class="account-records" aria-label="Your AI workspace">
+            <div class="account-records__inner">
+                @if (Model.Reports.Count > 0)
+                {
+                    <div class="records-heading records-heading--reports">
+                        <span class="eyebrow">LOCAL AI REPORTS</span>
+                        <h2>Saved recommendations</h2>
+                        <p>Your saved reports are ready whenever you need to review them.</p>
+                    </div>
+                    <div class="saved-reports">
+                        @foreach (var report in Model.Reports)
+                        {
+                            <a class="saved-report" asp-controller="Surplus" asp-action="Report" asp-route-id="@report.Id">
+                                <span class="saved-report__icon" aria-hidden="true">✧</span>
+                                <span class="saved-report__copy"><span class="record-kicker">SAVED RECOMMENDATION</span><strong>@report.Name</strong><span>Open report details</span></span>
+                                <span class="saved-report__arrow" aria-hidden="true">&#8594;</span>
+                            </a>
+                        }
+                    </div>
+                }
+
+                <div class="records-cta">
+                    <div><strong>Ready to make your next decision?</strong><span>Open your AI workspace for analysis and recommendations.</span></div>
+                    <a asp-action="Tools" asp-route-selected="true" asp-route-productId="@Model.ProductId">Continue to AI tools <span aria-hidden="true">&#8594;</span></a>
+                </div>
+            </div>
+    </section>
 </main>
 <partial name="_StockFooter" />
 </body>

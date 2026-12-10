@@ -17,9 +17,9 @@
 
     <title>Stock Mind - Categories</title>
 
-    <link rel="stylesheet" href="@Asset("category.css?v=marketplace-card-height-1", "category/category.css?v=marketplace-card-height-1")">
+    <link rel="stylesheet" href="@Asset("category.css?v=cart-feedback-2", "category/category.css?v=cart-feedback-2")">
 
-    <link rel="stylesheet" href="@Asset("../components/navbar.css?v=navbar-links-glow-1", "components/navbar.css?v=navbar-links-glow-1")">
+    <link rel="stylesheet" href="@Asset("../components/navbar.css?v=favorite-async-1", "components/navbar.css?v=favorite-async-1")">
 
     <link rel="stylesheet" href="@Asset("../components/footer.css", "components/footer.css")">
 
@@ -632,8 +632,10 @@
                 sellingMethod = listing.SellingMethod,
                 price = listing.UnitPrice ?? 0,
                 lotPrice = listing.LotPrice,
+                lotUnits = listing.LotUnits,
                 minOrder = Commerce.Minimum(listing),
-                quantity = Math.Min(listing.ListingQuantity, listing.Product.Inventory?.AvailableQuantity ?? 0),
+                quantity = Math.Min(listing.ListingQuantity, Math.Max(0, (listing.Product.Inventory?.AvailableQuantity ?? 0)
+                    - (listing.Product.Inventory?.ReservedQuantity ?? 0))),
                 image = StockMind.Models.ProductPresentation.Image(listing.Product),
                 condition = listing.Product.ProductCondition,
                 status = Commerce.InStock(listing, Commerce.Minimum(listing)) ? "available" : "sold"
@@ -641,7 +643,7 @@
         });
     </script>
 }
-<script src="@Asset("../components/navbar.js?v=notification-inbox-1", "components/navbar.js?v=notification-inbox-1")"></script>
+<script src="@Asset("../components/navbar.js?v=favorite-async-1", "components/navbar.js?v=favorite-async-1")"></script>
 
 @if (Model is null)
 {
@@ -695,7 +697,7 @@ else
 <!-- ================= CATEGORY JS ================= -->
 
 <script src="@Asset("../seller/stockmind_seller_center/seller-data.js?v=approved-demo-1", "seller/stockmind_seller_center/seller-data.js?v=approved-demo-1")"></script>
-<script src="@Asset("category.js?v=guest-cart-1", "category/category.js?v=guest-cart-1")"></script>
+<script src="@Asset("category.js?v=cart-feedback-2", "category/category.js?v=cart-feedback-2")"></script>
 
 
 <script src="@Asset("../components/site-validation.js", "components/site-validation.js")"></script>

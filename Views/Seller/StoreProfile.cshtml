@@ -21,7 +21,7 @@
       <div>
         <span class="sm-eyebrow">SELLER CENTER / STORE PROFILE</span>
         <h1>Set up your store</h1>
-        <p>This page is for your business only: its name, location, customers, and what it offers. Your personal name and contact details remain separate under Edit Profile.</p>
+        <p>Choose your store category once. New products you publish will use this category automatically. Your personal details remain separate under Edit Profile.</p>
       </div>
       <div class="store-mark" aria-hidden="true">▦</div>
     </section>
@@ -33,7 +33,7 @@
       <form id="storeProfileForm" asp-action="StoreProfile" method="post">
         <div class="store-form-grid">
           <label class="store-field"><span>Store name <i>*</i></span><input id="storeName" asp-for="StoreName" type="text" placeholder="e.g. Ahmad Fashion" required minlength="2" maxlength="80" autocomplete="organization"><small>Use the name customers and partners recognize.</small></label>
-          <label class="store-field"><span>What does your store sell? <i>*</i></span><select id="businessCategory" asp-for="BusinessCategory" required><option value="">Select your business category</option><option value="electronics">Phones &amp; Electronics</option><option value="home">Home &amp; Living</option><option value="clothes">Clothes &amp; Fashion</option><option value="books">Books &amp; Stationery</option><option value="toys_baby">Toys &amp; Baby</option><option value="cosmetics">Cosmetics &amp; Beauty</option><option value="accessories">Bags &amp; Accessories</option><option value="sports">Sports</option><option value="grocery">Grocery</option><option value="other">Other</option></select><small>This determines which other sellers’ listings appear in your Marketplace.</small></label>
+          <label class="store-field"><span>What does your store sell? <i>*</i></span><select id="businessCategory" asp-for="BusinessCategory" required><option value="">Select your store category</option>@foreach (var category in (IEnumerable<StockMind.Models.Database.Category>?)ViewBag.ProductCategories ?? Array.Empty<StockMind.Models.Database.Category>()) { <option value="@category.CategoryName">@category.CategoryName</option> }</select><small>Choose the main category for your store. New products will automatically use it.</small></label>
           <label class="store-field"><span>Precise location (street, neighborhood, or landmark) <i>*</i></span><input id="locationDetails" asp-for="LocationDetails" type="text" placeholder="e.g. University Street, near the north gate" required minlength="4" maxlength="180" autocomplete="street-address"><small>Be specific so the analysis uses your actual market area.</small></label>
           <label class="store-field"><span>City <i>*</i></span><input id="city" asp-for="City" type="text" placeholder="e.g. Amman" required minlength="2" maxlength="80" autocomplete="address-level2"></label>
           <label class="store-field"><span>Country <i>*</i></span><input id="country" asp-for="Country" type="text" placeholder="e.g. Jordan" required minlength="2" maxlength="80" autocomplete="country-name"></label>

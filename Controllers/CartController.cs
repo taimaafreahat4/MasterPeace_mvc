@@ -64,7 +64,7 @@ public sealed class CartController(StockMindDb db) : StockController
                 if (User.IsInRole("seller")) listingQuery = listingQuery.Where(candidate => candidate.Product.Seller.UserId != UserId);
                 var listing = await listingQuery.SingleOrDefaultAsync();
                 var desired = quantity + (add ? existingGuestLine?.Quantity ?? 0 : 0);
-                if (listing is null || !Commerce.InStock(listing, desired))
+                if (listing is null || !await Commerce.CanFulfillAsync(db, listing, desired))
                 {
                     if (ajaxAdd) return StatusCode(StatusCodes.Status409Conflict, new { success = false, message = "This quantity is no longer available." });
                     return Notice("quantity-unavailable", "Cart");
@@ -91,7 +91,7 @@ public sealed class CartController(StockMindDb db) : StockController
             if (User.IsInRole("seller")) listingQuery = listingQuery.Where(candidate => candidate.Product.Seller.UserId != UserId);
             var listing = await listingQuery.SingleOrDefaultAsync();
             var desired = quantity + (add || checkout ? item?.Quantity ?? 0 : 0);
-            if (listing is null || !Commerce.InStock(listing, desired))
+            if (listing is null || !await Commerce.CanFulfillAsync(db, listing, desired))
             {
                 if (ajaxAdd) return StatusCode(StatusCodes.Status409Conflict, new { success = false, message = "This quantity is no longer available." });
                 return Notice("quantity-unavailable", "Cart");
@@ -172,27 +172,41 @@ public sealed class CartController(StockMindDb db) : StockController
         foreach (var item in items)
         {
             var listing = item.Listing;
-            if (!available.Contains(item.ListingId) || !Commerce.InStock(listing, item.Quantity)
+            if (!available.Contains(item.ListingId) || !await Commerce.CanFulfillAsync(db, listing, item.Quantity)
                 || User.IsInRole("seller") && listing.Product.Seller.UserId == UserId)
                 return Notice("stock-changed", "Cart");
 
             var inventory = listing.Product.Inventory!;
-            var units = item.Quantity * Commerce.UnitsPerPurchase(listing);
+            var unitsPerPurchase = Commerce.UnitsPerPurchase(listing);
+            var allocations = await SellerLocationInventory.AllocateAsync(db, listing.Product.SellerId,
+                listing.ProductId, item.Quantity, unitsPerPurchase, listing.FulfillmentLocationId);
+            if (allocations is { Count: 0 }) return Notice("stock-changed", "Cart");
+            if (SellerBundleStock.IsBundle(listing.Product)
+                && !await SellerBundleStock.ConsumeAsync(db, listing, item.Quantity, order, HttpContext.RequestAborted))
+                return Notice("stock-changed", "Cart");
+            var fulfillment = allocations ?? [new FulfillmentAllocation(null, item.Quantity)];
+            var units = item.Quantity * unitsPerPurchase;
             inventory.AvailableQuantity -= units;
             inventory.LastUpdated = DateTime.UtcNow;
             listing.ListingQuantity -= units;
             if (listing.ListingQuantity == 0) listing.Status = "sold";
             var price = Commerce.Price(listing);
-            var total = price * item.Quantity;
-            order.Subtotal += total;
-            order.OrderItems.Add(new OrderItem
+            foreach (var allocation in fulfillment)
             {
-                ListingId = listing.ListingId, SellerId = listing.Product.SellerId,
-                ProductNameSnapshot = listing.Product.ProductName, SellingMethodSnapshot = listing.SellingMethod,
-                Quantity = item.Quantity, UnitsPerLot = listing.SellingMethod == "whole_lot" ? listing.LotUnits : null, UnitPrice = price, LineTotal = total
-            });
-            db.InventoryMovements.Add(new InventoryMovement { Inventory = inventory, ReferenceOrder = order,
-                QuantityChange = -units, MovementType = "sale", Reason = "Marketplace checkout" });
+                var total = price * allocation.PurchaseQuantity;
+                order.Subtotal += total;
+                order.OrderItems.Add(new OrderItem
+                {
+                    ListingId = listing.ListingId, SellerId = listing.Product.SellerId,
+                    ProductNameSnapshot = listing.Product.ProductName, SellingMethodSnapshot = listing.SellingMethod,
+                    Quantity = allocation.PurchaseQuantity,
+                    UnitsPerLot = listing.SellingMethod == "whole_lot" ? listing.LotUnits : null,
+                    UnitPrice = price, LineTotal = total, FulfilledLocationId = allocation.LocationId
+                });
+                db.InventoryMovements.Add(new InventoryMovement { Inventory = inventory, ReferenceOrder = order,
+                    LocationId = allocation.LocationId, QuantityChange = -allocation.PurchaseQuantity * unitsPerPurchase,
+                    MovementType = "sale", Reason = "Marketplace checkout" });
+            }
         }
 
         // The platform's 30% commission is tracked against the seller after an eligible sale.
@@ -210,6 +224,11 @@ public sealed class CartController(StockMindDb db) : StockController
         if (!await db.UserPreferences.AnyAsync(p => p.UserId == UserId && !p.OrderNotifications))
             db.Notifications.Add(new() { UserId = UserId, Title = "Order received",
                 Body = $"Order {order.OrderNumber} is being processed.", NotificationType = "order" });
+        var adminIds = await db.Users.Where(user => user.Role.RoleName == "admin" && user.AccountStatus == "active")
+            .Select(user => user.UserId).ToListAsync();
+        foreach (var adminId in adminIds)
+            db.Notifications.Add(new() { UserId = adminId, Title = "New order needs a delivery estimate",
+                Body = $"Set an estimated delivery date for order {order.OrderNumber}.", NotificationType = "order" });
         db.Orders.Add(order);
         db.CartItems.RemoveRange(items);
         await db.SaveChangesAsync();
@@ -239,7 +258,7 @@ public sealed class CartController(StockMindDb db) : StockController
             if (listing is null) continue;
             var existing = cart.CartItems.SingleOrDefault(item => item.ListingId == line.ListingId);
             var desired = line.Quantity + (existing?.Quantity ?? 0);
-            if (!Commerce.InStock(listing, desired)) continue;
+            if (!await Commerce.CanFulfillAsync(db, listing, desired)) continue;
             if (existing is null) cart.CartItems.Add(new CartItem { ListingId = line.ListingId, Quantity = desired });
             else existing.Quantity = desired;
         }

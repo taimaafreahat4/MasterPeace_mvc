@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using StockMind.Data;
 using StockMind.Models;
+using StockMind.Models.Database;
 
 namespace StockMind.Controllers;
 
@@ -22,13 +23,22 @@ public sealed class HomeController(StockMindDb db) : StockController
                 counts.GetValueOrDefault(c.CategoryId)), StringComparer.OrdinalIgnoreCase);
         // Keep Yousef, Sarah and Mohammed on one side of the loop, and Lina and Omar
         // on the other, so new feedback never replaces one of the five opening cards.
-        var feedback = await db.VwHomeFeedbacks.OrderBy(f =>
+        var feedback = await db.VwHomeFeedbacks.Where(f => f.Category == null || f.Category != SiteFeedback.OrderFeedbackCategory).OrderBy(f =>
                 f.Category == "demo-electronics" ? 0 :
                 f.Category == "demo-retail" ? 1 :
                 f.Category == "demo-online" ? 2 :
                 f.Category == "demo-business" ? 4 :
                 f.Category == "demo-wholesale" ? 5 : 3)
             .ThenByDescending(f => f.SubmittedAt).ThenByDescending(f => f.FeedbackId).ToListAsync();
+        feedback.AddRange(await db.SiteFeedbacks.AsNoTracking()
+            .Where(f => f.ApprovalStatus == "approved" && f.Category == SiteFeedback.OrderFeedbackCategory
+                && f.OrderId != null && f.Order!.OrderStatus == "delivered")
+            .OrderByDescending(f => f.SubmittedAt).ThenByDescending(f => f.FeedbackId)
+            .Select(f => new VwHomeFeedback
+            {
+                FeedbackId = f.FeedbackId, DisplayName = f.DisplayName, Category = f.Category,
+                Rating = f.Rating, Message = f.Message, SubmittedAt = f.SubmittedAt
+            }).ToListAsync());
         if (User.Identity?.IsAuthenticated == true)
         {
             var member = await db.Users.AsNoTracking().Where(user => user.UserId == UserId)

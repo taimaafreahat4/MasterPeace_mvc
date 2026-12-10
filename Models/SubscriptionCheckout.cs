@@ -6,6 +6,7 @@ namespace StockMind.Models;
 public sealed class SellerFreePlan
 {
     public long SellerId { get; set; }
+    public int AiTrialRunsUsed { get; set; }
     public DateTime? RecommendationUsedAt { get; set; }
 }
 
@@ -35,4 +36,4 @@ public sealed class SubscriptionCheckoutForm
 }
 
 public sealed record SellerPlans(IReadOnlyList<SubscriptionPlan> Plans, IReadOnlyList<Subscription> History,
-    bool FreeUsed, long? ProductId, IReadOnlyList<SellerAnalysisSummary> Reports);
+    int FreeTrialsRemaining, long? ProductId, IReadOnlyList<SellerAnalysisSummary> Reports);

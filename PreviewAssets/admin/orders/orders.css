@@ -495,6 +495,7 @@ font-size:13px;
 .report-button.orders-pdf-button{display:inline-flex;min-height:43px;align-items:center;justify-content:center;gap:8px;padding:0 14px;border:1px solid #7545e9;border-radius:11px;background:linear-gradient(115deg,#7744ed,#6334d4);color:#fff;font:700 13px var(--admin-font);cursor:pointer;box-shadow:0 7px 16px rgba(101,53,215,.18);transition:transform .18s,box-shadow .18s}
 .report-button.orders-pdf-button:hover{transform:translateY(-1px);box-shadow:0 10px 20px rgba(101,53,215,.25)}
 .orders-print-footer{display:none}
+.admin-order-estimate{display:block;margin-top:6px;color:#5f6d86;line-height:1.35}
 @media(max-width:900px){.orders-header-actions{align-items:flex-start;flex-direction:column}.report-button.orders-pdf-button{min-height:39px}}
 @media print{
  @page{size:A4 landscape;margin:13mm}

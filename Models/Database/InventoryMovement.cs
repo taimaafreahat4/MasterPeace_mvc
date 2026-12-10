@@ -17,9 +17,13 @@ public partial class InventoryMovement
 
     public long? ReferenceOrderId { get; set; }
 
+    public long? LocationId { get; set; }
+
     public DateTime CreatedAt { get; set; }
 
     public virtual Inventory Inventory { get; set; } = null!;
 
     public virtual Order? ReferenceOrder { get; set; }
+
+    public virtual SellerLocation? Location { get; set; }
 }

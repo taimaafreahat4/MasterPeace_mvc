@@ -1,36 +1,202 @@
 @model RecommendationAnalysis
+@using System.Globalization
 @{
-    Layout = "_SellerWorkspace"; ViewData["Title"] = "Surplus recommendations";
+    Layout = "_SellerWorkspace";
+    ViewData["Title"] = "Surplus recommendations";
     var forecast = (SurplusForecast?)ViewBag.Forecast;
+    var usesSalesRunRate = forecast?.UsesSalesRunRate == true;
+    var inputs = (SurplusAnalysisContext?)ViewBag.AnalysisInputs;
+    var categoryName = ViewBag.CategoryName as string;
     var stock = Model.QuantityOnHand ?? 0;
+    var recentSales = forecast?.RecentSales;
+    var salesPerWeek = Model.SalesPerWeek;
+    var coverageWeeks = salesPerWeek is > 0 ? stock / salesPerWeek.Value : (decimal?)null;
+    var selectedDemand = forecast?.Midpoint;
+    var surplusAmount = selectedDemand.HasValue ? stock - selectedDemand.Value : (int?)null;
+    var salesScale = Math.Max(1, Math.Max(stock, recentSales ?? 0));
+    var forecastScale = Math.Max(1, Math.Max(stock, forecast?.High ?? 0));
+    var confidence = Math.Clamp(forecast?.Confidence ?? 0, 0, 100);
+    var hasConfidence = forecast?.Confidence is not null;
+    double PlotX(int value, int scale) => 176 + value / (double)Math.Max(1, scale) * 500;
+    double PlotWidth(int value, int scale) => value / (double)Math.Max(1, scale) * 500;
+    string Svg(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+    var inventoryReading = forecast?.Midpoint is int inventoryMidpoint && forecast.Low is int inventoryLow && forecast.High is int inventoryHigh
+        ? stock > inventoryHigh ? $"Current stock is {stock - inventoryHigh:N0} units above the high end of the {forecast.HorizonDays}-day demand scenario."
+            : stock < inventoryLow ? $"Current stock is {inventoryLow - stock:N0} units below the low end of the {forecast.HorizonDays}-day demand scenario. Review replenishment before promising more units."
+            : stock > inventoryMidpoint ? $"Current stock covers the midpoint and is {stock - inventoryMidpoint:N0} units above it, while remaining inside the scenario range."
+            : $"The midpoint is {inventoryMidpoint:N0} units for {forecast.HorizonDays} days; current stock is {stock:N0}. Compare the lower and upper scenarios before taking action."
+        : "A demand range was not produced, so the report does not calculate a surplus or shortage against a forecast.";
+    var salesDescription = recentSales is int unitsSold
+        ? unitsSold == 0 ? "The recorded 30-day sales total is zero. There is too little observed sales movement to estimate demand."
+            : $"The store recorded {unitsSold:N0} units over the last 30 days, equal to about {salesPerWeek.GetValueOrDefault():N1} units per week at the same pace."
+        : "No sales total was available for the selected product. Add a verified 30-day figure to build a demand scenario.";
+    var salesSource = forecast?.SalesAreFromOrderHistory == true
+        ? usesSalesRunRate ? "Delivered Stock Mind units · last 30 days" : "Delivered Stock Mind orders created · last 30 days"
+        : recentSales.HasValue ? "Seller-entered sales total · last 30 days" : "No sales evidence supplied";
 }
-<section class="analysis-frame">
-<header><div><p class="sm-eyebrow">ACTION CENTER</p><h1>Recommended actions</h1><p>Review stock on hand and a forecast based on your recent sales.</p></div><a asp-action="Index" class="sm-btn sm-btn-secondary">New analysis</a></header>
-<div class="analysis-single">
-<article class="analysis-card analysis-identity">
-@if (Model.Photo is not null) { <img alt="Product photo" src="@Url.Action("Photo", new { id = Model.RecommendationId })"> }
-<div><p class="sm-eyebrow">SUGGESTED NEXT ACTION</p><h2>@Model.ProductName</h2><p>@Model.SuggestedAction</p></div></article>
-<div class="analysis-metrics analysis-metrics-four" id="forecast">
-<article><strong>@(forecast?.Midpoint?.ToString() ?? "Sales data needed")</strong>Predicted demand</article>
-<article><strong>@stock units</strong>Remaining stock</article>
-<article><strong>@(forecast?.Risk ?? "—")</strong>Dead-stock risk</article>
-<article><strong>@(forecast?.Midpoint is int midpoint ? Math.Max(0, stock - midpoint).ToString() : "—")</strong>Stock above midpoint</article>
-</div>
-<div class="analysis-layout report-layout">
-<article class="analysis-card"><h3>Sales history vs. forecast</h3>
-@if (forecast?.Midpoint is int demand) {
-    var max = Math.Max(1, Math.Max(forecast.RecentSales ?? 0, forecast.High ?? 0));
-    <p>Projected @forecast.HorizonDays-day range: @forecast.Low–@forecast.High units.</p>
-    <div class="analysis-chart">
-    <div><strong>@forecast.RecentSales</strong><span style="--bar:@((forecast.RecentSales ?? 0) * 100 / max)%"></span><small>Recent 30 days</small></div>
-    <div><strong>@demand</strong><span style="--bar:@(demand * 100 / max)%"></span><small>Forecast midpoint</small></div>
+
+<section class="analysis-frame surplus-report" aria-labelledby="surplus-report-title">
+    <header class="surplus-report-header">
+        <div>
+            <p class="sm-eyebrow">SELLER CENTER · STOCK DECISION REPORT · @Model.CreatedAt.ToString("dd MMM yyyy, HH:mm") UTC</p>
+            <h1 id="surplus-report-title">Surplus &amp; demand report</h1>
+            <p>A practical reading of recent sales, available stock, forecast assumptions, and the next action for this item.</p>
+        </div>
+        <a asp-action="Index" class="sm-btn sm-btn-secondary">Run another analysis <span aria-hidden="true">→</span></a>
+    </header>
+
+    <div class="surplus-report-body">
+        <section class="surplus-product-card" aria-label="Product and recommendation">
+            @if (Model.Photo is not null) { <img alt="Product photo" src="@Url.Action("Photo", new { id = Model.RecommendationId })"> }
+            <div class="surplus-product-copy">
+                <p class="sm-eyebrow">ANALYZED PRODUCT</p>
+                <h2>@Model.ProductName</h2>
+                <p>@(categoryName ?? "Store category not recorded") · @(inputs?.Condition ?? "Condition not recorded") · @(inputs?.AgeDays is int age ? $"{age} days in stock" : "Stock age not recorded")</p>
+                <span class="surplus-source-pill">@(inputs?.SalesAreFromOrderHistory == true ? "Verified product history" : "Seller-provided analysis")</span>
+            </div>
+            <div class="surplus-product-price">
+                <span>Current asking price</span>
+                <strong>@(inputs?.Price is decimal price ? $"JOD {price:N2}" : "Not provided")</strong>
+            </div>
+        </section>
+
+        <section class="surplus-action-banner" aria-labelledby="surplus-action-title">
+            <span class="surplus-action-icon" aria-hidden="true">✦</span>
+            <div><p class="sm-eyebrow">LOCAL MODEL · @(forecast?.Model ?? "OLLAMA")</p><h2 id="surplus-action-title">@Model.SuggestedAction</h2>
+                <p>The recommendation considers product age and condition alongside sales evidence and stock. Use the evidence below to decide whether the proposed action fits your store.</p>
+            </div>
+        </section>
+
+        <section class="analysis-metrics analysis-metrics-four surplus-metrics" aria-label="Key figures">
+            <article><span class="surplus-metric-icon surplus-metric-icon--purple" aria-hidden="true">▥</span><strong>@(recentSales?.ToString("N0") ?? "—")</strong><span>Units sold · 30 days</span><small>@(recentSales is null ? "No sales figure supplied" : recentSales == 0 ? "No delivered units recorded" : "Recorded sales evidence")</small></article>
+            <article><span class="surplus-metric-icon surplus-metric-icon--blue" aria-hidden="true">◷</span><strong>@(salesPerWeek is > 0 ? salesPerWeek.Value.ToString("N1") : "—")</strong><span>Average units · per week</span><small>Calculated from the 30-day total</small></article>
+            <article><span class="surplus-metric-icon surplus-metric-icon--green" aria-hidden="true">▣</span><strong>@stock.ToString("N0")</strong><span>Units currently in stock</span><small>Inventory at the time of analysis</small></article>
+            <article><span class="surplus-metric-icon surplus-metric-icon--amber" aria-hidden="true">◉</span><strong>@(coverageWeeks is decimal weeks ? $"{weeks:N1} weeks" : "Not estimated")</strong><span>Stock cover at recent pace</span><small>@(coverageWeeks.HasValue ? "Illustrative only; sales pace can change" : "Requires a non-zero recent sales pace")</small></article>
+        </section>
+
+        <section class="surplus-report-section" aria-labelledby="sales-chart-title">
+            <div class="surplus-section-heading"><div><p class="sm-eyebrow">WHAT THE STORE HAS OBSERVED</p><h2 id="sales-chart-title">Sales and stock at a glance</h2><p>Both bars count units. Sales cover the last 30 days; stock is the current inventory snapshot.</p></div><span class="surplus-data-tag">@salesSource</span></div>
+            <article class="analysis-card surplus-chart-card">
+                @if (recentSales is int actual)
+                {
+                    <svg class="surplus-svg-chart" viewBox="0 0 760 238" role="img" aria-labelledby="sales-chart-svg-title sales-chart-svg-description">
+                        <defs>
+                            <linearGradient id="surplusSalesGradient" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a178fa" /><stop offset="1" stop-color="#6332d7" /></linearGradient>
+                            <linearGradient id="surplusStockGradient" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#62c7a2" /><stop offset="1" stop-color="#178c67" /></linearGradient>
+                        </defs>
+                        <title id="sales-chart-svg-title">Units sold compared with stock on hand</title>
+                        <desc id="sales-chart-svg-description">@actual units sold in the last 30 days and @stock units currently in stock.</desc>
+                        @for (var tick = 0; tick <= 4; tick++)
+                        {
+                            var tickValue = (int)Math.Round(salesScale * tick / 4d);
+                            var tickX = PlotX(tickValue, salesScale);
+                            <line x1="@Svg(tickX)" y1="35" x2="@Svg(tickX)" y2="190" class="surplus-chart-gridline" />
+                            @Html.Raw(string.Format(CultureInfo.InvariantCulture, "<text x=\"{0}\" y=\"218\" text-anchor=\"middle\" class=\"surplus-chart-axis\">{1}</text>", Svg(tickX), tickValue))
+                        }
+                        <text x="10" y="82" class="surplus-chart-label">Sold · 30 days</text>
+                        <rect x="176" y="55" width="@Svg(PlotWidth(actual, salesScale))" height="42" rx="12" class="surplus-chart-bar surplus-chart-bar--sales" />
+                        <text x="@Svg(PlotX(actual, salesScale) + 10)" y="82" class="surplus-chart-value">@actual.ToString("N0")</text>
+                        <text x="10" y="152" class="surplus-chart-label">In stock · now</text>
+                        <rect x="176" y="125" width="@Svg(PlotWidth(stock, salesScale))" height="42" rx="12" class="surplus-chart-bar surplus-chart-bar--stock" />
+                        <text x="@Svg(PlotX(stock, salesScale) + 10)" y="152" class="surplus-chart-value">@stock.ToString("N0")</text>
+                        <text x="176" y="20" class="surplus-chart-axis">UNITS</text>
+                    </svg>
+                    <p class="surplus-chart-caption">@(actual == 0 ? "Zero sales is shown as recorded evidence; it does not mean future demand is guaranteed to be zero." : "The sales bar is an observed 30-day total, not an AI forecast. Stock is measured separately at the time this report was saved.")</p>
+                }
+                else
+                {
+                    <div class="surplus-chart-empty"><span aria-hidden="true">▥</span><h3>Sales chart needs a sales figure</h3><p>This report has no verified or entered 30-day sales total. The system leaves the trend blank instead of inventing values. Run a new analysis after adding the real sales figure.</p></div>
+                }
+            </article>
+        </section>
+
+        <section class="surplus-report-section" aria-labelledby="forecast-chart-title">
+            <div class="surplus-section-heading"><div><p class="sm-eyebrow">PLANNING SCENARIO · @((forecast?.HorizonDays ?? 30)) DAYS</p><h2 id="forecast-chart-title">Forecast range versus current inventory</h2><p>The range is the model's planning scenario for the selected period, not a statistical confidence interval.</p></div>
+                @if (forecast?.Risk is not null) { <span class="surplus-risk-pill">Risk · @forecast.Risk</span> }
+            </div>
+            <article class="analysis-card surplus-chart-card">
+                @if (forecast?.Midpoint is int midpoint && forecast.Low is int low && forecast.High is int high)
+                {
+                    var lowX = PlotX(low, forecastScale);
+                    var midX = PlotX(midpoint, forecastScale);
+                    var highX = PlotX(high, forecastScale);
+                    var stockX = PlotX(stock, forecastScale);
+                    <svg class="surplus-svg-chart surplus-svg-chart--range" viewBox="0 0 760 250" role="img" aria-labelledby="forecast-svg-title forecast-svg-description">
+                        <title id="forecast-svg-title">Demand scenario and current stock</title>
+                        <desc id="forecast-svg-description">Demand range @low to @high units, midpoint @midpoint; current inventory @stock units over @forecast.HorizonDays days.</desc>
+                        @for (var tick = 0; tick <= 4; tick++)
+                        {
+                            var tickValue = (int)Math.Round(forecastScale * tick / 4d);
+                            var tickX = PlotX(tickValue, forecastScale);
+                            <line x1="@Svg(tickX)" y1="35" x2="@Svg(tickX)" y2="196" class="surplus-chart-gridline" />
+                            @Html.Raw(string.Format(CultureInfo.InvariantCulture, "<text x=\"{0}\" y=\"224\" text-anchor=\"middle\" class=\"surplus-chart-axis\">{1}</text>", Svg(tickX), tickValue))
+                        }
+                        <text x="10" y="83" class="surplus-chart-label">Demand range</text>
+                        <line x1="@Svg(lowX)" y1="78" x2="@Svg(highX)" y2="78" class="surplus-range-line" />
+                        <line x1="@Svg(lowX)" y1="65" x2="@Svg(lowX)" y2="91" class="surplus-range-cap" />
+                        <line x1="@Svg(highX)" y1="65" x2="@Svg(highX)" y2="91" class="surplus-range-cap" />
+                        <circle cx="@Svg(midX)" cy="78" r="9" class="surplus-range-midpoint" />
+                        <text x="@Svg(lowX)" y="52" text-anchor="middle" class="surplus-chart-axis">@low</text>
+                        <text x="@Svg(midX)" y="115" text-anchor="middle" class="surplus-chart-value">Mid @midpoint</text>
+                        <text x="@Svg(highX)" y="52" text-anchor="middle" class="surplus-chart-axis">@high</text>
+                        <text x="10" y="158" class="surplus-chart-label">Current stock</text>
+                        <line x1="@Svg(stockX)" y1="132" x2="@Svg(stockX)" y2="174" class="surplus-stock-marker" />
+                        <circle cx="@Svg(stockX)" cy="153" r="8" class="surplus-stock-dot" />
+                        <text x="@Svg(stockX + 12)" y="158" class="surplus-chart-value">@stock</text>
+                        <text x="176" y="20" class="surplus-chart-axis">UNITS IN THE SELECTED @forecast.HorizonDays-DAY HORIZON</text>
+                    </svg>
+                    <div class="surplus-range-legend"><span><i class="surplus-legend-range"></i> Forecast range · @low–@high units</span><span><i class="surplus-legend-stock"></i> Current stock · @stock units</span></div>
+                    <p class="surplus-chart-caption">@(usesSalesRunRate
+                        ? "Stock Mind scales the recent sales pace to the selected horizon and places a planning range of ±20% around the rounded midpoint. Compare that range with the stock snapshot."
+                        : "The local model supplied the range saved with this analysis. Compare the range with the stock snapshot before acting.")</p>
+                }
+                else
+                {
+                    <div class="surplus-chart-empty"><span aria-hidden="true">↗</span><h3>No demand range available</h3><p>@salesDescription</p></div>
+                }
+            </article>
+        </section>
+
+        <section class="surplus-insight-grid" aria-label="Analysis details">
+            <article class="analysis-card surplus-insight-card">
+                <p class="sm-eyebrow">SALES EVIDENCE</p><h2>What the sales history says</h2>
+                <p>@salesDescription</p>
+                <dl><div><dt>Data source</dt><dd>@salesSource</dd></div><div><dt>Recorded sales</dt><dd>@(recentSales?.ToString("N0") ?? "Not available") units</dd></div><div><dt>Average weekly pace</dt><dd>@(salesPerWeek is > 0 ? $"{salesPerWeek.Value:N1} units" : "Not calculated")</dd></div></dl>
+                <p class="surplus-detail-note">@(forecast?.SalesAreFromOrderHistory == true
+                    ? usesSalesRunRate
+                        ? "This figure includes the seller's delivered order units for the product across all locations. Stock Mind uses the shipment delivery date and falls back to the order date for legacy records."
+                        : "This saved report counted the seller's delivered orders created during the 30-day window."
+                    : recentSales.HasValue ? "This sales total was entered by the seller for the analysis." : "No seller-entered sales total was supplied.")</p>
+            </article>
+            <article class="analysis-card surplus-insight-card">
+                <p class="sm-eyebrow">STOCK POSITION</p><h2>How inventory compares</h2>
+                <p>@inventoryReading</p>
+                <dl><div><dt>Stock on hand</dt><dd>@stock.ToString("N0") units</dd></div><div><dt>Forecast midpoint</dt><dd>@(selectedDemand?.ToString("N0") ?? "Unavailable")@(selectedDemand.HasValue ? " units" : "")</dd></div><div><dt>Stock vs. midpoint</dt><dd>@(surplusAmount is int difference ? $"{(difference >= 0 ? "+" : "")}{difference:N0} units" : "Not compared")</dd></div><div><dt>Stock cover at recent pace</dt><dd>@(coverageWeeks is decimal cover ? $"{cover:N1} weeks" : "Not estimated")</dd></div></dl>
+                <p class="surplus-detail-note">Stock cover uses the average weekly sales pace from the last 30 days. It is a simple reference and does not account for seasonality, new promotions, or supply delays.</p>
+            </article>
+        </section>
+
+        <section class="surplus-insight-grid surplus-insight-grid--bottom" aria-label="Recommendation and model details">
+            <article class="analysis-card surplus-insight-card surplus-recommendation-detail">
+                <p class="sm-eyebrow">NEXT STEP</p><h2>Recommended action</h2><p class="surplus-action-text">@Model.SuggestedAction</p>
+                @if (!string.IsNullOrWhiteSpace(forecast?.Reasoning)) { <h3>Why the model suggested this</h3><p>@forecast.Reasoning</p> }
+                @if (!string.IsNullOrWhiteSpace(forecast?.PricingGuidance)) { <h3>Pricing guidance</h3><p>@forecast.PricingGuidance</p> }
+                <a class="sm-btn sm-btn-primary" asp-controller="Seller" asp-action="Listings">Review surplus listings <span aria-hidden="true">→</span></a>
+            </article>
+            <article class="analysis-card surplus-insight-card surplus-model-detail">
+                <p class="sm-eyebrow">MODEL &amp; ASSUMPTIONS</p><h2>How to read this result</h2>
+                <div class="surplus-confidence"><div><span>@(usesSalesRunRate ? "Model evidence rating" : "Model confidence")</span><strong>@(hasConfidence ? $"{confidence}%" : "Not provided")</strong></div>@if (hasConfidence) { <div class="surplus-confidence-track" role="meter" aria-label="Model evidence rating" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@confidence"><span style="width:@confidence%"></span></div> }</div>
+                <p>@(!hasConfidence ? "The saved result has no confidence rating. Treat the recommendation as guidance and review the evidence shown on this page." : confidence == 0 ? "The model returned zero confidence for this result. Treat its action as a prompt to review the evidence, not as a reliable demand forecast." : "Confidence is the local model's own rating, not a probability that the estimate will be correct.")</p>
+                <ol><li>Read this product's stock, category, condition, and age.</li><li>Use delivered order history when the product is linked to a store item.</li><li>@(usesSalesRunRate ? "Calculate a planning range from the positive sales total and selected horizon." : "Use the range returned by the local model in this saved report.")</li><li>Compare the range with the saved stock snapshot.</li></ol>
+                <p class="surplus-detail-note">Analysis saved @Model.CreatedAt.ToString("dd MMM yyyy, HH:mm") UTC. Ollama runs locally as <strong>@(forecast?.Model ?? "local model")</strong>; it uses the information shown in this report and does not fetch external market sales.</p>
+            </article>
+        </section>
+
+        <nav class="surplus-related-links" aria-label="Related seller tools">
+            <a asp-controller="DemandForecast" asp-action="Index" asp-route-productId="@Model.InventoryProductId">Open detailed demand forecast <span aria-hidden="true">→</span></a>
+            <a asp-action="Center" asp-route-productId="@Model.InventoryProductId">Review bundles for this product <span aria-hidden="true">→</span></a>
+            <a asp-controller="Seller" asp-action="Listings">Manage store listings <span aria-hidden="true">→</span></a>
+        </nav>
+        <footer class="surplus-report-footer"><span>Report ID · @Model.RecommendationId</span><span>All quantities are estimates or saved inventory values as labeled above.</span></footer>
     </div>
-} else { <p>Enter recorded sales from the last 30 days to estimate demand. Quantity alone cannot predict sales.</p> }
-</article>
-<article class="analysis-card analysis-highlight"><h3>What the forecast suggests</h3><p>@Model.SuggestedAction</p><p>Available stock: @stock units.</p><a asp-controller="Seller" asp-action="Listings">Manage surplus listings →</a></article>
-</div>
-<article class="analysis-card"><p class="sm-eyebrow">FORECAST WORKFLOW</p><h3>How this forecast is produced</h3>
-<ol class="analysis-workflow"><li>Read stock</li><li>Review recent sales</li><li>Project demand</li><li>Compare stock and demand</li><li>Suggest an action</li></ol>
-<p>The estimate scales the last 30 days of sales to the selected period. It is sensitive to changes in demand.</p>
-</article>
-</div></section>
+</section>

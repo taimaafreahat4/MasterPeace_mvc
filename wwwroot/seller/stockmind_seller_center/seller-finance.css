@@ -7,3 +7,67 @@
 .seller-finance-page{display:grid;gap:22px;padding-top:30px}.seller-finance-heading{align-items:center;margin-bottom:0}.seller-finance-heading h1{font-size:38px;line-height:1.12;letter-spacing:-1.4px}.seller-finance-heading p{margin-top:8px}.seller-finance-period{display:inline-flex;align-items:center;gap:8px;flex:none;padding:10px 14px;border:1px solid #e7e1f3;border-radius:999px;background:#fff;color:#5f6c87;font-size:12px;font-weight:750}.seller-finance-period span{color:#7135e8;font-size:17px}.seller-finance-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px}.seller-finance-metric{position:relative;display:grid;grid-template-columns:46px minmax(0,1fr);grid-template-rows:auto auto auto;align-content:center;column-gap:13px;row-gap:5px;min-width:0;min-height:144px;padding:20px;border:1px solid #e6e8f0;border-radius:20px;background:#fff;box-shadow:0 12px 30px rgba(20,35,69,.045)}.seller-finance-metric__icon{grid-column:1;grid-row:1/4;display:grid;place-items:center;width:46px;height:46px;align-self:center;border-radius:15px;background:#f1eaff;color:#7135e8;font-size:21px;font-weight:800}.seller-finance-metric__label{align-self:end;color:#72809c;font-size:12px;font-weight:700;line-height:1.4}.seller-finance-metric__label b{color:#7135e8}.seller-finance-metric strong{color:#101f42;font-size:23px;line-height:1.25;letter-spacing:-.5px;overflow-wrap:anywhere}.seller-finance-metric small{color:#8994a9;font-size:11px;line-height:1.45}.seller-finance-metric--due .seller-finance-metric__icon{background:#fff2df;color:#ca8612}.seller-finance-note{display:flex;align-items:flex-start;gap:12px;margin:0;padding:16px 18px;border:1px solid #e4dcfb;border-radius:16px;background:#faf8ff;color:#68758f}.seller-finance-note__icon{display:grid;place-items:center;flex:none;width:25px;height:25px;border-radius:50%;background:#eee6ff;color:#7135e8;font-size:14px;font-weight:800;font-style:normal}.seller-finance-note p{margin:1px 0 0;font-size:12px;line-height:1.7}.seller-finance-note strong{color:#263758}.seller-finance-statements{padding:24px;overflow:hidden}.seller-finance-section-head{align-items:center;margin-bottom:18px}.seller-finance-section-head h2{margin-top:5px;color:#142345;font-size:22px;letter-spacing:-.35px}.seller-finance-section-head p{font-size:13px;line-height:1.6}.seller-finance-timezone{flex:none;padding:8px 11px;border-radius:10px;background:#f6f3fc;color:#777f98;font-size:11px;font-weight:700}.seller-finance-table-wrap{border:1px solid #edf0f5;border-radius:14px}.seller-finance-table{min-width:1040px}.seller-finance-table th{padding:13px 14px;background:#faf9fd;color:#8992a8;font-size:10px;letter-spacing:.65px;white-space:nowrap}.seller-finance-table td{padding:15px 14px;color:#53617b;font-size:12px;white-space:nowrap}.seller-finance-table td strong{color:#192949}.seller-finance-table tbody tr:last-child td{border-bottom:0}.seller-finance-table tbody tr:hover{background:#fcfbff}.seller-finance-status{display:inline-flex;padding:5px 9px;border-radius:999px;background:#fff3df;color:#a66b0b;font-size:10px;font-weight:800;text-transform:capitalize}.seller-finance-status.is-finalized{background:#e5f7ef;color:#07825b}.seller-finance-view{display:inline-flex;align-items:center;gap:7px;color:#6937d6;font-size:11px;font-weight:800;text-decoration:none}.seller-finance-view:hover{text-decoration:underline}.seller-finance-view span{font-size:15px}.seller-finance-table-footnote{margin:12px 2px 0;color:#8993a8;font-size:11px;line-height:1.55}.seller-finance-empty{display:grid;justify-items:center;gap:8px;padding:38px 18px;border:1px dashed #ddd7ee;border-radius:14px;background:#fcfbff;text-align:center}.seller-finance-empty__icon{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:#f0eaff;color:#7135e8;font-size:22px}.seller-finance-empty strong{color:#192949;font-size:15px}.seller-finance-empty p{max-width:420px;margin:0;color:#7d89a2;font-size:12px;line-height:1.6}.visually-hidden{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 @media(max-width:1050px){.seller-finance-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.seller-finance-page{gap:16px;padding-top:22px}.seller-finance-heading{display:flex;flex-direction:column;align-items:flex-start;gap:12px}.seller-finance-heading h1{font-size:30px}.seller-finance-summary{grid-template-columns:1fr}.seller-finance-metric{min-height:116px;padding:17px}.seller-finance-statements{padding:17px}.seller-finance-section-head{align-items:flex-start;flex-direction:column}.seller-finance-timezone{align-self:flex-start}}
+
+/* Monthly statement detail page */
+.seller-statement-page{gap:20px;padding-top:28px}
+.seller-statement-hero{position:relative;display:flex;align-items:center;justify-content:space-between;gap:24px;min-height:220px;padding:30px 34px;overflow:hidden;border:1px solid #e5def5;border-radius:24px;background:radial-gradient(circle at 88% 15%,rgba(139,91,246,.15),transparent 28%),linear-gradient(120deg,#fff 0%,#fbf9ff 55%,#f4efff 100%);box-shadow:0 16px 42px rgba(28,28,73,.06)}
+.seller-statement-hero__copy{position:relative;z-index:1;min-width:0}
+.seller-statement-breadcrumb{display:flex;align-items:center;gap:9px;margin-bottom:20px;color:#929bb0;font-size:12px;font-weight:650}
+.seller-statement-breadcrumb a{display:inline-flex;align-items:center;gap:8px;color:#6e40d5;text-decoration:none}
+.seller-statement-breadcrumb a:hover{text-decoration:underline}
+.seller-statement-hero .sm-eyebrow{margin-bottom:2px}
+.seller-statement-hero h1{margin:7px 0 5px;color:#102247;font-size:clamp(32px,4vw,46px);font-weight:850;line-height:1.1;letter-spacing:-1.8px}
+.seller-statement-intro{max-width:650px;margin:0;color:#76829b;font-size:14px;line-height:1.65}
+.seller-statement-meta{display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px;margin-top:17px;color:#65718b;font-size:12px;font-weight:700}
+.seller-statement-meta>span:not(.seller-finance-status){display:inline-flex;align-items:center;gap:7px}
+.seller-statement-meta>span>i{color:#8152e5}
+.seller-statement-meta .seller-finance-status{align-items:center;gap:6px}
+.seller-statement-meta .seller-finance-status i{font-size:10px}
+.seller-statement-back{position:relative;z-index:1;flex:none;min-height:44px}
+.seller-statement-hero__decoration{position:absolute;right:78px;top:-70px;width:250px;height:250px;border:1px solid rgba(113,53,232,.10);border-radius:50%;box-shadow:0 0 0 28px rgba(113,53,232,.025),0 0 0 58px rgba(113,53,232,.02)}
+.seller-statement-summary{gap:14px}
+.seller-statement-metric{min-height:145px;border-radius:18px;box-shadow:0 10px 26px rgba(20,35,69,.035)}
+.seller-statement-metric--sales .seller-finance-metric__icon{background:#e8f8f1;color:#15966b}
+.seller-statement-metric--commission .seller-finance-metric__icon{background:#f0eaff;color:#7135e8}
+.seller-statement-metric--earnings .seller-finance-metric__icon{background:#edf3ff;color:#4769c7}
+.seller-statement-metric--due .seller-finance-metric__icon{background:#fff3df;color:#c88413}
+.seller-statement-metric .seller-finance-metric__icon i{font-size:17px}
+.seller-statement-metric .seller-finance-metric__label{font-size:12px}
+.seller-statement-metric strong{font-variant-numeric:tabular-nums}
+.seller-statement-note{padding:14px 17px}
+.seller-statement-note .seller-finance-note__icon{display:grid;place-items:center}
+.seller-statement-note .seller-finance-note__icon i{font-size:11px}
+.seller-statement-card{margin-top:0!important;padding:24px}
+.seller-statement-section-head{align-items:flex-end;margin-bottom:18px}
+.seller-statement-section-head .sm-eyebrow{font-size:10px}
+.seller-statement-section-head h2{margin:5px 0 0;font-size:21px;letter-spacing:-.45px}
+.seller-statement-section-head p{margin-top:7px;font-size:12px}
+.seller-statement-section-head .seller-finance-timezone{display:inline-flex;align-items:center;gap:7px}
+.seller-statement-table-wrap{max-height:520px;border:1px solid #edf0f5;border-radius:14px}
+.seller-statement-table{min-width:900px}
+.seller-statement-table th{position:sticky;top:0;z-index:1;padding:13px 14px;background:#f8f7fc;color:#8992a8;font-size:10px;letter-spacing:.55px}
+.seller-statement-table td{padding:13px 14px;color:#53617b;font-size:12px;vertical-align:middle}
+.seller-statement-table td strong{display:block;color:#192949;font-variant-numeric:tabular-nums}
+.seller-statement-table td small{display:block;margin-top:4px;color:#96a0b3;font-size:10px;line-height:1.4}
+.seller-statement-table tbody tr:hover{background:#fcfbff}
+.seller-statement-order{min-width:190px}
+.seller-statement-order small{max-width:260px;overflow:hidden;text-overflow:ellipsis}
+.seller-statement-payment{display:inline-flex;padding:5px 9px;border:1px solid #e9e5f3;border-radius:999px;background:#f8f6fc;color:#68728a;font-size:10px;font-weight:800;text-transform:capitalize}
+.seller-statement-receipts{min-width:650px}
+.seller-statement-empty{margin-top:4px}
+@media(max-width:900px){.seller-statement-hero{min-height:0;padding:26px}.seller-statement-back{align-self:flex-start}.seller-statement-metric{min-height:132px}}
+@media(max-width:620px){.seller-statement-page{gap:15px;padding-top:20px}.seller-statement-hero{align-items:flex-start;flex-direction:column;gap:18px;padding:22px 19px;border-radius:19px}.seller-statement-breadcrumb{margin-bottom:16px}.seller-statement-hero h1{font-size:32px}.seller-statement-intro{font-size:13px}.seller-statement-meta{margin-top:13px}.seller-statement-hero__decoration{right:-95px;top:-60px}.seller-statement-summary{grid-template-columns:1fr}.seller-statement-metric{min-height:112px;padding:16px}.seller-statement-card{padding:17px}.seller-statement-section-head{align-items:flex-start;flex-direction:column}.seller-statement-section-head h2{font-size:19px}.seller-statement-table-wrap{max-height:460px}}
+/* Refined statement icons: the summary span rule must not override icon layout. */
+.seller-statement-page .seller-finance-summary .seller-finance-metric__icon{display:grid;place-items:center;align-self:center;width:52px;height:52px;border:1px solid rgba(113,53,232,.08);border-radius:17px;font-size:20px;line-height:1;box-shadow:0 5px 13px rgba(33,38,78,.06);transition:transform .2s ease,box-shadow .2s ease}
+.seller-statement-page .seller-finance-summary .seller-finance-metric__icon i{display:block;width:1em;height:1em;font-size:20px;line-height:1;text-align:center}
+.seller-statement-metric--sales .seller-finance-metric__icon{background:linear-gradient(145deg,#ecfaf3,#dff5e9)}
+.seller-statement-metric--commission .seller-finance-metric__icon{background:linear-gradient(145deg,#f5efff,#ebe1ff)}
+.seller-statement-metric--earnings .seller-finance-metric__icon{background:linear-gradient(145deg,#f0f5ff,#e4edff)}
+.seller-statement-metric--due .seller-finance-metric__icon{background:linear-gradient(145deg,#fff7e9,#ffefd5)}
+.seller-statement-metric:hover .seller-finance-metric__icon{transform:translateY(-2px) rotate(-3deg);box-shadow:0 8px 16px rgba(33,38,78,.11)}
+.seller-statement-meta .seller-finance-status.is-pending i{color:#a66b0b}
+.seller-statement-meta .seller-finance-status.is-finalized i{color:#07825b}
+.seller-statement-note .seller-finance-note__icon{width:34px;height:34px;border:1px solid #e2d7ff;border-radius:12px;background:linear-gradient(145deg,#f3edff,#e9deff);box-shadow:0 4px 10px rgba(113,53,232,.09)}
+.seller-statement-note .seller-finance-note__icon i{font-size:13px}
+.seller-finance-empty__icon{box-shadow:inset 0 0 0 1px rgba(113,53,232,.08)}
+@media(prefers-reduced-motion:reduce){.seller-statement-metric .seller-finance-metric__icon{transition:none}.seller-statement-metric:hover .seller-finance-metric__icon{transform:none}}

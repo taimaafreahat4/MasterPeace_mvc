@@ -12,10 +12,13 @@
     var cartCount = (role is "buyer" or "seller") && userId > 0
         ? await Db.CartItems.CountAsync(item => item.Cart.UserId == userId)
         : CartController.GuestCartCount(Context.Session);
+    var favoritesCount = role == "buyer" && userId > 0
+        ? await Db.Favorites.CountAsync(item => item.UserId == userId)
+        : 0;
 }
 <script>
     var NAVBAR_SRC = new URL("/github-assets/components/navbar.js", location.origin).href;
-    window.stockMindDatabaseHome = { user: @Json.Serialize(user), cartCount: @Json.Serialize(cartCount) };
+    window.stockMindDatabaseHome = { user: @Json.Serialize(user), cartCount: @Json.Serialize(cartCount), favoritesCount: @Json.Serialize(favoritesCount) };
 </script>
 @if (signedIn)
 {

@@ -8,6 +8,7 @@
     <nav class="panel settings-nav" aria-label="Account settings">
         <a href="#notifications" aria-current="page"><i class="fa-regular fa-bell"></i> Notifications</a>
         <a asp-controller="Profile" asp-action="Edit"><i class="fa-regular fa-user"></i> Profile</a>
+        <a asp-controller="Account" asp-action="ForgotPassword"><i class="fa-solid fa-lock" aria-hidden="true"></i> Change password</a>
     </nav>
     <form class="panel settings-panel" id="notifications" asp-action="Index" method="post">
         <h2>Notification preferences</h2>

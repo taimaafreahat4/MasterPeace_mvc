@@ -5,51 +5,59 @@ namespace StockMind.Models;
 
 public static class ProductPresentation
 {
-    public static string Image(Product product)
+    /// <summary>
+    /// Uses the primary image value saved for this product in ProductImages.
+    /// Uploaded seller photos use ListingPhotos; products without a saved image
+    /// use the shared placeholder instead of an invented category photo.
+    /// </summary>
+    public static string? Image(Product product)
     {
         var image = product.ProductImages.FirstOrDefault(item => item.IsPrimary)?.ImageUrl;
-        if (!string.IsNullOrWhiteSpace(image)
-            && (SellerController.SafeImage(image) || image == SellerController.PhotoUrl(product.ProductId))
-            && !image.StartsWith("https://example.com/", StringComparison.OrdinalIgnoreCase))
-        {
-            return image;
-        }
-
-        return CatalogImage(product);
+        return SavedImage(product.ProductId, image) ?? DemoImage(product);
     }
 
-    private static string CatalogImage(Product product)
+    public static string? SavedImage(long productId, string? image)
     {
-        var name = product.ProductName.Trim().ToLowerInvariant();
-        var category = product.Category?.CategoryName.Trim().ToLowerInvariant() ?? "";
-
-        // Use product-specific photos for the seeded marketplace listings. Seller uploads
-        // above always take precedence, while these keep older records from showing a box icon.
-        if (name.Contains("wireless mouse")) return Photo("1527814050087-3793815479db");
-        if (name.Contains("usb-c cable") || name.Contains("usb cable")) return Photo("1595756630452-736bc8ef3693");
-        if (name.Contains("bluetooth speaker")) return Photo("1549400854-b4300f444934");
-        if (name.Contains("power bank")) return Photo("1601898532138-9f145a2ad69e");
-        if (name.Contains("keyboard")) return Photo("1511072303409-7e8ddb93a0a5");
-        if (name.Contains("led desk lamp") || name.Contains("led bulb")) return Photo("1507473885765-e6ed057f782c");
-        if (name.Contains("ceramic mug")) return Photo("1516646227334-6102731f3c25");
-        if (name.Contains("storage box") || name.Contains("storage organizer")) return Photo("1771848194068-169d817a1d6f");
-        if (name.Contains("cotton t-shirt") || name.Contains("classic t-shirt")) return Photo("1778186495108-d8847d2cbaef");
-        if (name.Contains("denim jacket")) return Photo("1654468087954-b6da0c45f9a8");
-        if (name.Contains("canvas tote") || name.Contains("tote bag")) return Photo("1790427663698-4bc15e928515");
-        if (name.Contains("phone stand") || name.Contains("phone holder")) return Photo("1698314440355-eaf5ff14899c");
-        if (name.Contains("water bottle")) return Photo("1572014788455-fdd2bc0e9e51");
-        if (name.Contains("notebook") || name.Contains("a5")) return Photo("1632965053719-ef245122de92");
-        if (name.Contains("olive oil")) return Photo("1759749597884-097d3dd6e3ed");
-
-        // Real local product photography for any uncatalogued item, selected by category.
-        if (category.Contains("cloth") || category.Contains("fashion")) return "/github-assets/Images/clothes/G74258s.webp";
-        if (category.Contains("electronic") || category.Contains("accessor")) return "/github-assets/Images/electronic/p1.jpg";
-        if (category.Contains("cosmetic") || category.Contains("beauty")) return "/github-assets/Images/cosmatics/p1.png";
-        if (category.Contains("home") || category.Contains("kitchen")) return "/github-assets/Images/home/m2.avif";
-        if (category.Contains("office") || category.Contains("book")) return Photo("1632965053719-ef245122de92");
-        if (category.Contains("grocer") || category.Contains("food")) return Photo("1759749597884-097d3dd6e3ed");
-        return "/github-assets/catalog/face-cream.png";
+        if (image == SellerController.PhotoUrl(productId)) return image;
+        return !string.IsNullOrWhiteSpace(image)
+            && SellerController.SafeImage(image)
+            && !image.StartsWith("https://example.com/", StringComparison.OrdinalIgnoreCase)
+                ? image
+                : null;
     }
 
-    private static string Photo(string id) => $"https://images.unsplash.com/photo-{id}?auto=format&fit=crop&w=800&q=85";
+    /// <summary>
+    /// Real online product photos for the built-in demo catalog only.
+    /// Seller uploads remain the source of truth for real marketplace products.
+    /// </summary>
+    public static string? DemoImage(Product product)
+    {
+        if (product.Sku?.StartsWith("SM-DEMO-", StringComparison.OrdinalIgnoreCase) != true)
+            return null;
+
+        var name = product.ProductName.Trim().ToLowerInvariant();
+        var photoId = name switch
+        {
+            var value when value.Contains("wireless mouse") => "1707592691247-5c3a1c7ba0e3",
+            var value when value.Contains("usb-c cable") || value.Contains("usb cable") => "1660820936305-3e8df25adf0d",
+            var value when value.Contains("bluetooth speaker") => "1598034989845-48532781987e",
+            var value when value.Contains("power bank") => "1601898532138-9f145a2ad69e",
+            var value when value.Contains("keyboard") => "1587829741301-dc798b83add3",
+            var value when value.Contains("desk lamp") || value.Contains("led lamp") => "1507473885765-e6ed057f782c",
+            var value when value.Contains("ceramic mug") || value.Contains("mug") => "1514228742587-6b1558fcca3d",
+            var value when value.Contains("storage box") || value.Contains("organizer") => "1771848194068-169d817a1d6f",
+            var value when value.Contains("t-shirt") || value.Contains("tshirt") => "1521572163474-6864f9cf17ab",
+            var value when value.Contains("denim jacket") => "1654468087954-b6da0c45f9a8",
+            var value when value.Contains("canvas tote") || value.Contains("tote bag") => "1790427663698-4bc15e928515",
+            var value when value.Contains("phone stand") || value.Contains("phone holder") => "1698314440355-eaf5ff14899c",
+            var value when value.Contains("water bottle") => "1572014788455-fdd2bc0e9e51",
+            var value when value.Contains("notebook") => "1632965053719-ef245122de92",
+            var value when value.Contains("olive oil") => "1759749597884-097d3dd6e3ed",
+            _ => null
+        };
+
+        return photoId is null
+            ? null
+            : $"https://images.unsplash.com/photo-{photoId}?auto=format&fit=crop&w=900&q=85";
+    }
 }

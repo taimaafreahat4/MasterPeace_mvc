@@ -158,7 +158,17 @@ For deployments that manage configuration outside the application, the same valu
 - `Smtp__From`
 - `Smtp__EnableSsl` (`true`)
 
+Set `PasswordRecovery__PublicOrigin` to the site's HTTPS origin, such as `https://stock.example.com`, so recipients can open the links from their email. During local development a loopback origin such as `http://localhost:5299` comes from the request. Open those local links on the same computer as the running app.
+
 Reset links expire after 30 minutes and become invalid after the password changes. Sending real email still requires a mailbox or transactional email provider authorized to send through the configured SMTP server.
+
+### Sign in with Google
+
+1. The local Visual Studio **Database (SQL Server)** profile prepares the Google account table on startup. For other profiles and deployments, apply the `AddGoogleAccountLinks` migration or run `Database/10-google-accounts.sql` against the database used by MVC.
+2. Create a **Web application** OAuth client in the project's Google Cloud configuration. Register `http://localhost:5299/signin-google` for the local database profile, and the matching HTTPS callback for your deployed site. Add the intended Google accounts as test users while the consent screen is in testing.
+3. In Visual Studio, use **Manage User Secrets** for the Stock Mind project and set `Authentication:Google:ClientId` and `Authentication:Google:ClientSecret`. Use `Authentication__Google__ClientId` and `Authentication__Google__ClientSecret` in deployed environment variables. Restart the application after configuration.
+
+The user chooses Buyer or Seller after Google verification. Stock Mind uses Google's stable account ID for returning users. The first link or sign-up requires a verified Gmail or Google Workspace address. Seller sign-up follows the existing approval flow. Google verification on the recovery page can reset the local password of a matching Buyer or Seller account. Standard reset emails use the separate SMTP configuration above.
 
 ## Database setup
 ### Restore the project database

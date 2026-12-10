@@ -1,0 +1,80 @@
+@model IReadOnlyList<Subscription>
+@{
+    Layout = null;
+    var now = DateTime.UtcNow;
+}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Subscription history | Stock Mind</title>
+    <link rel="stylesheet" href="~/seller/stockmind_seller_center/subscription.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/components/footer.css" asp-append-version="true">
+</head>
+<body>
+<partial name="_StockNavigation" />
+<main class="sub-page subscription-ledger">
+    <div class="subscription-ledger__inner">
+        <header class="subscription-ledger__heading">
+            <div>
+                <h1>Subscription history</h1>
+                <p>View your plan dates and subscription status.</p>
+            </div>
+            <a class="history-link" asp-action="Plans" asp-route-productId="@ViewBag.ProductId">
+                <span aria-hidden="true">&#8592;</span> Back to plans
+            </a>
+        </header>
+        @if (Model.Count == 0)
+        {
+            <div class="subscription-ledger__empty">
+                <h2>No subscriptions yet</h2>
+                <p>Your Premium plans will appear here after you subscribe.</p>
+            </div>
+        }
+        else
+        {
+            <ul class="subscription-ledger__list">
+                @foreach (var subscription in Model)
+                {
+                    var (state, tone) = subscription.Status switch
+                    {
+                        "active" when subscription.StartAt > now => ("Scheduled", "is-pending"),
+                        "active" when subscription.EndAt <= now => ("Expired", "is-inactive"),
+                        "active" => ("Active", "is-active"),
+                        "scheduled" => ("Awaiting confirmation", "is-pending"),
+                        "cancelled" => ("Cancelled", "is-inactive"),
+                        "expired" => ("Expired", "is-inactive"),
+                        _ => (subscription.Status, "is-inactive")
+                    };
+                    <li class="subscription-ledger__row">
+                        <div class="subscription-ledger__plan">
+                            <span class="subscription-ledger__icon" aria-hidden="true"><i class="bi bi-stars"></i></span>
+                            <div>
+                                <h2>@subscription.Plan.PlanName</h2>
+                                @if (subscription.Payments.Any(p => p.PaymentMethod == "demo"))
+                                {
+                                    <small>Demo subscription</small>
+                                }
+                            </div>
+                        </div>
+                        <dl class="subscription-ledger__dates">
+                            <div>
+                                <dt>Starts</dt>
+                                <dd><time datetime="@subscription.StartAt.ToString("yyyy-MM-dd")">@subscription.StartAt.ToString("MMM d, yyyy")</time></dd>
+                            </div>
+                            <div>
+                                <dt>Ends</dt>
+                                <dd><time datetime="@subscription.EndAt.ToString("yyyy-MM-dd")">@subscription.EndAt.ToString("MMM d, yyyy")</time></dd>
+                            </div>
+                        </dl>
+                        <span class="record-status @tone"><span aria-hidden="true"></span>@state</span>
+                    </li>
+                }
+            </ul>
+        }
+    </div>
+</main>
+<partial name="_StockFooter" />
+</body>
+</html>

@@ -39,6 +39,12 @@ public partial class SellerProfile
 
     public virtual ICollection<Product> Products { get; set; } = new List<Product>();
 
+    public virtual ICollection<SellerLocation> Locations { get; set; } = new List<SellerLocation>();
+
+    public virtual ICollection<SellerProductComplement> ProductComplements { get; set; } = new List<SellerProductComplement>();
+
+    public virtual ICollection<SellerBundleDraft> BundleDrafts { get; set; } = new List<SellerBundleDraft>();
+
     public virtual ICollection<RecommendationAnalysis> RecommendationAnalyses { get; set; } = new List<RecommendationAnalysis>();
 
     public virtual ICollection<Shipment> Shipments { get; set; } = new List<Shipment>();

@@ -5,6 +5,7 @@ namespace StockMind.Models.Database;
 
 public partial class SiteFeedback
 {
+    public const string OrderFeedbackCategory = "order-feedback";
     public long FeedbackId { get; set; }
 
     public long? UserId { get; set; }

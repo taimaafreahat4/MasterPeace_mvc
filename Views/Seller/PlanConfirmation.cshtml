@@ -3,6 +3,9 @@
     Layout = null;
     var subscription = Model.Subscription;
     var pending = subscription.Status == "scheduled";
+    var now = DateTime.UtcNow;
+    var activeNow = subscription.Status == "active" && subscription.StartAt <= now && subscription.EndAt > now;
+    var startsLater = subscription.Status == "active" && subscription.StartAt > now;
     var cliqPayment = subscription.Payments.FirstOrDefault(payment => payment.PaymentMethod == "jopacc-cliq");
 }
 <!doctype html>
@@ -20,7 +23,7 @@
     <section class="confirmation-card">
         <div class="confirmation-mark" aria-hidden="true">&#10003;</div>
         <span class="confirmation-eyebrow">STOCK MIND PREMIUM</span>
-        <h1>@(pending ? "Subscription request received" : Model.IsDemo ? "Demo subscription confirmed" : "Subscription confirmed")</h1>
+        <h1>@(pending ? "Subscription request received" : activeNow ? Model.IsDemo ? "Demo subscription confirmed" : "Subscription confirmed" : startsLater ? "Subscription scheduled" : "Subscription not active")</h1>
         <p class="confirmation-lead">@subscription.Plan.PlanName</p>
         @if (pending)
         {
@@ -43,17 +46,41 @@
                 </section>
             }
         }
+        else if (activeNow)
+        {
+            <p>Premium access is active from @subscription.StartAt.ToString("MMMM d, yyyy") to @subscription.EndAt.ToString("MMMM d, yyyy").</p>
+        }
+        else if (startsLater)
+        {
+            <p>Your confirmed Premium access starts on @subscription.StartAt.ToString("MMMM d, yyyy").</p>
+        }
         else
         {
-            <p>Access from @subscription.StartAt.ToString("MMMM d, yyyy") to @subscription.EndAt.ToString("MMMM d, yyyy").</p>
+            <p>This checkout did not activate Premium access. Check the payment status or try the plan again.</p>
         }
         @if (Model.IsDemo) { <p class="demo-banner">No payment was taken.</p> }
         <div class="confirmation-actions">
             @if (ViewBag.CanRecommend == true)
             {
-                <a class="confirmation-button" asp-controller="Surplus" asp-action="Index" asp-route-productId="@ViewBag.ProductId">Open AI Recommendations &#8594;</a>
+                <a class="confirmation-button" asp-controller="Seller" asp-action="Tools" asp-route-selected="true" asp-route-productId="@ViewBag.ProductId">Open AI tools &#8594;</a>
             }
-            <a class="confirmation-secondary" asp-action="Plans" asp-route-productId="@ViewBag.ProductId">View plans</a>
+            else if (pending)
+            {
+                <a class="confirmation-button" asp-controller="Seller" asp-action="PlanConfirmation" asp-route-id="@Model.CheckoutId" asp-route-productId="@ViewBag.ProductId">Refresh payment status</a>
+            }
+            else if (activeNow)
+            {
+                <a class="confirmation-button" asp-controller="Seller" asp-action="Tools" asp-route-selected="true" asp-route-productId="@ViewBag.ProductId">Open AI tools &#8594;</a>
+            }
+            else if (startsLater)
+            {
+                <a class="confirmation-button" asp-controller="Seller" asp-action="PlanConfirmation" asp-route-id="@Model.CheckoutId" asp-route-productId="@ViewBag.ProductId">Refresh access status</a>
+            }
+            else
+            {
+                <a class="confirmation-button" asp-controller="Seller" asp-action="PlanCheckout" asp-route-id="@subscription.PlanId" asp-route-productId="@ViewBag.ProductId">Try this plan again</a>
+            }
+            <a class="confirmation-secondary" asp-controller="Seller" asp-action="Index">Seller dashboard</a>
         </div>
     </section>
 </main>

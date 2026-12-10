@@ -39,6 +39,7 @@
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development",
         "SitePreview": "false",
+        "GoogleAccountSchema__Prepare": "true",
         "ConnectionStrings__StockMind": "Server=localhost;Database=StockMindDB;Integrated Security=True;Encrypt=True;TrustServerCertificate=True"
       }
     }

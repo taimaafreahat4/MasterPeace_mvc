@@ -7,6 +7,10 @@
 var NAVBAR_SRC  = (typeof NAVBAR_SRC !== "undefined" && NAVBAR_SRC) ||
                   (document.currentScript ? document.currentScript.src : "");
 var NAVBAR_ROOT = NAVBAR_SRC ? new URL("../", NAVBAR_SRC).href : "/";
+var NAVBAR_IS_MVC_ASSET = NAVBAR_SRC
+    ? new URL(NAVBAR_SRC, location.href).pathname.startsWith("/github-assets/")
+    : false;
+var NAVBAR_LINK_ROOT = NAVBAR_IS_MVC_ASSET ? new URL("/", location.href).href : NAVBAR_ROOT;
 var NAVBAR_DEFAULT_AVATAR = NAVBAR_ROOT + "components/logo.png";
 
 
@@ -59,12 +63,14 @@ function getNavbarUser() {
 ===================================================== */
 
 function initStockMindNavbar() {
+    setupNavbarMobileMenu();
+
     const brand = document.querySelector(".navbar-logo");
     const logo = brand?.querySelector(".navbar-logo-image");
-    if (brand) brand.href = NAVBAR_ROOT + "home/index.html";
+    if (brand) brand.href = NAVBAR_LINK_ROOT + "home/index.html";
     if (logo) logo.src = NAVBAR_DEFAULT_AVATAR;
     document.querySelectorAll("[data-nav-route]").forEach(link => {
-        link.href = new URL(link.dataset.navRoute, NAVBAR_ROOT).href;
+        link.href = new URL(link.dataset.navRoute, NAVBAR_LINK_ROOT).href;
     });
     updateNavbarCurrentLink();
 
@@ -81,13 +87,11 @@ function initStockMindNavbar() {
     // Keep Navbar cart working even when served from a nested project folder.
     const cartLink = document.querySelector(".navbar-cart-link");
     if (cartLink) {
-        const isMvcPreviewAsset = new URL(NAVBAR_SRC, location.href).pathname.startsWith("/github-assets/");
-        cartLink.href = isMvcPreviewAsset ? "/Cart" : NAVBAR_ROOT + "cart/cart.html";
+        cartLink.href = NAVBAR_IS_MVC_ASSET ? "/Cart" : NAVBAR_LINK_ROOT + "cart/cart.html";
     }
     updateNavbarCartCount();
     updateNavbarFavoriteCount();
     setupNavbarNotifications();
-    setupNavbarMobileMenu();
 
     if (!isLoggedIn) {
         closeProfileDropdown();
@@ -190,21 +194,21 @@ function setupRoleLinks(role) {
     if (storeProfile) {
         const isSeller = normalizedRole.includes("seller");
         storeProfile.hidden = !isSeller;
-        if (isSeller) storeProfile.href = NAVBAR_ROOT + "seller/stockmind_seller_center/store-profile.html";
+        if (isSeller) storeProfile.href = NAVBAR_LINK_ROOT + "seller/stockmind_seller_center/store-profile.html";
     }
 
     // Always use absolute project-root URLs
     if (dash) {
-        dash.href = NAVBAR_ROOT + routes.dashboard;
+        dash.href = NAVBAR_LINK_ROOT + routes.dashboard;
         setLabel(dash, routes.dashboardLabel);
     }
 
     if (edit) {
-        edit.href = NAVBAR_ROOT + routes.profile;
+        edit.href = NAVBAR_LINK_ROOT + routes.profile;
     }
 
     if (settings) {
-        settings.href = NAVBAR_ROOT + routes.settings;
+        settings.href = NAVBAR_LINK_ROOT + routes.settings;
     }
 }
 
@@ -286,7 +290,7 @@ function setupNavbarLogout() {
             sessionStorage.removeItem(key);
         });
 
-        window.location.href = NAVBAR_ROOT + "home/index.html";
+        window.location.href = NAVBAR_LINK_ROOT + "home/index.html";
     });
 }
 
@@ -322,7 +326,11 @@ function updateNavbarFavoriteCount() {
 
     if (!badge) return;
 
-    badge.textContent = Array.isArray(favorites) ? favorites.length : 0;
+    const databaseHome = window.stockMindDatabaseHome;
+    const databaseCount = databaseHome?.user?.role === "buyer" ? Number(databaseHome.favoritesCount) : NaN;
+    const count = Number.isFinite(databaseCount) ? Math.max(0, databaseCount) : Array.isArray(favorites) ? favorites.length : 0;
+    badge.textContent = String(count);
+    badge.hidden = count === 0;
 }
 
 function getStockMindNotifications() {
@@ -331,17 +339,19 @@ function getStockMindNotifications() {
 }
 
 function stockMindNotificationHref(item) {
+    if (window.stockMindDatabaseHome?.user) return item.href || "#";
+
     if (item?.kind === "seller-listing") {
-        return `${NAVBAR_ROOT}seller/stockmind_seller_center/marketplace.html`;
+        return `${NAVBAR_LINK_ROOT}seller/stockmind_seller_center/marketplace.html`;
     }
     if (item?.kind === "feedback-review") {
-        return `${NAVBAR_ROOT}home/index.html#testimonials`;
+        return `${NAVBAR_LINK_ROOT}home/index.html#testimonials`;
     }
     if (item?.kind === "subscription" && item.orderId) {
-        return `${NAVBAR_ROOT}seller/stockmind_seller_center/subscription-confirmation.html?order=${encodeURIComponent(item.orderId)}`;
+        return `${NAVBAR_LINK_ROOT}seller/stockmind_seller_center/subscription-confirmation.html?order=${encodeURIComponent(item.orderId)}`;
     }
     return item?.orderId
-        ? `${NAVBAR_ROOT}checkout/tracking/tracking.html?order=${encodeURIComponent(item.orderId)}`
+        ? `${NAVBAR_LINK_ROOT}checkout/tracking/tracking.html?order=${encodeURIComponent(item.orderId)}`
         : "#";
 }
 
@@ -367,6 +377,7 @@ function notificationBelongsToViewer(item) {
 const surfacedNotificationIds = new Set(getStockMindNotifications().map(item => item.id));
 
 let navbarNotificationFilter = "all";
+let navbarInbox = null;
 const inboxIcons = {
     shipping: "bi-truck", delivered: "bi-check2-circle", subscription: "bi-stars",
     "seller-listing": "bi-box-seam", "feedback-review": "bi-chat-left-text"
@@ -383,18 +394,21 @@ function formatInboxTime(value) {
 }
 
 function renderNavbarNotifications() {
+    const databaseInbox = Boolean(window.stockMindDatabaseHome?.user);
+    if (databaseInbox && !navbarInbox) return;
     const list = document.getElementById("notificationList");
     const badge = document.getElementById("notificationCount");
     if (!list || !badge) return;
-    const visible = getStockMindNotifications().filter(notificationBelongsToViewer);
-    const unread = visible.filter(item => !item.readAt).length;
+    const visible = databaseInbox ? navbarInbox.items : getStockMindNotifications().filter(notificationBelongsToViewer);
+    const unread = databaseInbox ? navbarInbox.unread : visible.filter(item => !item.readAt).length;
     badge.textContent = unread > 99 ? "99+" : String(unread);
     badge.hidden = unread === 0;
+    document.getElementById("notificationTrigger")?.setAttribute("aria-label", `Notifications (${unread} unread)`);
     const summary = document.getElementById("notificationSummary");
     if (summary) summary.textContent = unread ? `${unread} unread update${unread === 1 ? "" : "s"}` : "You're all caught up";
     const markAll = document.getElementById("markNotificationsRead");
     if (markAll) markAll.disabled = unread === 0;
-    const items = navbarNotificationFilter === "unread" ? visible.filter(item => !item.readAt) : visible;
+    const items = !databaseInbox && navbarNotificationFilter === "unread" ? visible.filter(item => !item.readAt) : visible;
     list.replaceChildren();
     if (!items.length) {
         const empty = document.createElement("div");
@@ -405,7 +419,7 @@ function renderNavbarNotifications() {
     }
     items.slice(0, 15).forEach(item => {
         const link = document.createElement("a");
-        link.className = `notification-item${item.readAt ? "" : " is-unread"}`;
+        link.className = `notification-item${(item.isRead ?? Boolean(item.readAt)) ? "" : " is-unread"}`;
         link.dataset.notificationId = item.id;
         link.dataset.kind = item.kind || "order";
         link.href = stockMindNotificationHref(item);
@@ -419,7 +433,14 @@ function renderNavbarNotifications() {
         const title = document.createElement("strong"); title.textContent = item.title || "Order update";
         const message = document.createElement("small"); message.textContent = item.message || "There is an update to your order.";
         const time = document.createElement("time"); time.dateTime = item.createdAt || ""; time.textContent = formatInboxTime(item.createdAt);
-        copy.append(title, message, time); link.append(icon, copy); list.append(link);
+        copy.append(title, message, time);
+        if (databaseInbox && item.href) {
+            const action = document.createElement("span");
+            action.className = "notification-item__action";
+            action.textContent = "Track order →";
+            copy.append(action);
+        }
+        link.append(icon, copy); list.append(link);
     });
 }
 
@@ -461,6 +482,45 @@ function setupNavbarNotifications() {
     const panel = document.getElementById("notificationPanel");
     const wrap = document.getElementById("navbarNotifications");
     if (!trigger || !panel) return;
+    const databaseInbox = Boolean(window.stockMindDatabaseHome?.user);
+    let latestRequest = 0;
+    let loadedFilter;
+    const list = document.getElementById("notificationList");
+    const summary = document.getElementById("notificationSummary");
+    const markAll = document.getElementById("markNotificationsRead");
+
+    async function refreshInbox(force = false) {
+        const request = ++latestRequest;
+        const filter = navbarNotificationFilter;
+        const url = new URL("Profile/NotificationInbox", NAVBAR_LINK_ROOT);
+        url.searchParams.set("unreadOnly", String(filter === "unread"));
+        try {
+            const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(10000) });
+            if (!response.ok || response.redirected) throw new Error("Inbox unavailable");
+            const data = await response.json();
+            if (request !== latestRequest) return;
+            const changed = loadedFilter !== filter || JSON.stringify(navbarInbox) !== JSON.stringify(data);
+            navbarInbox = data;
+            loadedFilter = filter;
+            if (force || changed) renderNavbarNotifications();
+        } catch {
+            if (request === latestRequest && (force || !navbarInbox) && summary) {
+                summary.textContent = "Could not refresh notifications.";
+            }
+        }
+    }
+
+    async function markRead(notificationId) {
+        const token = document.querySelector('#stockmind-db-logout input[name="__RequestVerificationToken"]')?.value;
+        if (!token) throw new Error("Missing request token");
+        const body = new URLSearchParams({ inbox: "true", __RequestVerificationToken: token });
+        if (notificationId) body.set("notificationId", notificationId);
+        const response = await fetch(new URL("Profile/Read", NAVBAR_LINK_ROOT), {
+            method: "POST", body, signal: AbortSignal.timeout(5000)
+        });
+        if (response.status !== 204) throw new Error("Could not mark notifications as read");
+    }
+
     renderNavbarNotifications();
     if (trigger.dataset.ready === "true") return;
     trigger.dataset.ready = "true";
@@ -473,28 +533,71 @@ function setupNavbarNotifications() {
         if (!panel.hidden) return closeInbox();
         panel.hidden = false;
         trigger.setAttribute("aria-expanded", "true");
-        renderNavbarNotifications();
+        if (databaseInbox) refreshInbox();
+        else renderNavbarNotifications();
     });
     document.getElementById("closeNotificationPanel")?.addEventListener("click", () => closeInbox(true));
     const filters = panel.querySelectorAll("[data-notification-filter]");
     filters.forEach(button => button.addEventListener("click", () => {
         navbarNotificationFilter = button.dataset.notificationFilter;
         filters.forEach(filter => filter.setAttribute("aria-pressed", String(filter === button)));
-        renderNavbarNotifications();
+        if (databaseInbox) {
+            if (list) list.replaceChildren();
+            refreshInbox(true);
+        } else renderNavbarNotifications();
     }));
-    panel.addEventListener("click", event => {
+    panel.addEventListener("click", async event => {
         const link = event.target.closest("[data-notification-id]"); if (!link) return;
+        if (databaseInbox) {
+            const destination = link.getAttribute("href");
+            if (destination !== "#" && (!link.classList.contains("is-unread")
+                || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)) return;
+            event.preventDefault();
+            if (link.dataset.saving === "true") return;
+            link.dataset.saving = "true";
+            try {
+                await markRead(link.dataset.notificationId);
+                if (destination === "#") await refreshInbox(true);
+            } catch {
+                if (summary) summary.textContent = "Could not mark this notification as read.";
+            } finally {
+                delete link.dataset.saving;
+                if (destination !== "#") window.location.assign(destination);
+            }
+            return;
+        }
         const all = getStockMindNotifications(); const item = all.find(note => note.id === link.dataset.notificationId);
         if (item && !item.readAt) { item.readAt = new Date().toISOString(); localStorage.setItem("stockMindNotifications", JSON.stringify(all)); }
         if (link.getAttribute("href") === "#") { event.preventDefault(); renderNavbarNotifications(); }
     });
-    document.getElementById("markNotificationsRead")?.addEventListener("click", () => {
+    markAll?.addEventListener("click", async () => {
+        if (databaseInbox) {
+            markAll.disabled = true;
+            try {
+                await markRead();
+                await refreshInbox(true);
+            } catch {
+                if (summary) summary.textContent = "Could not mark notifications as read.";
+                markAll.disabled = false;
+            }
+            return;
+        }
         const ids = new Set(getStockMindNotifications().filter(notificationBelongsToViewer).map(item => item.id));
         const now = new Date().toISOString();
         localStorage.setItem("stockMindNotifications", JSON.stringify(getStockMindNotifications().map(item => ids.has(item.id) && !item.readAt ? {...item,readAt:now} : item)));
         renderNavbarNotifications();
     });
     const desktopButton = document.getElementById("enableDesktopNotifications");
+    if (databaseInbox) {
+        const footer = desktopButton?.closest(".notification-footer");
+        if (footer) footer.hidden = true;
+        if (markAll) markAll.disabled = true;
+        refreshInbox();
+        const timer = setInterval(() => {
+            if (!trigger.isConnected) clearInterval(timer);
+            else if (!document.hidden && !list?.contains(document.activeElement)) refreshInbox();
+        }, 10000);
+    }
     const desktopLabel = desktopButton?.querySelector("span");
     function updateDesktopButton() {
         if (!desktopButton || !desktopLabel) return;
@@ -614,23 +717,25 @@ function setupNavbarMobileMenu() {
 
     mobileMenu.dataset.ready = "true";
 
-    function closeMenu() {
-        navInner.classList.remove("mobile-open");
-        mobileMenu.setAttribute("aria-expanded", "false");
-    }
-    mobileMenu.addEventListener("click", () => {
-        const isOpen = navInner.classList.toggle("mobile-open");
+    function setMenuOpen(isOpen) {
+        navInner.classList.toggle("mobile-open", isOpen);
         mobileMenu.setAttribute("aria-expanded", String(isOpen));
+        mobileMenu.setAttribute("aria-label", isOpen ? "Close navigation menu" : "Open navigation menu");
+    }
+    setMenuOpen(false);
+    mobileMenu.addEventListener("click", event => {
+        event.preventDefault();
+        setMenuOpen(!navInner.classList.contains("mobile-open"));
     });
     navInner.querySelector("#navLinks")?.addEventListener("click", event => {
-        if (event.target.closest("a")) closeMenu();
+        if (event.target.closest("a")) setMenuOpen(false);
     });
     document.addEventListener("click", event => {
-        if (!navInner.contains(event.target)) closeMenu();
+        if (!navInner.contains(event.target)) setMenuOpen(false);
     });
     navInner.addEventListener("keydown", event => {
         if (event.key === "Escape" && navInner.classList.contains("mobile-open")) {
-            closeMenu();
+            setMenuOpen(false);
             mobileMenu.focus();
         }
     });

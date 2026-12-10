@@ -12,8 +12,8 @@
   <title>Store Profile | Stock Mind</title>
   <link rel="stylesheet" href="@Asset("seller-shared.css", "seller/stockmind_seller_center/seller-shared.css")">
   <link rel="stylesheet" href="@Asset("seller-tabs.css", "seller/stockmind_seller_center/seller-tabs.css")">
-  <link rel="stylesheet" href="@Asset("store-profile.css?v=store-category-filter-1", "seller/stockmind_seller_center/store-profile.css?v=store-category-filter-1")">
-  <link rel="stylesheet" href="@Asset("../../components/navbar.css?v=navbar-links-glow-1", "components/navbar.css?v=navbar-links-glow-1")">
+  <link rel="stylesheet" href="@Asset("store-profile.css?v=store-location-management-20261204a", "seller/stockmind_seller_center/store-profile.css?v=store-location-management-20261204a")">
+  <link rel="stylesheet" href="@Asset("../../components/navbar.css?v=mobile-menu-2", "components/navbar.css?v=mobile-menu-2")">
     <link rel="stylesheet" href="@Asset("../../responsive.css?v=site-responsive-2", "responsive.css?v=site-responsive-2")">
 </head>
 <body data-seller-page="store-profile">
@@ -24,7 +24,7 @@
       <div>
         <span class="sm-eyebrow">SELLER CENTER / STORE PROFILE</span>
         <h1>Set up your store</h1>
-        <p>This page is for your business only: its name, location, customers, and what it offers. Your personal name and contact details remain separate under Edit Profile.</p>
+        <p>Choose your store category once. New products you publish will use this category automatically. Your personal details remain separate under Edit Profile.</p>
       </div>
       <div class="store-mark" aria-hidden="true">▦</div>
     </section>
@@ -38,7 +38,7 @@
     @if (Model is not null) { @Html.AntiForgeryToken() }
         <div class="store-form-grid">
           <label class="store-field"><span>Store name <i>*</i></span><input id="storeName" name="storeName" value="@Model?.StoreName" type="text" placeholder="e.g. Ahmad Fashion" required minlength="2" maxlength="80" autocomplete="organization"><small>Use the name customers and partners recognize.</small></label>
-          <label class="store-field"><span>What does your store sell? <i>*</i></span><select id="businessCategory" name="businessCategory" required><option value="">Select your business category</option><option value="electronics" selected="@(Model?.BusinessCategory == "electronics")">Phones &amp; Electronics</option><option value="home" selected="@(Model?.BusinessCategory == "home")">Home &amp; Living</option><option value="clothes" selected="@(Model?.BusinessCategory == "clothes")">Clothes &amp; Fashion</option><option value="books" selected="@(Model?.BusinessCategory == "books")">Books &amp; Stationery</option><option value="toys_baby" selected="@(Model?.BusinessCategory == "toys_baby")">Toys &amp; Baby</option><option value="cosmetics" selected="@(Model?.BusinessCategory == "cosmetics")">Cosmetics &amp; Beauty</option><option value="accessories" selected="@(Model?.BusinessCategory == "accessories")">Bags &amp; Accessories</option><option value="sports" selected="@(Model?.BusinessCategory == "sports")">Sports</option><option value="grocery" selected="@(Model?.BusinessCategory == "grocery")">Grocery</option><option value="other" selected="@(Model?.BusinessCategory == "other")">Other</option></select><small>This determines which other sellers’ listings appear in your Marketplace.</small></label>
+          <label class="store-field"><span>What does your store sell? <i>*</i></span><select id="businessCategory" name="businessCategory" required><option value="">Select your store category</option>@foreach (var category in (IEnumerable<StockMind.Models.Database.Category>?)ViewBag.ProductCategories ?? Array.Empty<StockMind.Models.Database.Category>()) { <option value="@category.CategoryName" selected="@(Model?.BusinessCategory == category.CategoryName)">@category.CategoryName</option> }</select><small>Choose the main category for your store. New products will automatically use it.</small></label>
           <label class="store-field"><span>Precise location (street, neighborhood, or landmark) <i>*</i></span><input id="locationDetails" name="locationDetails" value="@Model?.LocationDetails" type="text" placeholder="e.g. University Street, near the north gate" required minlength="4" maxlength="180" autocomplete="street-address"><small>Be specific so the analysis uses your actual market area.</small></label>
           <label class="store-field"><span>City <i>*</i></span><input id="city" name="city" value="@Model?.City" type="text" placeholder="e.g. Amman" required minlength="2" maxlength="80" autocomplete="address-level2"></label>
           <label class="store-field"><span>Country <i>*</i></span><input id="country" name="country" value="@Model?.Country" type="text" placeholder="e.g. Jordan" required minlength="2" maxlength="80" autocomplete="country-name"></label>
@@ -50,9 +50,16 @@
         <div class="store-form-footer"><p>@(Model is null ? "Your profile is saved to this browser and linked to your seller account." : "Your profile is saved to your seller account.")</p><button id="saveStoreButton" class="sm-btn sm-btn-primary" type="submit"><span>Save &amp; Continue</span><span aria-hidden="true">→</span></button></div>
       </form>
     </section>
+    @if (Model is not null) {
+      <section class="sm-card store-locations-card" aria-labelledby="storeLocationsTitle">
+        <span class="store-locations-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg></span>
+        <div class="store-locations-copy"><span class="sm-eyebrow">INVENTORY LOCATIONS</span><h2 id="storeLocationsTitle">Manage store locations</h2><p>Your main business address is set above. Add branches and manage how inventory is assigned to each location.</p></div>
+        <a class="sm-btn sm-btn-secondary" href="@Url.Action("Index", "SellerLocations")">Open locations <span aria-hidden="true">→</span></a>
+      </section>
+    }
   </main>
   @if (Model is not null) { @await Html.PartialAsync("~/Views/Shared/_GitHubSession.cshtml") }
-<script src="@Asset("../../components/navbar.js?v=subscription-notification-1", "components/navbar.js?v=subscription-notification-1")"></script>
+<script src="@Asset("../../components/navbar.js?v=nav-routes-3", "components/navbar.js?v=nav-routes-3")"></script>
   <script src="@Asset("../../components/load-navbar.js", "components/load-navbar.js")"></script>
   <script>loadStockMindNavbar("navbar-container", "../../components/");</script>
   

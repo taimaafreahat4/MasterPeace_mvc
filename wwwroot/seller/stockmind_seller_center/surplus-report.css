@@ -1,0 +1,90 @@
+.surplus-report{overflow:hidden;background:#f5f7fc}
+.surplus-report-header{display:flex;align-items:center;justify-content:space-between;gap:22px;padding:28px 30px;background:linear-gradient(120deg,#fff 0%,#f8f5ff 68%,#edf5ff 100%);border-bottom:1px solid #e5e8f2}
+.surplus-report-header h1{margin:6px 0 8px;color:#102247;font-size:clamp(30px,4vw,43px);letter-spacing:-.045em}
+.surplus-report-header>div>p:last-child{max-width:760px;margin:0;color:#65738d;line-height:1.65}
+.surplus-report-body{display:grid;gap:18px;padding:22px 26px 26px}
+.surplus-product-card{display:grid;grid-template-columns:94px minmax(0,1fr) auto;align-items:center;gap:18px;padding:17px 20px;border:1px solid #e2e6f0;border-radius:18px;background:#fff}
+.surplus-product-card>img{width:94px;height:94px;object-fit:cover;border-radius:15px;background:#f2f2f6}
+.surplus-product-copy{min-width:0}
+.surplus-product-copy .sm-eyebrow{margin:0 0 5px}
+.surplus-product-copy h2{margin:0;color:#102247;font-size:clamp(21px,2.5vw,28px)}
+.surplus-product-copy>p:not(.sm-eyebrow){margin:6px 0 9px;color:#66748d;line-height:1.5}
+.surplus-source-pill,.surplus-data-tag,.surplus-risk-pill{display:inline-flex;align-items:center;max-width:100%;padding:6px 10px;border:1px solid #e4dcfb;border-radius:999px;background:#f7f3ff;color:#5c35bb;font-size:12px;font-weight:750;line-height:1.4}
+.surplus-product-price{display:grid;gap:5px;min-width:160px;padding-left:20px;border-left:1px solid #e8eaf2}
+.surplus-product-price span{color:#73809a;font-size:12px}
+.surplus-product-price strong{color:#15284b;font-size:20px}
+.surplus-action-banner{display:grid;grid-template-columns:50px minmax(0,1fr);align-items:start;gap:16px;padding:20px 22px;border:1px solid #cfc0ff;border-radius:17px;background:linear-gradient(110deg,#f2edff,#fbfaff 72%,#f0f6ff)}
+.surplus-action-icon{display:grid;place-items:center;width:48px;height:48px;border-radius:15px;background:#7139e8;color:#fff;font-size:25px;box-shadow:0 8px 18px #7139e833}
+.surplus-action-banner .sm-eyebrow{margin:0 0 5px}
+.surplus-action-banner h2{margin:0;color:#332070;font-size:clamp(20px,2.3vw,27px);line-height:1.3}
+.surplus-action-banner p:last-child{max-width:920px;margin:8px 0 0;color:#5e6c86;line-height:1.65}
+.surplus-metrics{gap:12px}
+.surplus-metrics article{display:grid;grid-template-columns:42px minmax(0,1fr);align-items:center;column-gap:12px;min-height:138px;padding:16px;background:#fff}
+.surplus-metrics article strong{grid-column:2;margin:0;color:#14294e;font-size:clamp(21px,2.5vw,29px)}
+.surplus-metrics article>span:not(.surplus-metric-icon){grid-column:2;color:#5b6c88;line-height:1.35}
+.surplus-metrics article small{grid-column:1/-1;margin-top:8px;color:#78849a;font-size:11px;line-height:1.4}
+.surplus-metric-icon{grid-column:1;grid-row:1/3;display:grid;place-items:center;width:40px;height:40px;border-radius:13px;font-size:22px;font-weight:800}
+.surplus-metric-icon--purple{background:#f1eaff;color:#7136e8}
+.surplus-metric-icon--blue{background:#eaf2ff;color:#3e66c9}
+.surplus-metric-icon--green{background:#e8f8f0;color:#13805e}
+.surplus-metric-icon--amber{background:#fff4df;color:#b66b03}
+.surplus-report-section{display:grid;gap:10px}
+.surplus-section-heading{display:flex;align-items:end;justify-content:space-between;gap:16px;padding:2px 2px 0}
+.surplus-section-heading h2{margin:3px 0 5px;color:#14284c;font-size:clamp(20px,2.5vw,26px)}
+.surplus-section-heading p:not(.sm-eyebrow){margin:0;color:#687791;line-height:1.55}
+.surplus-section-heading .sm-eyebrow{margin:0}
+.surplus-data-tag{max-width:290px;white-space:normal;text-align:center}
+.surplus-risk-pill{border-color:#f2dfbd;background:#fff7e8;color:#9a5b04;white-space:nowrap}
+.surplus-chart-card{min-width:0;margin:0;padding:19px 22px}
+.surplus-svg-chart{display:block;width:100%;height:auto;min-height:210px;overflow:visible;font-family:inherit}
+.surplus-chart-gridline{stroke:#e8ebf3;stroke-width:1}
+.surplus-chart-axis{fill:#78849a;font-size:12px}
+.surplus-chart-label{fill:#334663;font-size:14px;font-weight:700}
+.surplus-chart-value{fill:#1c2c4b;font-size:13px;font-weight:800}
+.surplus-chart-bar--sales{fill:url(#surplusSalesGradient)}
+.surplus-chart-bar--stock{fill:url(#surplusStockGradient)}
+.surplus-svg-chart defs{display:block}
+.surplus-range-line{stroke:#9a7af0;stroke-width:13;stroke-linecap:round}
+.surplus-range-cap{stroke:#7541df;stroke-width:4;stroke-linecap:round}
+.surplus-range-midpoint{fill:#4f24c8;stroke:#fff;stroke-width:3}
+.surplus-stock-marker{stroke:#148660;stroke-width:4;stroke-dasharray:5 4}
+.surplus-stock-dot{fill:#148660;stroke:#fff;stroke-width:3}
+.surplus-range-legend{display:flex;flex-wrap:wrap;gap:10px 20px;margin:6px 0 0;color:#63718a;font-size:12px}
+.surplus-range-legend span{display:inline-flex;align-items:center;gap:7px}
+.surplus-range-legend i{display:inline-block;width:10px;height:10px;border-radius:50%}
+.surplus-legend-range{background:#8053df}
+.surplus-legend-stock{background:#148660}
+.surplus-chart-caption{margin:8px 0 0;color:#748099;font-size:12px;line-height:1.6}
+.surplus-chart-empty{display:grid;justify-items:start;gap:6px;min-height:190px;align-content:center;padding:20px;border:1px dashed #d8dced;border-radius:14px;background:linear-gradient(120deg,#fbfcff,#faf8ff)}
+.surplus-chart-empty>span{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:#eee8ff;color:#6936d7;font-size:23px}
+.surplus-chart-empty h3{margin:3px 0;color:#233452;font-size:18px}
+.surplus-chart-empty p{max-width:850px;margin:0;color:#697790;line-height:1.65}
+.surplus-insight-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:stretch}
+.surplus-insight-card{display:flex;flex-direction:column;gap:8px;min-width:0;margin:0;padding:21px}
+.surplus-insight-card .sm-eyebrow{margin:0}
+.surplus-insight-card h2{margin:0;color:#182c50;font-size:21px}
+.surplus-insight-card h3{margin:6px 0 0;color:#253656;font-size:15px}
+.surplus-insight-card>p:not(.sm-eyebrow){margin:0;color:#586984;line-height:1.7}
+.surplus-insight-card dl{display:grid;gap:0;margin:6px 0 0}
+.surplus-insight-card dl>div{display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-bottom:1px solid #edf0f6}
+.surplus-insight-card dt{color:#697791}
+.surplus-insight-card dd{max-width:62%;margin:0;color:#233653;font-weight:750;text-align:right;overflow-wrap:anywhere}
+.surplus-detail-note{margin-top:auto!important;padding-top:8px;color:#7a869b!important;font-size:12px;line-height:1.6!important}
+.surplus-insight-grid--bottom{align-items:stretch}
+.surplus-recommendation-detail{background:linear-gradient(145deg,#fff,#faf8ff);border-color:#ded5f7}
+.surplus-action-text{padding:13px 14px;border-left:3px solid #7740e7;border-radius:0 11px 11px 0;background:#f7f3ff;color:#382679!important;font-weight:750}
+.surplus-recommendation-detail .sm-btn{align-self:flex-start;margin-top:5px}
+.surplus-model-detail{background:linear-gradient(145deg,#fff,#f7faff)}
+.surplus-confidence{display:grid;gap:8px;padding:12px 13px;border:1px solid #e3e8f2;border-radius:12px;background:#fff}
+.surplus-confidence>div:first-child{display:flex;justify-content:space-between;gap:10px;color:#63718b}
+.surplus-confidence strong{color:#342570}
+.surplus-confidence-track{height:9px;overflow:hidden;border-radius:99px;background:#eceaf4}
+.surplus-confidence-track span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#9c75f0,#6130dd)}
+.surplus-model-detail ol{display:grid;gap:7px;margin:4px 0 0;padding-left:22px;color:#566680;line-height:1.55}
+.surplus-model-detail li::marker{color:#7440dd;font-weight:800}
+.surplus-report-footer{display:flex;justify-content:space-between;gap:12px;padding:13px 2px 0;border-top:1px solid #e5e8f1;color:#7a869a;font-size:11px;line-height:1.5}
+.surplus-related-links{display:flex;flex-wrap:wrap;gap:10px}
+.surplus-related-links a{display:inline-flex;align-items:center;gap:8px;padding:12px 15px;border:1px solid #ded6f5;border-radius:12px;background:#fff;color:#5930bd;font-weight:750;text-decoration:none;transition:transform .18s ease,box-shadow .18s ease}
+.surplus-related-links a:hover{transform:translateY(-2px);box-shadow:0 8px 20px #49349218}
+@media(max-width:900px){.surplus-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.surplus-insight-grid{grid-template-columns:1fr}}
+@media(max-width:640px){.surplus-report-header{align-items:flex-start;flex-direction:column;padding:21px 18px}.surplus-report-body{gap:13px;padding:14px}.surplus-product-card{grid-template-columns:64px minmax(0,1fr);gap:12px;padding:13px}.surplus-product-card>img{width:64px;height:64px}.surplus-product-price{grid-column:1/-1;grid-template-columns:1fr auto;align-items:center;min-width:0;padding:10px 0 0;border-top:1px solid #e8eaf2;border-left:0}.surplus-product-price strong{text-align:right}.surplus-action-banner{grid-template-columns:40px minmax(0,1fr);gap:12px;padding:15px}.surplus-action-icon{width:40px;height:40px}.surplus-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.surplus-metrics article{min-height:130px;padding:11px;grid-template-columns:30px minmax(0,1fr);column-gap:8px}.surplus-metric-icon{width:30px;height:30px;font-size:17px}.surplus-metrics article strong{font-size:20px}.surplus-metrics article>span:not(.surplus-metric-icon){font-size:11px}.surplus-metrics article small{font-size:10px}.surplus-section-heading{align-items:flex-start;flex-direction:column}.surplus-chart-card{padding:13px}.surplus-svg-chart{min-width:610px}.surplus-chart-card{overflow-x:auto}.surplus-chart-empty{min-height:160px}.surplus-insight-card{padding:16px}.surplus-report-footer{flex-direction:column}}

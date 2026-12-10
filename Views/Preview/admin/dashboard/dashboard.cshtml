@@ -8,7 +8,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#071735">
   <title>Admin Overview | Stock Mind</title>
-  <link rel="stylesheet" href="@Asset("../components/sidebar.css?v=rail-1", "admin/components/sidebar.css?v=rail-1")"><link rel="stylesheet" href="@Asset("dashboard.css", "admin/dashboard/dashboard.css")"><link rel="stylesheet" href="@Asset("../../responsive.css?v=site-responsive-2", "responsive.css?v=site-responsive-2")">
+  <link rel="stylesheet" href="@Asset("../components/sidebar.css?v=rail-2", "admin/components/sidebar.css?v=rail-2")"><link rel="stylesheet" href="@Asset("dashboard.css", "admin/dashboard/dashboard.css")"><link rel="stylesheet" href="@Asset("../../responsive.css?v=site-responsive-2", "responsive.css?v=site-responsive-2")">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@@1.11.3/font/bootstrap-icons.min.css">
   <link rel="stylesheet" href="@Asset("../components/admin-theme.css", "admin/components/admin-theme.css")">
   <link rel="stylesheet" href="@Asset("financial-overview.css", "admin/dashboard/financial-overview.css")">
@@ -78,7 +78,7 @@
   </main>
   
 @if (Model is null) {
-  <script>fetch("../components/sidebar.html?v=rail-1").then(r=>r.text()).then(html=>{document.getElementById("sidebar").innerHTML=html;document.dispatchEvent(new Event("adminSidebarReady"));}).catch(()=>{});</script>
+  <script>fetch("../components/sidebar.html?v=rail-2").then(r=>r.text()).then(html=>{document.getElementById("sidebar").innerHTML=html;document.dispatchEvent(new Event("adminSidebarReady"));}).catch(()=>{});</script>
   <script src="../components/sidebar.js?v=rail-2"></script><script src="../../seller/stockmind_seller_center/seller-data.js?v=approved-demo-1"></script><script src="dashboard.js"></script>
 }
 </body>

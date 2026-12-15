@@ -2,7 +2,6 @@ using System.Net.Mail;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -15,7 +14,7 @@ using StockMind.Security;
 namespace StockMind.Controllers;
 
 public sealed class GoogleAccountController(StockMindDb db, IConfiguration config, IWebHostEnvironment environment,
-    IPasswordHasher<User> hasher, IDataProtectionProvider protection) : Controller
+    IPasswordHasher<User> hasher) : Controller
 {
     [HttpPost, EnableRateLimiting("account")]
     public async Task<IActionResult> Start(string? flow, string? returnUrl)
@@ -37,7 +36,13 @@ public sealed class GoogleAccountController(StockMindDb db, IConfiguration confi
         if (ticket is null) return GoogleFailed();
         var (member, linked, conflict) = await FindMember(ticket, cancellationToken);
         if (conflict || !CanContinue(ticket, member, linked)) return await RejectTicket();
-        return Show(new GoogleAccountForm { FullName = ticket.Name }, ticket, member);
+        if (linked && member is not null && !ticket.Recovery)
+            return await SignInMember(member, ticket);
+        return Show(new GoogleAccountForm
+        {
+            FullName = member is null ? ticket.Name : null,
+            Role = member?.Role.RoleName
+        }, ticket, member);
     }
 
     [HttpPost, EnableRateLimiting("account")]
@@ -95,18 +100,27 @@ public sealed class GoogleAccountController(StockMindDb db, IConfiguration confi
             }
         }
 
-        await HttpContext.SignOutAsync(GoogleAuthentication.ExternalCookie);
         if (ticket.Recovery)
         {
-            var resetProtector = protection.CreateProtector(AccountController.PasswordResetPurpose).ToTimeLimitedDataProtector();
-            var token = resetProtector.Protect($"{member.UserId}\n{member.PasswordHash}", TimeSpan.FromMinutes(10));
+            await HttpContext.SignOutAsync(GoogleAuthentication.ExternalCookie);
+            Response.Headers.CacheControl = "no-store";
+            Response.Headers["Referrer-Policy"] = "no-referrer";
+            var token = await AccountController.CreateResetTokenAsync(db, member, DateTime.UtcNow,
+                TimeSpan.FromMinutes(10), cancellationToken);
             return RedirectToAction("ResetPassword", "Account", new { email = member.Email, token });
         }
 
-        await CartController.ImportGuestCartAsync(db, HttpContext.Session, member.UserId, form.Role == "seller");
+        return await SignInMember(member, ticket);
+    }
+
+    private async Task<IActionResult> SignInMember(User member, GoogleTicket ticket)
+    {
+        await HttpContext.SignOutAsync(GoogleAuthentication.ExternalCookie);
+        var seller = member.Role.RoleName == "seller";
+        await CartController.ImportGuestCartAsync(db, HttpContext.Session, member.UserId, seller);
         await HttpContext.SignInAsync(DatabaseIdentity.CreateTicket(member));
         return Url.IsLocalUrl(ticket.ReturnUrl) ? LocalRedirect(ticket.ReturnUrl)
-            : RedirectToAction("Index", form.Role == "seller" ? "Seller" : "Buyer");
+            : RedirectToAction("Index", seller ? "Seller" : "Buyer");
     }
 
     private async Task<(User? Member, bool Linked, bool Conflict)> FindMember(GoogleTicket ticket, CancellationToken cancellationToken)

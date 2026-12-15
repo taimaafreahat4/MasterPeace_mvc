@@ -88,6 +88,7 @@ showPassword.addEventListener("click", () => {
 
     passInput.type = hidden ? "text" : "password";
     showPassword.classList.toggle("on", hidden);
+    showPassword.setAttribute("aria-label", hidden ? "Hide password" : "Show password");
 
 });
 
@@ -672,7 +673,8 @@ function finish(instant) {
 
 function runIntro() {
 
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+        document.querySelector(".login-success, .form-error.show") || new URLSearchParams(location.search).has("notice")) {
         finish(true);
         return;
     }

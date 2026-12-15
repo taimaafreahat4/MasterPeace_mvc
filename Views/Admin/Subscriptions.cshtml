@@ -8,7 +8,7 @@
 <td>@item.Amount.ToString("N2") @item.Currency</td>
 <td><div class="inline"><span class="pill">@(item.PaymentMethod == "demo" ? "Demo confirmed" : item.PaymentStatus)</span>
 @if (item.PaymentStatus == "pending" && item.Subscription?.Status == "scheduled" && item.PaymentMethod == "manual")
-{ <form asp-action="ConfirmSubscription" asp-route-id="@item.PaymentId" method="post"><button>Confirm payment received</button></form> }
+{ <form asp-action="ConfirmSubscription" asp-route-id="@item.PaymentId" method="post"><button class="admin-row-action is-success" type="submit"><i class="bi bi-check2-circle" aria-hidden="true"></i><span>Confirm payment received</span></button></form> }
 else if (item.PaymentStatus == "pending" && item.PaymentMethod == "jopacc-cliq")
 { <span class="pill">Sandbox only · not verified</span> }
 </div></td></tr>

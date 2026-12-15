@@ -1,13 +1,37 @@
 @model IEnumerable<Order>
-@{ if (User.IsInRole("admin")) Layout = "_AdminWorkspace"; ViewData["Title"] = "Orders"; }
-<h1>@(User.IsInRole("admin") ? "Orders" : "Your orders")</h1>
-@if (!Model.Any()) { <p class="panel empty">No orders yet.</p> }
+@{
+    var admin = User.IsInRole("admin");
+    if (admin) Layout = "_AdminWorkspace";
+    ViewData["Title"] = admin ? "Orders" : "Your orders";
+}
+<header class="page-head order-history-heading">
+    <h1>@ViewData["Title"]</h1>
+    @if (!admin)
+    {
+        <a asp-controller="Market" asp-action="Index">Continue shopping</a>
+    }
+</header>
+@if (!Model.Any())
+{
+    <div class="panel empty"><h2>No orders yet.</h2></div>
+}
 else
 {
-<div class="table-wrap"><table><thead><tr><th>Order</th><th>Date (UTC)</th><th>Status</th><th>Total</th></tr></thead><tbody>
-@foreach (var row in Model)
-{
-<tr><td><a asp-action="Details" asp-route-id="@row.OrderId">@row.OrderNumber</a><br><a asp-action="Track" asp-route-id="@row.OrderId">Track order</a></td><td>@row.CreatedAt.ToString("yyyy-MM-dd")</td><td><span class="pill">@row.OrderStatus</span></td><td>@row.GrandTotal.ToString("N2") JOD</td></tr>
-}
-</tbody></table></div>
+    <section class="order-history" aria-label="Orders">
+        @foreach (var row in Model)
+        {
+            <article class="order-entry">
+                <div>
+                    <span><time datetime="@row.CreatedAt.ToString("yyyy-MM-dd")">@row.CreatedAt.ToString("yyyy-MM-dd")</time> UTC</span>
+                    <h2><a asp-action="Details" asp-route-id="@row.OrderId"><bdi>@row.OrderNumber</bdi></a></h2>
+                </div>
+                <span class="order-state" data-status="@row.OrderStatus">@System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(row.OrderStatus.Replace('_', ' '))</span>
+                <strong dir="ltr">JOD @row.GrandTotal.ToString("N2", System.Globalization.CultureInfo.InvariantCulture)</strong>
+                <div class="order-entry-actions">
+                    <a asp-action="Details" asp-route-id="@row.OrderId">Details</a>
+                    <a asp-action="Track" asp-route-id="@row.OrderId">Track order</a>
+                </div>
+            </article>
+        }
+    </section>
 }

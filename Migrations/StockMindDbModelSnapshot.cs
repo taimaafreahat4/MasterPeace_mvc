@@ -305,6 +305,248 @@ namespace StockMind.Migrations
                     b.ToTable("Categories");
                 });
 
+            modelBuilder.Entity("StockMind.Models.Database.CustomerAIAttachment", b =>
+                {
+                    b.Property<long>("AttachmentId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("AttachmentID");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("AttachmentId"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("(sysutcdatetime())");
+
+                    b.Property<long>("FileSize")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("MessageId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("MessageID");
+
+                    b.Property<string>("MimeType")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<string>("StorageKey")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.HasKey("AttachmentId");
+
+                    b.HasIndex("MessageId");
+
+                    b.ToTable("CustomerAIAttachments", "dbo");
+                });
+
+            modelBuilder.Entity("StockMind.Models.Database.CustomerAIConversation", b =>
+                {
+                    b.Property<long>("ConversationId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("ConversationID");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("ConversationId"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("(sysutcdatetime())");
+
+                    b.Property<string>("GuestSessionId")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<bool>("IsArchived")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("nvarchar(180)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("(sysutcdatetime())");
+
+                    b.Property<long?>("UserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("UserID");
+
+                    b.HasKey("ConversationId");
+
+                    b.HasIndex("GuestSessionId", "UpdatedAt");
+
+                    b.HasIndex("UserId", "UpdatedAt");
+
+                    b.ToTable("CustomerAIConversations", "dbo");
+                });
+
+            modelBuilder.Entity("StockMind.Models.Database.CustomerAIFeedback", b =>
+                {
+                    b.Property<long>("FeedbackId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("FeedbackID");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("FeedbackId"));
+
+                    b.Property<string>("Comment")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("(sysutcdatetime())");
+
+                    b.Property<long>("MessageId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("MessageID");
+
+                    b.Property<byte>("Rating")
+                        .HasColumnType("tinyint");
+
+                    b.Property<long?>("UserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("UserID");
+
+                    b.HasKey("FeedbackId");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("MessageId", "UserId");
+
+                    b.ToTable("CustomerAIFeedback", "dbo");
+                });
+
+            modelBuilder.Entity("StockMind.Models.Database.CustomerAIGeneratedImage", b =>
+                {
+                    b.Property<long>("GeneratedImageId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("GeneratedImageID");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("GeneratedImageId"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("(sysutcdatetime())");
+
+                    b.Property<long>("MessageId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("MessageID");
+
+                    b.Property<string>("Model")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("nvarchar(180)");
+
+                    b.Property<string>("Prompt")
+                        .IsRequired()
+                        .HasMaxLength(10000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("StorageKey")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.HasKey("GeneratedImageId");
+
+                    b.HasIndex("MessageId");
+
+                    b.ToTable("CustomerAIGeneratedImages", "dbo");
+                });
+
+            modelBuilder.Entity("StockMind.Models.Database.CustomerAIMessage", b =>
+                {
+                    b.Property<long>("MessageId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("MessageID");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("MessageId"));
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasMaxLength(30000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<long>("ConversationId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("ConversationID");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("(sysutcdatetime())");
+
+                    b.Property<string>("Intent")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("Model")
+                        .HasMaxLength(180)
+                        .HasColumnType("nvarchar(180)");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("MessageId");
+
+                    b.HasIndex("ConversationId", "CreatedAt");
+
+                    b.ToTable("CustomerAIMessages", "dbo");
+                });
+
+            modelBuilder.Entity("StockMind.Models.Database.CustomerAIProductResult", b =>
+                {
+                    b.Property<long>("ResultId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("ResultID");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("ResultId"));
+
+                    b.Property<string>("MatchReasons")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<long>("MessageId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("MessageID");
+
+                    b.Property<long>("ProductId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("ProductID");
+
+                    b.Property<decimal>("RankingScore")
+                        .HasColumnType("decimal(8,5)");
+
+                    b.HasKey("ResultId");
+
+                    b.HasIndex("ProductId");
+
+                    b.HasIndex("MessageId", "ProductId")
+                        .IsUnique();
+
+                    b.ToTable("CustomerAIProductResults", "dbo");
+                });
+
             modelBuilder.Entity("StockMind.Models.Database.Favorite", b =>
                 {
                     b.Property<long>("FavoriteId")
@@ -336,6 +578,25 @@ namespace StockMind.Migrations
                         .IsUnique();
 
                     b.ToTable("Favorites");
+                });
+
+            modelBuilder.Entity("StockMind.Models.Database.GoogleAccountLink", b =>
+                {
+                    b.Property<string>("Subject")
+                        .HasMaxLength(255)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(255)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Subject");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.ToTable("GoogleAccountLinks", "dbo");
                 });
 
             modelBuilder.Entity("StockMind.Models.Database.Inventory", b =>
@@ -957,6 +1218,46 @@ namespace StockMind.Migrations
                     b.ToTable("OrderItems");
                 });
 
+            modelBuilder.Entity("StockMind.Models.Database.PasswordResetToken", b =>
+                {
+                    b.Property<long>("PasswordResetTokenId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("PasswordResetTokenID");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("PasswordResetTokenId"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("(sysutcdatetime())");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<DateTime?>("UsedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("PasswordResetTokenId");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.HasIndex("UserId", "ExpiresAt");
+
+                    b.ToTable("PasswordResetTokens", "dbo");
+                });
+
             modelBuilder.Entity("StockMind.Models.Database.Payment", b =>
                 {
                     b.Property<long>("PaymentId")
@@ -1282,21 +1583,6 @@ namespace StockMind.Migrations
                     b.HasIndex("SellerId");
 
                     b.ToTable("RecommendationAnalyses");
-                });
-
-            modelBuilder.Entity("StockMind.Models.Database.GoogleAccountLink", b =>
-                {
-                    b.Property<string>("Subject")
-                        .HasMaxLength(255)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(255)")
-                        .UseCollation("Latin1_General_100_BIN2");
-
-                    b.Property<long>("UserId").HasColumnType("bigint");
-
-                    b.HasKey("Subject");
-                    b.HasIndex("UserId").IsUnique();
-                    b.ToTable("GoogleAccountLinks", "dbo");
                 });
 
             modelBuilder.Entity("StockMind.Models.Database.RegistrationProfile", b =>
@@ -2497,6 +2783,82 @@ namespace StockMind.Migrations
                     b.Navigation("ParentCategory");
                 });
 
+            modelBuilder.Entity("StockMind.Models.Database.CustomerAIAttachment", b =>
+                {
+                    b.HasOne("StockMind.Models.Database.CustomerAIMessage", "Message")
+                        .WithMany("Attachments")
+                        .HasForeignKey("MessageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Message");
+                });
+
+            modelBuilder.Entity("StockMind.Models.Database.CustomerAIConversation", b =>
+                {
+                    b.HasOne("StockMind.Models.Database.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade);
+                });
+
+            modelBuilder.Entity("StockMind.Models.Database.CustomerAIFeedback", b =>
+                {
+                    b.HasOne("StockMind.Models.Database.CustomerAIMessage", "Message")
+                        .WithMany()
+                        .HasForeignKey("MessageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("StockMind.Models.Database.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.Navigation("Message");
+                });
+
+            modelBuilder.Entity("StockMind.Models.Database.CustomerAIGeneratedImage", b =>
+                {
+                    b.HasOne("StockMind.Models.Database.CustomerAIMessage", "Message")
+                        .WithMany("GeneratedImages")
+                        .HasForeignKey("MessageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Message");
+                });
+
+            modelBuilder.Entity("StockMind.Models.Database.CustomerAIMessage", b =>
+                {
+                    b.HasOne("StockMind.Models.Database.CustomerAIConversation", "Conversation")
+                        .WithMany("Messages")
+                        .HasForeignKey("ConversationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Conversation");
+                });
+
+            modelBuilder.Entity("StockMind.Models.Database.CustomerAIProductResult", b =>
+                {
+                    b.HasOne("StockMind.Models.Database.CustomerAIMessage", "Message")
+                        .WithMany("ProductResults")
+                        .HasForeignKey("MessageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("StockMind.Models.Database.Product", "Product")
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("Message");
+
+                    b.Navigation("Product");
+                });
+
             modelBuilder.Entity("StockMind.Models.Database.Favorite", b =>
                 {
                     b.HasOne("StockMind.Models.Database.Listing", "Listing")
@@ -2512,6 +2874,17 @@ namespace StockMind.Migrations
                         .HasConstraintName("FK__Favorites__UserI__1BC821DD");
 
                     b.Navigation("Listing");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("StockMind.Models.Database.GoogleAccountLink", b =>
+                {
+                    b.HasOne("StockMind.Models.Database.User", "User")
+                        .WithOne()
+                        .HasForeignKey("StockMind.Models.Database.GoogleAccountLink", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("User");
                 });
@@ -2710,6 +3083,17 @@ namespace StockMind.Migrations
                     b.Navigation("Seller");
                 });
 
+            modelBuilder.Entity("StockMind.Models.Database.PasswordResetToken", b =>
+                {
+                    b.HasOne("StockMind.Models.Database.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("StockMind.Models.Database.Payment", b =>
                 {
                     b.HasOne("StockMind.Models.Database.Order", "Order")
@@ -2806,17 +3190,6 @@ namespace StockMind.Migrations
                     b.Navigation("InventoryProduct");
 
                     b.Navigation("Seller");
-                });
-
-            modelBuilder.Entity("StockMind.Models.Database.GoogleAccountLink", b =>
-                {
-                    b.HasOne("StockMind.Models.Database.User", "User")
-                        .WithOne()
-                        .HasForeignKey("StockMind.Models.Database.GoogleAccountLink", "UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("StockMind.Models.Database.RegistrationProfile", b =>
@@ -3163,6 +3536,20 @@ namespace StockMind.Migrations
                     b.Navigation("InverseParentCategory");
 
                     b.Navigation("Products");
+                });
+
+            modelBuilder.Entity("StockMind.Models.Database.CustomerAIConversation", b =>
+                {
+                    b.Navigation("Messages");
+                });
+
+            modelBuilder.Entity("StockMind.Models.Database.CustomerAIMessage", b =>
+                {
+                    b.Navigation("Attachments");
+
+                    b.Navigation("GeneratedImages");
+
+                    b.Navigation("ProductResults");
                 });
 
             modelBuilder.Entity("StockMind.Models.Database.Inventory", b =>

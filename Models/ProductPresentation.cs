@@ -5,11 +5,28 @@ namespace StockMind.Models;
 
 public static class ProductPresentation
 {
-    /// <summary>
-    /// Uses the primary image value saved for this product in ProductImages.
-    /// Uploaded seller photos use ListingPhotos; products without a saved image
-    /// use the shared placeholder instead of an invented category photo.
-    /// </summary>
+    private sealed record DemoProduct(string Photo, string Description);
+
+    // Product photography for the seeded demo catalog. Saved seller photos take priority.
+    private static readonly Dictionary<string, DemoProduct> DemoProducts = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Wireless Mouse"] = new("wireless-mouse", "A compact wireless mouse for everyday browsing and office work without a cable across your desk."),
+        ["USB-C Cable 1m"] = new("usb-c-cable", "A one-metre USB-C cable for compatible devices at a desk or bedside."),
+        ["Bluetooth Speaker"] = new("bluetooth-speaker", "A wireless Bluetooth speaker for listening to music or podcasts from a compatible phone or tablet."),
+        ["LED Desk Lamp"] = new("desk-lamp", "An LED desk lamp for lighting a reading area, study space or work surface."),
+        ["Ceramic Mug"] = new("ceramic-mug", "A ceramic mug with a handle for serving coffee, tea and other hot drinks."),
+        ["Storage Box"] = new("storage-box", "A storage box for keeping household items or work supplies together on a shelf or in a cupboard."),
+        ["Cotton T-Shirt"] = new("cotton-tshirt", "A cotton T-shirt with a classic crew neckline for everyday wear and layering."),
+        ["Denim Jacket"] = new("denim-jacket", "A classic denim jacket with a button front for layering over a T-shirt or a light sweater."),
+        ["Canvas Tote Bag"] = new("canvas-tote", "A canvas carryall for shopping, books and everyday essentials."),
+        ["Phone Stand"] = new("phone-stand", "A stand for propping up a phone during a call or while viewing the screen at a desk."),
+        ["Power Bank 10000mAh"] = new("power-bank", "A portable 10,000 mAh power bank for charging compatible devices away from an outlet."),
+        ["Notebook A5"] = new("notebook", "An A5 notebook sized for everyday notes, lists and planning."),
+        ["Olive Oil 500ml"] = new("olive-oil", "A 500 mL bottle of olive oil for everyday cooking, dressings and dips."),
+        ["Reusable Water Bottle"] = new("water-bottle", "A refillable water bottle for carrying drinks during a commute or at work."),
+        ["Keyboard"] = new("keyboard", "A desktop keyboard for everyday typing, emails and office work.")
+    };
+
     public static string? Image(Product product)
     {
         var image = product.ProductImages.FirstOrDefault(item => item.IsPrimary)?.ImageUrl;
@@ -26,38 +43,27 @@ public static class ProductPresentation
                 : null;
     }
 
-    /// <summary>
-    /// Real online product photos for the built-in demo catalog only.
-    /// Seller uploads remain the source of truth for real marketplace products.
-    /// </summary>
     public static string? DemoImage(Product product)
     {
-        if (product.Sku?.StartsWith("SM-DEMO-", StringComparison.OrdinalIgnoreCase) != true)
+        var demo = FindDemoProduct(product);
+        return demo is null ? null : $"/catalog/demo/{demo.Photo}.webp";
+    }
+
+    public static string? Description(Product product)
+    {
+        var description = product.Description?.Trim();
+        var demo = FindDemoProduct(product);
+        return demo is not null && (string.IsNullOrEmpty(description) || description.StartsWith("Demo product: ", StringComparison.Ordinal))
+            ? demo.Description
+            : description;
+    }
+
+    private static DemoProduct? FindDemoProduct(Product product)
+    {
+        if (product.Sku is not { } sku || (!sku.StartsWith("DEMO-SKU-", StringComparison.OrdinalIgnoreCase)
+            && !sku.StartsWith("SM-DEMO-", StringComparison.OrdinalIgnoreCase)))
             return null;
 
-        var name = product.ProductName.Trim().ToLowerInvariant();
-        var photoId = name switch
-        {
-            var value when value.Contains("wireless mouse") => "1707592691247-5c3a1c7ba0e3",
-            var value when value.Contains("usb-c cable") || value.Contains("usb cable") => "1660820936305-3e8df25adf0d",
-            var value when value.Contains("bluetooth speaker") => "1598034989845-48532781987e",
-            var value when value.Contains("power bank") => "1601898532138-9f145a2ad69e",
-            var value when value.Contains("keyboard") => "1587829741301-dc798b83add3",
-            var value when value.Contains("desk lamp") || value.Contains("led lamp") => "1507473885765-e6ed057f782c",
-            var value when value.Contains("ceramic mug") || value.Contains("mug") => "1514228742587-6b1558fcca3d",
-            var value when value.Contains("storage box") || value.Contains("organizer") => "1771848194068-169d817a1d6f",
-            var value when value.Contains("t-shirt") || value.Contains("tshirt") => "1521572163474-6864f9cf17ab",
-            var value when value.Contains("denim jacket") => "1654468087954-b6da0c45f9a8",
-            var value when value.Contains("canvas tote") || value.Contains("tote bag") => "1790427663698-4bc15e928515",
-            var value when value.Contains("phone stand") || value.Contains("phone holder") => "1698314440355-eaf5ff14899c",
-            var value when value.Contains("water bottle") => "1572014788455-fdd2bc0e9e51",
-            var value when value.Contains("notebook") => "1632965053719-ef245122de92",
-            var value when value.Contains("olive oil") => "1759749597884-097d3dd6e3ed",
-            _ => null
-        };
-
-        return photoId is null
-            ? null
-            : $"https://images.unsplash.com/photo-{photoId}?auto=format&fit=crop&w=900&q=85";
+        return DemoProducts.GetValueOrDefault(product.ProductName.Trim());
     }
 }

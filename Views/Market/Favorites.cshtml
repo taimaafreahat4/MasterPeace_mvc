@@ -1,79 +1,31 @@
-@model IEnumerable<Listing>
-@{ Layout = null; }
-<!DOCTYPE html>
-<html>
-<head>
-
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-<title>Favorites | Stock Mind</title>
-
-<link rel="stylesheet" href="/favorite/favorite.css">
-<link rel="stylesheet" href="/css/stock-brand.css">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-<link rel="stylesheet" href="/components/footer.css">
-
-    <link rel="stylesheet" href="/responsive.css?v=site-responsive-2">
-</head>
-
-
-<body>
-
-<partial name="_StockNavigation" />
-
-<!-- NAVBAR موجود عندك -->
-
-
-
-<main class="favorite-page">
-
-
-<section class="favorite-header">
-
-<h1>
-My Favorites ❤️
-</h1>
-
-<p>
-Products you saved for later.
-</p>
-
-</section>
-
-
-
-
-<section id="favoriteContainer" class="favorite-container">
-@if (!Model.Any()) { <p>No favorites yet.</p> }
-@foreach (var listing in Model)
-{
-    <article class="favorite-card">
-        <form asp-action="Favorite" asp-route-id="@listing.ListingId" method="post">
-            <button class="remove-btn" name="remove" value="true" aria-label="Remove from favorites">×</button>
-        </form>
-        <a asp-action="Details" asp-route-id="@listing.ListingId"><partial name="_Photo" model="listing.Product" /></a>
-        <div>
-            <h2><a asp-action="Details" asp-route-id="@listing.ListingId">@listing.Product.ProductName</a></h2>
-            <strong class="price">@Commerce.Price(listing).ToString("N2") JOD</strong>
-            @if (Commerce.InStock(listing, Commerce.Minimum(listing)))
-            {
-                <form asp-controller="Cart" asp-action="Set" asp-route-id="@listing.ListingId" method="post">
-                    <input type="hidden" name="quantity" value="@Commerce.Minimum(listing)">
-                    <button class="cart-btn" name="add" value="true">Add to cart</button>
-                </form>
-            }
-        </div>
-    </article>
+@model IReadOnlyList<MarketCard>
+@{
+    Layout = "_Storefront";
+    ViewData["Title"] = "Favorites";
+    ViewData["StorePage"] = "shop-favorites";
 }
-</section>
-
-
-
-</main>
-
-
-<partial name="_StockFooter" />
-</body>
-</html>
-
+<header class="mp-hero shop-banner">
+    <div>
+        <nav class="mp-crumbs" aria-label="Breadcrumb"><a asp-action="Index">Marketplace</a><i class="bi bi-chevron-right mp-direction"></i><span>Favorites</span></nav>
+        <h1>Favorites</h1>
+        <p>Products you saved for later.</p>
+    </div>
+    <a class="mp-button" asp-action="Index"><i class="bi bi-arrow-left mp-direction" aria-hidden="true"></i><span>Continue shopping</span></a>
+</header>
+@if (Model.Count == 0)
+{
+    <section class="mp-empty">
+        <span class="mp-tile-icon"><i class="bi bi-heart" aria-hidden="true"></i></span>
+        <h2>No favorites yet.</h2><p>Save products you love and they will appear here.</p>
+        <a asp-action="Index" class="mp-button mp-primary">Explore products</a>
+    </section>
+}
+else
+{
+    <div class="mp-products">
+        @foreach (var card in Model)
+        {
+            <partial name="_MarketCard" model="(card, true, true)" />
+        }
+    </div>
+}

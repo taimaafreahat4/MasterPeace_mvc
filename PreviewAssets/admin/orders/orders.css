@@ -494,6 +494,15 @@ font-size:13px;
 .orders-header-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .report-button.orders-pdf-button{display:inline-flex;min-height:43px;align-items:center;justify-content:center;gap:8px;padding:0 14px;border:1px solid #7545e9;border-radius:11px;background:linear-gradient(115deg,#7744ed,#6334d4);color:#fff;font:700 13px var(--admin-font);cursor:pointer;box-shadow:0 7px 16px rgba(101,53,215,.18);transition:transform .18s,box-shadow .18s}
 .report-button.orders-pdf-button:hover{transform:translateY(-1px);box-shadow:0 10px 20px rgba(101,53,215,.25)}
+
+/* Database-backed order actions: keep them readable and consistent with the admin UI. */
+.table-container td:last-child{min-width:154px;white-space:nowrap}
+.admin-order-action{display:inline-flex;min-height:38px;align-items:center;justify-content:center;gap:7px;padding:0 12px;border:1px solid #e1d7f8;border-radius:10px;background:linear-gradient(180deg,#fbf9ff,#f4efff);color:#6539d4!important;font:700 12px var(--admin-font);line-height:1.2;text-decoration:none!important;white-space:nowrap;box-shadow:0 3px 9px rgba(53,33,117,.07);transition:background .18s,border-color .18s,color .18s,box-shadow .18s,transform .18s}
+.admin-order-action .bi{font-size:14px;line-height:1}
+.admin-order-action:hover{transform:translateY(-1px);border-color:#bda7ef;background:#eee6ff;box-shadow:0 7px 15px rgba(101,53,212,.14)}
+.admin-order-action.is-primary{border-color:#7545e9;background:linear-gradient(115deg,#7744ed,#6334d4);color:#fff!important;box-shadow:0 7px 16px rgba(101,53,215,.2)}
+.admin-order-action.is-primary:hover{border-color:#6334d4;background:linear-gradient(115deg,#8251f1,#6b3ade);box-shadow:0 10px 20px rgba(101,53,215,.27)}
+.admin-order-estimate{display:block;margin-top:5px;color:#7b879d;font-size:11px;line-height:1.35;white-space:normal}
 .orders-print-footer{display:none}
 .admin-order-estimate{display:block;margin-top:6px;color:#5f6d86;line-height:1.35}
 @media(max-width:900px){.orders-header-actions{align-items:flex-start;flex-direction:column}.report-button.orders-pdf-button{min-height:39px}}

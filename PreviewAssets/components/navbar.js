@@ -13,6 +13,16 @@ var NAVBAR_IS_MVC_ASSET = NAVBAR_SRC
 var NAVBAR_LINK_ROOT = NAVBAR_IS_MVC_ASSET ? new URL("/", location.href).href : NAVBAR_ROOT;
 var NAVBAR_DEFAULT_AVATAR = NAVBAR_ROOT + "components/logo.png";
 
+/* Pages that load the navbar through load-navbar.js do not have a server layout.
+ * Load the shared language behavior once for those pages as well. */
+(function ensureStockMindLanguageScript() {
+    if (window.stockMindLanguage || document.querySelector('script[data-stockmind-language]')) return;
+    const script = document.createElement("script");
+    script.src = new URL("language.js?v=language-3", NAVBAR_SRC || location.href).href;
+    script.dataset.stockmindLanguage = "true";
+    document.head.appendChild(script);
+})();
+
 
 /* =====================================================
    STORAGE HELPERS
@@ -153,6 +163,7 @@ function setupRoleLinks(role) {
     const dash = menu.querySelector('a[href*="dashboard"]');
     const storeProfile = document.getElementById("sellerStoreProfileLink");
     const edit = document.getElementById("editProfileLink");
+    const sellerMessages = document.getElementById("sellerMessagesLink");
     const settings = menu.querySelector('a[href*="settings.html"]');
 
     const setLabel = (link, text) => {
@@ -195,6 +206,11 @@ function setupRoleLinks(role) {
         const isSeller = normalizedRole.includes("seller");
         storeProfile.hidden = !isSeller;
         if (isSeller) storeProfile.href = NAVBAR_LINK_ROOT + "seller/stockmind_seller_center/store-profile.html";
+    }
+    if (sellerMessages) {
+        const isSeller = normalizedRole.includes("seller");
+        sellerMessages.hidden = !isSeller;
+        if (isSeller) sellerMessages.href = NAVBAR_LINK_ROOT + "SellerCommunication";
     }
 
     // Always use absolute project-root URLs

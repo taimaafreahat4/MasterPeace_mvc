@@ -1,4 +1,7 @@
 @model IEnumerable<SiteSetting>
+@using StockMind.Security
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment HostEnvironment
+@inject IConfiguration Configuration
 @{
     ViewData["Title"] = "Site settings";
     var settings = Model.ToList();
@@ -32,7 +35,11 @@
             <p>Configure the site's sender once. Every user can then request a reset link to their own email address.</p>
         </div>
     </div>
-    <p class="email-provider-hint"><span class="bi bi-lightbulb" aria-hidden="true"></span><span><strong>Using Gmail?</strong> Use <code>smtp.gmail.com</code>, port <code>587</code> or <code>465</code>, SSL/TLS enabled, your full Gmail address as username, and a Google app password.</span></p>
+    <p class="email-provider-hint"><span class="bi bi-lightbulb" aria-hidden="true"></span><span><strong>Using Gmail?</strong>
+        Use your Gmail address with SSL/TLS on port 465 or 587.
+        <a target="_blank" rel="noopener noreferrer" href="https://myaccount.google.com/apppasswords">Create a Google app password</a>
+        <span>Enter the 16-character app password below and save before testing.</span>
+    </span></p>
     @if (ViewBag.EmailSettingsStatus is string emailStatus)
     {
         <p class="email-settings-status" role="status"><span class="bi bi-check-circle" aria-hidden="true"></span> @emailStatus</p>
@@ -53,7 +60,7 @@
             <div class="setting-field">
                 <label for="smtp-port">Port</label>
                 <input id="smtp-port" name="Port" type="number" value="@emailDelivery.Port" min="1" max="65535" required>
-                <small>Gmail can retry on port 465 when the initial connection to 587 times out.</small>
+                <small>Gmail switches ports if the first connection times out.</small>
             </div>
             <div class="setting-field">
                 <label for="smtp-from">Sender email</label>
@@ -88,6 +95,54 @@
         <span>Send a test message to the saved sender inbox.</span>
         <button type="submit"><span class="bi bi-envelope" aria-hidden="true"></span> Send test email</button>
     </form>
+    <form asp-action="TestEmailConnection" method="post" class="setting-card-footer">
+        <span>Check server access and sign-in without sending an email.</span>
+        <button type="submit"><span class="bi bi-shield-check" aria-hidden="true"></span> Test connection</button>
+    </form>
+</section>
+
+<section class="setting-card email-delivery-card" aria-labelledby="google-setup-title">
+    <div class="setting-card-heading">
+        <span class="setting-card-icon"><span class="bi bi-google" aria-hidden="true"></span></span>
+        <div>
+            <h2 id="google-setup-title">Sign in with Google</h2>
+            <p>Buyers and sellers can use their verified Google account to sign in or reset their password.</p>
+        </div>
+    </div>
+    @if (TempData["GoogleSetupStatus"] is string saved)
+    {
+        <p class="email-settings-status" role="status">@saved</p>
+    }
+    else if (TempData["GoogleSetupError"] is string error)
+    {
+        <p class="email-settings-validation" role="alert">@error</p>
+    }
+    else if (GoogleAuthentication.IsConfigured(Configuration))
+    {
+        <p class="email-settings-status" role="status">Google web client configured.</p>
+    }
+    else
+    {
+        <p class="email-provider-hint">Google sign-in needs a Web application client from Google Cloud.</p>
+    }
+    <div class="setting-field">
+        <label for="google-redirect">Authorized redirect URI</label>
+        <input id="google-redirect" type="text" dir="ltr" value="@LocalGoogleClient.Callback(Context.Request)" readonly>
+    </div>
+    @if (LocalGoogleClient.CanImport(Context, HostEnvironment, Configuration))
+    {
+        <form asp-action="ImportGoogleClient" method="post" enctype="multipart/form-data" class="setting-editor email-delivery-form">
+            <div class="setting-field">
+                <label for="google-client-file">Google OAuth client JSON</label>
+                <input id="google-client-file" name="clientFile" type="file" accept="application/json,.json" required>
+                <small>Choose Web application, add the redirect URI above and download the JSON file. The keys are encrypted on this computer.</small>
+            </div>
+            <div class="setting-card-footer">
+                <a href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noopener noreferrer">Open Google Cloud</a>
+                <button type="submit"><span class="bi bi-shield-lock" aria-hidden="true"></span> Import Google client</button>
+            </div>
+        </form>
+    }
 </section>
 
 @if (settings.Count == 0)

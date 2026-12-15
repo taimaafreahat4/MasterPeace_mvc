@@ -1,0 +1,266 @@
+/* StockMind shared design system — aligned with stockmind-design-system-board.png */
+@import url("https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@400;700&family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+Arabic:wght@400;500;600;700;800&family=Noto+Serif+Arabic:wght@600;700&display=swap");
+
+:root {
+    color-scheme: light;
+    --sm-navy: #071735;
+    --sm-navy-2: #10264f;
+    --sm-violet: #7c3aed;
+    --sm-violet-deep: #6328cc;
+    --sm-violet-tint: #c4b0fb;
+    --sm-lavender: #ede5ff;
+    --sm-cyan: #22d3ee;
+    --sm-amber: #f5b942;
+    --sm-page: #f7f4ff;
+    --sm-surface: #ffffff;
+    --sm-ink: #071735;
+    --sm-muted: #5b6685;
+    --sm-border: #d9dff0;
+    --sm-success: #13866e;
+    --sm-danger: #b93855;
+    --sm-radius-sm: 12px;
+    --sm-radius-md: 18px;
+    --sm-radius-lg: 26px;
+    --sm-shadow-card: 0 12px 30px rgba(7, 23, 53, .055);
+    --sm-shadow-raised: 0 18px 42px rgba(7, 23, 53, .11);
+
+    /* Existing project variables kept as aliases to avoid breaking page logic/styles. */
+    --navy: var(--sm-navy);
+    --navy-2: var(--sm-navy-2);
+    --purple: var(--sm-violet);
+    --purple-light: var(--sm-violet-tint);
+    --purple-soft: var(--sm-lavender);
+    --light-bg: var(--sm-page);
+    --text: var(--sm-ink);
+    --muted: var(--sm-muted);
+    --border: var(--sm-border);
+    --white: var(--sm-surface);
+    --primary: var(--sm-violet);
+    --admin-theme-bg: var(--sm-page);
+    --admin-theme-ink: var(--sm-ink);
+    --admin-theme-muted: var(--sm-muted);
+    --admin-theme-line: var(--sm-border);
+    --admin-theme-purple: var(--sm-violet);
+}
+
+html {
+    background: var(--sm-page);
+    scroll-behavior: smooth;
+    scroll-padding-top: 88px;
+}
+
+body {
+    color: var(--sm-ink);
+    background-color: var(--sm-page);
+    font-family: "Manrope", Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+}
+
+/* Display type follows the reference board; UI copy stays compact and readable. */
+body :is(h1, h2, h3):not(.keep-ui-type) {
+    font-family: "Libre Baskerville", Georgia, serif !important;
+    font-weight: 700;
+    letter-spacing: -.035em;
+    text-wrap: balance;
+}
+
+body :is(h4, h5, h6, label, button, input, select, textarea, th, dt, .eyebrow, .front-kicker) {
+    font-family: "Manrope", Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+html[lang^="ar"] body,
+html[lang^="ar"] body :not(i):not([class*="fa-"]):not(.bi):not(.material-icons) {
+    font-family: "Noto Sans Arabic", Tahoma, Arial, sans-serif !important;
+}
+
+html[lang^="ar"] body :is(h1, h2, h3):not(.keep-ui-type) {
+    font-family: "Noto Serif Arabic", "Noto Sans Arabic", Tahoma, serif !important;
+    letter-spacing: 0;
+    line-height: 1.45;
+}
+
+::selection {
+    color: var(--sm-navy);
+    background: #d8c8ff;
+}
+
+:focus-visible {
+    outline: 3px solid rgba(124, 58, 237, .42);
+    outline-offset: 3px;
+}
+
+/* Common content surfaces: consistent borders and depth without changing their layout. */
+body :is(.panel, .card, .panel-card, .table-wrap, .table-container, .setting-card,
+    .profile-card, .overview-panel, .summary-card, .order-card, .purchase-card,
+    .settings-panel, .stat-card, .stat-card, .moderation-workspace, .moderation-panel) {
+    border-color: var(--sm-border);
+    border-radius: var(--sm-radius-md);
+    box-shadow: var(--sm-shadow-card);
+}
+
+body :is(.panel, .card, .panel-card, .setting-card, .profile-card, .overview-panel,
+    .summary-card, .order-card, .purchase-card, .settings-panel, .stat-card,
+    .moderation-workspace, .moderation-panel) {
+    background-color: var(--sm-surface);
+}
+
+/* A restrained lift only for clickable cards; static panels do not jump on hover. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    body :is(a.front-category, a.product-card, a.listing-card, .interactive-card):hover {
+        border-color: #c4b0fb;
+        box-shadow: var(--sm-shadow-raised);
+    }
+}
+
+/* Form controls use one clear focus/validation language across buyer, seller and admin. */
+body :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select, textarea) {
+    border-color: var(--sm-border);
+    border-radius: var(--sm-radius-sm);
+    color: var(--sm-ink);
+}
+
+body :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select, textarea):hover {
+    border-color: #b9a4f4;
+}
+
+body :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select, textarea):focus {
+    border-color: var(--sm-violet);
+    outline: 3px solid rgba(124, 58, 237, .13);
+    outline-offset: 1px;
+}
+
+body :is(input[type="checkbox"], input[type="radio"], input[type="range"]) {
+    accent-color: var(--sm-violet);
+}
+
+body :is(input, textarea, select)::placeholder {
+    color: #8992aa;
+    opacity: 1;
+}
+
+/* Primary actions keep each page's own color/behavior while gaining consistent feedback. */
+body :is(button, input[type="submit"], input[type="button"], .button, .btn, [role="button"]) {
+    font-family: "Manrope", Inter, system-ui, sans-serif;
+    font-weight: 700;
+    transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease,
+        background-color .16s ease, color .16s ease;
+}
+
+body :is(button, input[type="submit"], input[type="button"], .button, .btn, [role="button"]):disabled,
+body :is(button, input[type="submit"], input[type="button"], .button, .btn, [role="button"])[aria-disabled="true"] {
+    cursor: not-allowed;
+    opacity: .58;
+    transform: none;
+    box-shadow: none;
+}
+
+body :is(button, input[type="submit"], input[type="button"], .button, .btn, [role="button"]):not(:disabled):not([aria-disabled="true"]):active {
+    transform: translateY(1px);
+}
+
+/* Public navigation follows the same navy/violet palette as the brand board. */
+.storefront-home {
+    --front-ink: var(--sm-ink);
+    --front-muted: var(--sm-muted);
+    --front-purple: var(--sm-violet);
+    --front-line: var(--sm-border);
+    background-color: var(--sm-page);
+    color: var(--sm-ink);
+}
+
+.stock-nav-inner {
+    border-color: rgba(196, 176, 251, .32);
+    background: linear-gradient(110deg, rgba(16, 38, 79, .98), rgba(7, 23, 53, .98));
+}
+
+.stock-nav .stock-signup,
+.stock-nav .stock-auth.stock-signup {
+    border-color: transparent;
+    background: var(--sm-violet);
+}
+
+.stock-nav .stock-signup:hover,
+.stock-nav .stock-auth.stock-signup:hover {
+    background: var(--sm-violet-deep);
+}
+
+/* Tables stay legible and usable on narrow screens. */
+body :is(.table-wrap, .table-container, .table-responsive) {
+    border-color: var(--sm-border);
+    background: var(--sm-surface);
+}
+
+body :is(table) th {
+    background-color: #f2edff;
+    color: var(--sm-navy-2);
+}
+
+body :is(table) td {
+    border-color: #e8e5f1;
+}
+
+body :is(table) tbody tr:hover {
+    background-color: #fbf9ff;
+}
+
+/* Status chips: meaning is conveyed with text and a soft color, not color alone. */
+body :is(.status-confirmed, .badge-warning, .pill-warning) {
+    color: #754d00;
+    background-color: #ffedbd;
+}
+
+body :is(.status-completed, .status-delivered, .badge-success, .pill-success) {
+    color: #116b59;
+    background-color: #ddf2e9;
+}
+
+body :is(.status-pending, .status-review) {
+    color: #754d00;
+    background-color: #ffedbd;
+}
+
+body :is(.status-cancelled, .status-rejected, .badge-danger, .pill-danger) {
+    color: #9c2943;
+    background-color: #f8dfe5;
+}
+
+body :is(.status-progress, .status-processing, .badge-info, .pill-info) {
+    color: #234d93;
+    background-color: #dfe9fb;
+}
+
+/* Admin: same visual language as public pages while preserving the sidebar geometry. */
+body.admin-theme {
+    --admin-theme-bg: var(--sm-page);
+    --admin-theme-ink: var(--sm-ink);
+    --admin-theme-muted: var(--sm-muted);
+    --admin-theme-line: var(--sm-border);
+    --admin-theme-purple: var(--sm-violet);
+    background-color: var(--sm-page);
+    color: var(--sm-ink);
+}
+
+body.admin-theme :is(.table-container, .setting-card, .profile-card, .overview-panel,
+    .moderation-workspace, .moderation-panel, .stat-card) {
+    border-color: var(--sm-border);
+    border-radius: var(--sm-radius-md);
+    box-shadow: var(--sm-shadow-card);
+}
+
+body.admin-theme :is(h1, h2, h3, .page-header h1, .top-header h1) {
+    font-family: "Libre Baskerville", Georgia, serif !important;
+    color: var(--sm-navy);
+}
+
+body.admin-theme :is(.admin-page-eyebrow, .toolbar-eyebrow) {
+    color: var(--sm-violet);
+}
+
+/* Motion respects operating-system accessibility settings; the hero scene is untouched. */
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    body :is(button, input[type="submit"], input[type="button"], .button, .btn, [role="button"]) {
+        transition-duration: .01ms;
+    }
+}

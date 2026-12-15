@@ -9,5 +9,8 @@ obj/
 *.zip
 .env
 secrets.json
+appsettings.Local.json
 wwwroot/lib/
 artifacts/
+App_Data/customer-ai/
+tmp/

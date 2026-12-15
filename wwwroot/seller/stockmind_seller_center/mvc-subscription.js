@@ -5,9 +5,13 @@ if (form) {
     const progress = Array.from(document.querySelectorAll('.checkout-steps li'));
     const plan = form.elements.PlanId;
     const paymentMethods = Array.from(form.querySelectorAll('input[name="PaymentMethod"]'));
+    const consent = form.elements.Confirm;
     const consentText = document.getElementById('payment-consent-text');
     const totalLabel = document.getElementById('order-total-label');
     const completeButton = document.getElementById('complete-checkout');
+    const paypalBox = document.getElementById('paypal-checkout');
+    const paypalMessage = document.getElementById('paypal-message');
+    let paypalRendered = false;
 
     function show(step, focus = false) {
         stages.forEach((stage, index) => {
@@ -26,23 +30,88 @@ if (form) {
         }
     }
 
+    function selectedMethod() {
+        return paymentMethods.find(input => input.checked)?.value || 'manual';
+    }
+
+    function setPaypalMessage(message = '') {
+        if (paypalMessage) paypalMessage.textContent = message;
+    }
+
+    function renderPayPal() {
+        if (!paypalBox) return;
+        const method = selectedMethod();
+        const orderId = paypalBox.dataset.orderId?.trim();
+        const canRender = method === 'paypal' && orderId && window.paypal?.Buttons;
+        paypalBox.hidden = !canRender;
+        if (completeButton) completeButton.hidden = Boolean(canRender);
+        if (!canRender || paypalRendered) return;
+
+        const captureUrl = paypalBox.dataset.captureUrl;
+        const token = form.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
+        const buttons = window.paypal.Buttons({
+            style: { layout: 'vertical', shape: 'rect', color: 'gold', label: 'paypal', height: 48 },
+            createOrder: () => orderId,
+            onApprove: async () => {
+                if (consent && !consent.checked) {
+                    setPaypalMessage('Please confirm the subscription before paying with PayPal.');
+                    consent.focus();
+                    return;
+                }
+                setPaypalMessage('Confirming your PayPal payment…');
+                try {
+                    const body = new URLSearchParams({
+                        orderId,
+                        checkoutId: paypalBox.dataset.checkoutId || '',
+                        productId: paypalBox.dataset.productId || '',
+                        __RequestVerificationToken: token
+                    });
+                    const response = await fetch(captureUrl, {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
+                        body
+                    });
+                    const data = await response.json();
+                    if (!response.ok) throw new Error(data.error || 'PayPal could not confirm the payment.');
+                    window.location.assign(data.redirectUrl);
+                } catch (error) {
+                    setPaypalMessage(error instanceof Error ? error.message : 'PayPal confirmation failed.');
+                }
+            },
+            onCancel: () => setPaypalMessage('PayPal checkout was cancelled. You can try again.'),
+            onError: () => setPaypalMessage('PayPal is temporarily unavailable. Please try again or choose another method.')
+        });
+        if (!buttons.isEligible()) {
+            setPaypalMessage('PayPal is not available for this browser or account.');
+            return;
+        }
+        buttons.render('#paypal-button-container');
+        paypalRendered = true;
+    }
+
     function updateSummary() {
         const details = plan.selectedOptions[0].dataset;
-        const selectedMethod = paymentMethods.find(input => input.checked)?.value || 'manual';
+        const method = selectedMethod();
         document.querySelectorAll('[data-summary]').forEach(item => {
             item.textContent = item.dataset.summary === 'due'
-                ? (selectedMethod === 'demo' ? 'JOD 0.00' : details.price)
+                ? (method === 'demo' ? `${details.price.split(' ')[0]} 0.00` : details.price)
                 : details[item.dataset.summary];
         });
-        if (totalLabel) totalLabel.textContent = selectedMethod === 'demo' ? 'Charged today' : 'Total due';
-        if (consentText) consentText.textContent = selectedMethod === 'jopacc-cliq'
+        if (totalLabel) totalLabel.textContent = method === 'demo' ? 'Charged today' : 'Total due';
+        if (consentText) consentText.textContent = method === 'jopacc-cliq'
             ? 'I understand this is a Sandbox request and will not activate Premium by itself.'
-            : selectedMethod === 'demo'
-                ? 'I understand this is a demo order and no payment will be taken.'
-                : 'I confirm that I want to request this subscription.';
-        if (completeButton) completeButton.firstChild.textContent = selectedMethod === 'jopacc-cliq'
-            ? 'Start CliQ Sandbox request '
-            : selectedMethod === 'demo' ? 'Confirm demo order ' : 'Submit subscription request ';
+            : method === 'paypal'
+                ? 'I confirm the plan details and understand PayPal will securely process the payment.'
+                : method === 'demo'
+                    ? 'I understand this is a demo order and no payment will be taken.'
+                    : 'I confirm that I want to request this subscription.';
+        if (completeButton) completeButton.textContent = method === 'jopacc-cliq'
+            ? 'Start CliQ Sandbox request →'
+            : method === 'paypal'
+                ? 'Continue to PayPal →'
+                : method === 'demo' ? 'Confirm demo order →' : 'Submit subscription request →';
+        renderPayPal();
     }
 
     form.querySelectorAll('[data-go]').forEach(button => {
@@ -61,5 +130,18 @@ if (form) {
     plan.addEventListener('change', updateSummary);
     paymentMethods.forEach(input => input.addEventListener('change', updateSummary));
     updateSummary();
-    show(form.dataset.invalid === 'true' ? 3 : 1);
+    const hasPaypalOrder = Boolean(paypalBox?.dataset.orderId?.trim());
+    show(form.dataset.invalid === 'true' || hasPaypalOrder ? 3 : 1);
+
+    // Both scripts are deferred; retry briefly if PayPal's SDK is still loading.
+    if (hasPaypalOrder && selectedMethod() === 'paypal' && !window.paypal) {
+        let attempts = 0;
+        const waitForPayPal = window.setInterval(() => {
+            attempts += 1;
+            if (window.paypal || attempts > 30) {
+                window.clearInterval(waitForPayPal);
+                renderPayPal();
+            }
+        }, 200);
+    }
 }

@@ -1,158 +1,110 @@
+@using System.Globalization
 @model IReadOnlyList<CartItem>
 @{
-    Layout = null;
+    Layout = "_Storefront";
+    ViewData["Title"] = "Shopping cart";
+    ViewData["StorePage"] = "shop-cart";
+    var isGuest = ViewBag.IsGuest == true;
+    var available = (IReadOnlyDictionary<long,int>)ViewBag.AvailableUnits;
     var subtotal = Model.Sum(item => Commerce.Price(item.Listing) * item.Quantity);
+    var units = Model.Sum(item => (long)item.Quantity * Commerce.UnitsPerPurchase(item.Listing));
+    var checkoutUrl = Url.Action("Checkout", "Cart");
+    string Money(decimal amount) => $"JOD {amount.ToString("N2", CultureInfo.InvariantCulture)}";
 }
-
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#061735">
-
-    <title>Stock Mind | Shopping Cart</title>
-
-    <link rel="stylesheet" href="/cart/cart.css">
-    <link rel="stylesheet" href="/css/stock-brand.css">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-    <link rel="stylesheet" href="/components/footer.css">
-    <link rel="stylesheet" href="/responsive.css?v=site-responsive-2">
-</head>
-
-<body>
-
-    <partial name="_StockNavigation" />
-
-    <main class="cart-page">
-
-        <header class="cart-heading">
-            <div>
-                <span class="eyebrow">YOUR WHOLESALE ORDER</span>
-                <h1>Shopping <span>Cart</span></h1>
-                <p>Review your products and quantities before checkout.</p>
-            </div>
-
-            <a class="continue-link" href="/Market">
-                <span>←</span> Continue shopping
-            </a>
-        </header>
-
-        <div class="cart-layout">
-
-            <section class="cart-panel">
-
-                <div class="panel-heading">
-                    <div>
-                        <h2>Your items</h2>
-                        <p id="productCount">@Model.Count products · @Model.Sum(item => (long)item.Quantity * Commerce.UnitsPerPurchase(item.Listing)) units</p>
-                    </div>
-
-                    <span class="wholesale-badge">
-                        Wholesale
-                    </span>
-                </div>
-
-                <div id="cartItems" class="cart-items">
-    @foreach (var item in Model)
-    {
-        var listing = item.Listing;
-        <article class="cart-item">
-            <div class="cart-item-image"><partial name="_Photo" model="listing.Product" /></div>
-            <div class="cart-item-info">
-                <h3 class="cart-item-name">@listing.Product.ProductName</h3>
-                <p class="cart-item-seller">@listing.Product.Seller.StoreName</p>
-                <span class="cart-item-category">@listing.Product.Category.CategoryName</span>
-                <p>Minimum order: @Commerce.Minimum(listing) @(listing.SellingMethod == "whole_lot" ? "lot" : "units")</p>
-            </div>
-            <div class="cart-item-right">
-                <p>@(listing.SellingMethod == "whole_lot" ? "Lot price" : "Unit price") <strong>JOD @Commerce.Price(listing).ToString("N2")</strong></p>
-                <form class="cart-quantity @(listing.SellingMethod == "whole_lot" ? "is-whole-lot" : "")" asp-action="Set" asp-route-id="@listing.ListingId" method="post">
-                    <button class="quantity-button" name="quantity" value="@(item.Quantity - 1)" disabled="@(item.Quantity <= Commerce.Minimum(listing))" aria-label="Decrease quantity">−</button>
-                    <span class="quantity-value">@item.Quantity</span>
-                    <button class="quantity-button" name="quantity" value="@(item.Quantity + 1)" disabled="@(!Commerce.InStock(listing, item.Quantity + 1))" aria-label="Increase quantity">+</button>
-                </form>
-                <div class="item-actions">
-                    <strong>JOD @((Commerce.Price(listing) * item.Quantity).ToString("N2"))</strong>
-                    <form asp-action="Set" asp-route-id="@listing.ListingId" method="post"><button class="remove-button" name="quantity" value="0">Remove</button></form>
-                </div>
-            </div>
-        </article>
-    }
-</div>
-
-                <section id="emptyCart" class="empty-cart" hidden="@(Model.Count != 0)">
-                    <div class="empty-icon">🛍</div>
-
-                    <h2>Your cart is empty</h2>
-
-                    <p>
-                        Discover products from our marketplace
-                        and build your wholesale order.
-                    </p>
-
-                    <a href="/Market" class="primary-button">
-                        Explore products <span>→</span>
-                    </a>
-                </section>
-
-                <p id="cartNotice" class="cart-notice" role="status">@OperationNotice.Text(Context.Request.Query["notice"].ToString())</p>
-
-            </section>
-
-            <aside class="order-summary">
-
-                <div class="summary-heading">
-                    <div>
-                        <span class="eyebrow">ORDER OVERVIEW</span>
-                        <h2>Order summary</h2>
-                    </div>
-
-                    <div class="summary-icon">▤</div>
-                </div>
-
-                <div class="summary-line">
-    <span>Products subtotal</span>
-    <strong id="subtotal">JOD @subtotal.ToString("N2")</strong>
-</div>
-
-
-<div class="summary-line">
-    <span>Shipping</span>
-    <strong id="shipping">JOD 0.00</strong>
-</div>
-
-                <div class="summary-divider"></div>
-
-                <div class="total-line">
-    <span>Estimated total</span>
-    <strong id="total">JOD @subtotal.ToString("N2")</strong>
-</div>
-
-                <p class="summary-note">
-                    Shipping costs and final pricing will be
-                    confirmed before the order is placed.
-                </p>
-
-                @if (Model.Count > 0)
+<header class="mp-hero shop-banner">
+    <div>
+        <nav class="mp-crumbs" aria-label="Breadcrumb">
+            <a asp-controller="Market" asp-action="Index">Marketplace</a>
+            <i class="bi bi-chevron-right mp-direction" aria-hidden="true"></i><span aria-current="page">Cart</span>
+        </nav>
+        <h1>Shopping cart</h1>
+        @if (Model.Count > 0) { <p>Check your items and quantities before checkout.</p> }
+    </div>
+    <a class="mp-button" asp-controller="Market" asp-action="Index"><i class="bi bi-arrow-left mp-direction" aria-hidden="true"></i><span>Continue shopping</span></a>
+</header>
+@if (Model.Count == 0)
 {
-    <a id="checkoutButton" class="primary-button checkout-button" asp-action="Checkout">Proceed to checkout <span>→</span></a>
+    <section class="mp-empty">
+        <span class="mp-tile-icon"><i class="bi bi-cart3" aria-hidden="true"></i></span>
+        <h2>Your cart is empty</h2>
+        <p>Discover products from our marketplace and build your wholesale order.</p>
+        <a class="mp-button mp-primary" asp-controller="Market" asp-action="Index">
+            <span>Explore products</span><i class="bi bi-arrow-right mp-direction" aria-hidden="true"></i>
+        </a>
+    </section>
 }
+else
+{
+    <div class="shop-basket">
+        <section class="shop-surface shop-items" aria-labelledby="cart-heading">
+            <div class="shop-section-title">
+                <i class="bi bi-bag" aria-hidden="true"></i><h2 id="cart-heading">Your items</h2>
+                <span class="mp-result-count"><bdi>@Model.Count</bdi> <span>@(Model.Count == 1 ? "product" : "products")</span></span>
+            </div>
+            @foreach (var item in Model)
+            {
+                var listing = item.Listing;
+                var product = listing.Product;
+                var wholeLot = listing.SellingMethod == "whole_lot";
+                var minimum = Commerce.Minimum(listing);
+                var max = wholeLot ? Math.Min(1, available[listing.ListingId] / Commerce.UnitsPerPurchase(listing)) : Math.Min(100000, available[listing.ListingId]);
+                var linePrice = Commerce.Price(listing);
+                var detailUrl = Url.Action("Details", "Market", new { id = listing.ListingId });
+                <article class="shop-item" id="line-@listing.ListingId">
+                    <a class="shop-thumb" href="@detailUrl" aria-hidden="true" tabindex="-1"><partial name="_Photo" model="product" /></a>
+                    <div class="shop-item-info">
+                        <div class="shop-tags"><a asp-controller="Market" asp-action="Index" asp-route-category="@product.CategoryId">@product.Category.CategoryName</a></div>
+                        <h3><a href="@detailUrl"><bdi>@product.ProductName</bdi></a></h3>
+                        <p class="shop-seller"><i class="bi bi-shop" aria-hidden="true"></i><bdi>@product.Seller.StoreName</bdi></p>
+                        <p class="shop-unit-price"><bdi dir="ltr">@Money(linePrice)</bdi> / <span>@(wholeLot ? "lot" : "unit")</span></p>
+                        @if (wholeLot) { <p class="shop-muted"><span>Units per lot</span> <bdi>@Commerce.UnitsPerPurchase(listing)</bdi></p> }
+                        else if (minimum > 1) { <p class="shop-muted"><span>Minimum order</span> <bdi>@minimum</bdi></p> }
+                        @if (item.Quantity > max || item.Quantity < minimum)
+                        {
+                            <p class="shop-warning" role="status">This quantity is no longer available.</p>
+                        }
+                    </div>
+                    <form class="shop-stepper" asp-action="Set" asp-route-id="@listing.ListingId" method="post" dir="ltr" aria-label="@product.ProductName">
+                        <button name="quantity" value="@(Math.Min(item.Quantity - 1, max))" disabled="@(item.Quantity <= minimum || max < minimum)" aria-label="Decrease quantity">−</button>
+                        <strong>@item.Quantity</strong>
+                        <button name="quantity" value="@(Math.Max(item.Quantity + 1, minimum))" disabled="@(item.Quantity >= max || max < minimum)" aria-label="Increase quantity">+</button>
+                    </form>
+                    <div class="shop-item-end">
+                        <strong dir="ltr">@Money(linePrice * item.Quantity)</strong>
+                        <form asp-action="Set" asp-route-id="@listing.ListingId" method="post">
+                            <button class="shop-remove" name="quantity" value="0"><i class="bi bi-trash3" aria-hidden="true"></i><span>Remove</span></button>
+                        </form>
+                    </div>
+                </article>
+            }
+        </section>
 
-                <div class="summary-features">
-                    <p><span>✓</span> Wholesale quantities</p>
-                    <p><span>✓</span> Review before confirming</p>
-                </div>
-
-            </aside>
-
-        </div>
-
-    </main>
-
-    <partial name="_StockFooter" />
-</body>
-</html>
-
-
-
+        <aside class="shop-surface shop-summary" aria-labelledby="summary-title">
+            <div class="shop-section-title"><i class="bi bi-receipt" aria-hidden="true"></i><h2 id="summary-title">Order summary</h2></div>
+            <dl>
+                <div><dt>Items</dt><dd><bdi>@units.ToString("N0")</bdi> <span>@(units == 1 ? "unit" : "units")</span></dd></div>
+                <div><dt>Products subtotal</dt><dd dir="ltr">@Money(subtotal)</dd></div>
+                <div><dt>Shipping</dt><dd>Calculated later</dd></div>
+                <div class="shop-total"><dt>Estimated total</dt><dd dir="ltr">@Money(subtotal)</dd></div>
+            </dl>
+            <p class="shop-muted">Delivery charges, if any, are confirmed by the seller before fulfillment.</p>
+            @if (isGuest)
+            {
+                <section class="shop-sign-in">
+                    <h3><i class="bi bi-lock" aria-hidden="true"></i> <span>Sign in to check out</span></h3>
+                    <p class="shop-muted">Log in or create a buyer account to place your order.</p>
+                    <a class="mp-button mp-primary" asp-controller="Account" asp-action="Login" asp-route-returnUrl="@checkoutUrl">
+                        <span>Log in</span><i class="bi bi-arrow-right mp-direction" aria-hidden="true"></i>
+                    </a>
+                    <a class="mp-button mp-outline" asp-controller="Account" asp-action="Register" asp-route-role="buyer" asp-route-returnUrl="@checkoutUrl">Create an account</a>
+                </section>
+            }
+            else
+            {
+                <a class="mp-button mp-primary" href="@checkoutUrl">
+                    <span>Proceed to checkout</span><i class="bi bi-arrow-right mp-direction" aria-hidden="true"></i>
+                </a>
+            }
+        </aside>
+    </div>
+}

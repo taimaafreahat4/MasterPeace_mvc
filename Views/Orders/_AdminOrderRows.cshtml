@@ -17,6 +17,13 @@
                 <small class="admin-order-estimate">@(order.EstimatedDeliveryAt is null ? "Awaiting delivery estimate" : $"Delivery within {duration}")</small>
             }
         </td>
-        <td><a asp-controller="Orders" asp-action="Details" asp-route-id="@order.OrderId" asp-fragment="@(canSchedule ? "delivery-estimate" : null)">@(canSchedule && order.EstimatedDeliveryAt is null ? "Set delivery estimate" : "View details")</a></td>
+        <td>
+            <a class="admin-order-action @(canSchedule && order.EstimatedDeliveryAt is null ? "is-primary" : "is-secondary")"
+               asp-controller="Orders" asp-action="Details" asp-route-id="@order.OrderId"
+               asp-fragment="@(canSchedule ? "delivery-estimate" : null)">
+                <i class="bi @(canSchedule && order.EstimatedDeliveryAt is null ? "bi-calendar2-check" : "bi-arrow-up-right")" aria-hidden="true"></i>
+                <span>@(canSchedule && order.EstimatedDeliveryAt is null ? "Set delivery estimate" : "View details")</span>
+            </a>
+        </td>
     </tr>
 }

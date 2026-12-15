@@ -1,207 +1,249 @@
-@model IReadOnlyList<Listing>
+@using System.Globalization
+@using Microsoft.AspNetCore.Routing
+@model MarketplaceView
 @{
-    Layout = null;
-    var selected = (string?)ViewBag.CategoryName;
-    var favorites = (HashSet<long>)ViewBag.Favorites;
-    var returnUrl = $"{Context.Request.Path}{Context.Request.QueryString}";
-    var cartReturnUrl = $"{returnUrl}#marketplace-products";
+    Layout = "_Storefront";
+    ViewData["Title"] = "Marketplace";
+    ViewData["StorePage"] = "market-catalog";
+    var filters = Model.Filters;
+    var selected = Model.SelectedCategory;
+    var categoryName = selected?.Name ?? "All products";
+    var activeFilters = new List<(string Key, string Label, string Value)>();
+    if (filters.Q is { } query) activeFilters.Add(("q", "Search", query));
+    if (filters.Offer is { } offer) activeFilters.Add(("offer", offer == "whole_lot" ? "Whole lot" : "Per unit", ""));
+    if (filters.MinPrice is { } min) activeFilters.Add(("minPrice", "Minimum price", $"JOD {min:0.##}"));
+    if (filters.MaxPrice is { } max) activeFilters.Add(("maxPrice", "Maximum price", $"JOD {max:0.##}"));
+    if (filters.MinStock is { } minStock) activeFilters.Add(("minStock", "Min. available units", minStock.ToString()));
+    if (filters.Rating is { } rating) activeFilters.Add(("rating", "Seller rating", $"{rating:0.0}+"));
+    if (filters.City is { } city) activeFilters.Add(("city", "Seller location", city));
+    string MarketUrl(string? change = null, object? value = null, int? page = null, bool results = true)
+    {
+        var route = new RouteValueDictionary
+        {
+            ["category"] = filters.Category, ["q"] = filters.Q, ["offer"] = filters.Offer,
+            ["minPrice"] = filters.MinPrice, ["maxPrice"] = filters.MaxPrice, ["minStock"] = filters.MinStock,
+            ["rating"] = filters.Rating, ["city"] = filters.City, ["sort"] = filters.Sort == "recommended" ? null : filters.Sort,
+            ["trends"] = filters.Trends ? true : null, ["page"] = page > 1 ? page : null
+        };
+        if (change is not null) route[change] = value;
+        return Url.Action("Index", "Market", route) + (results ? "#marketplace-results" : "");
+    }
+    string CategoryIcon(string name)
+    {
+        var key = name.Trim().ToLowerInvariant();
+        return key switch
+        {
+            _ when key.Contains("accessor") || key.Contains("bag") || key.Contains("إكسسوار") => "bi-bag",
+            _ when key.Contains("cloth") || key.Contains("fashion") || key.Contains("apparel")
+                || key.Contains("ملابس") || key.Contains("أزياء") => "bi-shop",
+            _ when key.Contains("electronic") || key.Contains("computer") || key.Contains("إلكترون") => "bi-lightning-charge",
+            _ when key.Contains("grocer") || key.Contains("grocery") || key.Contains("food")
+                || key.Contains("بقالة") || key.Contains("غذاء") => "bi-basket",
+            _ when key.Contains("home") || key.Contains("kitchen") || key.Contains("furniture")
+                || key.Contains("منزل") || key.Contains("مطبخ") => "bi-house-door",
+            _ when key.Contains("office") || key.Contains("stationery") || key.Contains("book")
+                || key.Contains("مكتبي") || key.Contains("قرطاسية") => "bi-journal-text",
+            _ when key.Contains("beauty") || key.Contains("personal care") || key.Contains("cosmetic")
+                || key.Contains("جمال") || key.Contains("عناية") => "bi-stars",
+            _ when key.Contains("sport") || key.Contains("رياض") => "bi-trophy",
+            _ => "bi-grid"
+        };
+    }
+    string Number(decimal? value) => value?.ToString("0.##", CultureInfo.InvariantCulture) ?? "";
+    var pageStart = Math.Max(1, Math.Min(filters.Page - 2, Model.PageCount - 4));
+    var pageEnd = Math.Min(Model.PageCount, pageStart + 4);
 }
-<!DOCTYPE html>
-
-<html lang="en">
-
-<head>
-
-    <meta charset="UTF-8">
-
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Stock Mind - Categories</title>
-
-    <link rel="stylesheet" href="/category/category.css">
-
-    <link rel="stylesheet" href="/css/stock-brand.css">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-
-    <link rel="stylesheet" href="/components/footer.css">
-
-    <link rel="stylesheet" href="/responsive.css?v=site-responsive-2">
-    <link rel="stylesheet" href="~/category/market-cart.css" asp-append-version="true">
-</head>
-
-<body>
-
-<!-- ================= NAVBAR ================= -->
-
-<partial name="_StockNavigation" />
-
-<!-- ================= MAIN ================= -->
-
-<main class="main-container">
-
-    <!-- ================= CATEGORIES ================= -->
-
-    <section class="categories-section">
-
-        <div class="section-heading">
-
-            <h1>Categories</h1>
-
-            <p>
-
-                Explore products from every category
-
-            </p>
-
+    <header class="mp-hero">
+        <div class="mp-hero-intro">
+            <nav class="mp-crumbs" aria-label="Breadcrumb">
+                <a href="/home/index.html">Home</a>
+                <i class="bi bi-chevron-right mp-direction" aria-hidden="true"></i>
+                @if (selected is not null)
+                {
+                    <a asp-action="Index">Marketplace</a>
+                    <i class="bi bi-chevron-right mp-direction" aria-hidden="true"></i>
+                    <span aria-current="page">@selected.Name</span>
+                }
+                else
+                {
+                    <span aria-current="page">Marketplace</span>
+                }
+            </nav>
+            <h1>Marketplace</h1>
+            <p>Buy surplus and wholesale stock from verified sellers.<br>Compare unit prices and whole lots in one place.</p>
         </div>
+        <form method="get" action="@Url.Action("Index", "Market")#marketplace-results" role="search" class="mp-search">
+            @if (selected is not null)
+            {
+                <input type="hidden" name="category" value="@selected.Id">
+            }
+            <label for="marketplace-search" class="mp-sr-only">Search products or sellers</label>
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <input id="marketplace-search" type="search" name="q" value="@filters.Q" placeholder="Search products or sellers" maxlength="160">
+            <button class="mp-button mp-primary" type="submit">Search</button>
+        </form>
+    </header>
 
-        <div class="categories">
-            
-
-            <a class="category-card @(selected == "Clothing" ? "active" : "")" asp-action="Index" asp-route-categoryName="Clothing">
-                <div class="category-image">
-                    <img src="https://images.unsplash.com/photo-1551488831-00ddcb6c6bd3?auto=format&fit=crop&w=400&q=85" alt="Clothing">
-                </div>
-                <span>Clothing</span>
+    <section class="mp-categories" aria-labelledby="marketplace-categories">
+        <div class="mp-category-heading">
+            <h2 id="marketplace-categories">Shop by category</h2>
+            <a class="mp-button mp-outline" asp-action="Index" aria-current="@(selected is null ? "page" : null)">
+                <i class="bi bi-grid" aria-hidden="true"></i><span>All products</span>
             </a>
-
-            <a class="category-card @(selected == "Beauty & Personal Care" ? "active" : "")" asp-action="Index" asp-route-categoryName="Beauty & Personal Care">
-                <div class="category-image">
-                    <img src="https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=400&q=85" alt="Cosmetics">
-                </div>
-                <span>Cosmetics</span>
-            </a>
-
-            <a class="category-card @(selected == "Electronics" ? "active" : "")" asp-action="Index" asp-route-categoryName="Electronics">
-                <div class="category-image">
-                    <img src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=400&q=85" alt="Electronics">
-                </div>
-                <span>Electronics</span>
-            </a>
-
-            <a class="category-card @(selected == "Home & Kitchen" ? "active" : "")" asp-action="Index" asp-route-categoryName="Home & Kitchen">
-                <div class="category-image">
-                    <img src="https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=400&q=85" alt="Home and Living">
-                </div>
-                <span>Home &amp; Living</span>
-            </a>
-
-            <a class="category-card @(selected == "Office Supplies" ? "active" : "")" asp-action="Index" asp-route-categoryName="Office Supplies">
-                <div class="category-image">
-                    <img src="https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&w=400&q=85" alt="Books">
-                </div>
-                <span>Books</span>
-            </a>
-
-            <a class="category-card @(selected == "Toys & Baby" ? "active" : "")" asp-action="Index" asp-route-categoryName="Toys & Baby">
-                <div class="category-image">
-                    <img src="https://images.unsplash.com/photo-1566576912321-d58ddd7a6088?auto=format&fit=crop&w=400&q=85" alt="Toys and baby products">
-                </div>
-                <span>Toys &amp; Baby</span>
-            </a>
-
-            <a class="category-card @(selected == "Sports" ? "active" : "")" asp-action="Index" asp-route-categoryName="Sports">
-                <div class="category-image">
-                    <img src="https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=400&q=85" alt="Sports">
-                </div>
-                <span>Sports</span>
-            </a>
-
-            <a class="category-card @(selected == "Accessories" ? "active" : "")" asp-action="Index" asp-route-categoryName="Accessories">
-                <div class="category-image">
-                    <img src="https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=400&q=85" alt="Bags and Accessories">
-                </div>
-                <span>Bags &amp; Accessories</span>
-            </a>
-
-            <a class="category-card @(selected == "Other" ? "active" : "")" asp-action="Index" asp-route-categoryName="Other">
-                <div class="category-image">
-                    <img src="https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=400&q=85" alt="Other products">
-                </div>
-                <span>Other</span>
-            </a>
-
         </div>
-
+        <div class="mp-category-grid">
+            @foreach (var category in Model.Categories)
+            {
+                var isSelected = category.Id == selected?.Id;
+                <a class="mp-category @(isSelected ? "is-selected" : null)" href="@MarketUrl("category", category.Id, results: false)" aria-current="@(isSelected ? "page" : null)">
+                    <span class="mp-tile-icon"><i class="bi @CategoryIcon(category.Name)" aria-hidden="true"></i></span>
+                    <strong>@category.Name</strong>
+                    <span class="mp-category-count">@category.Count</span>
+                </a>
+            }
+        </div>
     </section>
 
-
-<section class="products-section" id="marketplace-products">
-    <form class="storefront-filters" method="get" asp-action="Index">
-        <label class="storefront-search">Search
-            <input name="q" type="search" value="@ViewBag.Query" placeholder="Product or store">
-        </label>
-        <label>Category
-            <select name="categoryName">
-                <option value="">All categories</option>
-                @if (selected is not null && !((List<string>)ViewBag.Categories).Contains(selected))
-                { <option value="@selected" selected>@selected</option> }
-                @foreach (var name in (List<string>)ViewBag.Categories)
-                { <option value="@name" selected="@(selected == name)">@name</option> }
-            </select>
-        </label>
-        <label>Offer type
-            <select name="offer">
-                <option value="">All offers</option>
-                <option value="regular" selected="@(ViewBag.Offer == "regular")">By quantity</option>
-                <option value="whole_lot" selected="@(ViewBag.Offer == "whole_lot")">Whole lot</option>
-            </select>
-        </label>
-        <label>Sort by
-            <select name="sort" aria-label="Sort products">
-                @foreach (var option in new[] { ("recommended", "Recommended"), ("price-low", "Price: Low to High"), ("price-high", "Price: High to Low"), ("name", "Name") })
-                { <option value="@option.Item1" selected="@(ViewBag.Sort == option.Item1)">@option.Item2</option> }
-            </select>
-        </label>
-        <button class="storefront-submit">Apply</button>
-    </form>
-    <div class="storefront-results">
-        <strong>@Model.Count @(Model.Count == 1 ? "product" : "products")</strong>
-        <a asp-action="Index" asp-route-categoryName="@selected" asp-route-q="@ViewBag.Query" asp-route-offer="@ViewBag.Offer" asp-route-trends="true" class="storefront-chip">✦ Trends</a>
-        @if (selected is not null || ViewBag.Query is not null || ViewBag.Offer is not null || ViewBag.Trends == true)
-        { <a asp-action="Index" class="storefront-reset">Clear filters</a> }
-    </div>
-    @if (Model.Count == 0) { <p class="market-empty">No products in this category yet.</p> }
-    <div class="products-grid">
-    @foreach (var listing in Model)
-    {
-        <article class="product-card storefront-card">
-            <div class="product-image">
-                <a asp-action="Details" asp-route-id="@listing.ListingId" aria-label="View @listing.Product.ProductName"><partial name="_Photo" model="listing.Product" /></a>
-                @if (ViewBag.Trends == true) { <span class="stock-trend-label">✦ Trends</span> }
-                @if (!User.IsInRole("admin"))
-                {
-                    var saved = favorites.Contains(listing.ListingId);
-                    <form asp-action="Favorite" asp-route-id="@listing.ListingId" method="post">
-                        <input type="hidden" name="returnUrl" value="@returnUrl">
-                        <button class="favorite-button @(saved ? "active" : "")" aria-label="@(saved ? "Remove from favorites" : "Add to favorites")" name="remove" value="@(saved ? "true" : "false")">@(saved ? "♥" : "♡")</button>
+    <div class="mp-workspace">
+        <aside class="mp-sidebar" aria-label="Filters">
+            <details class="mp-filter-panel" open>
+                <summary><i class="bi bi-sliders" aria-hidden="true"></i><span>Filters</span><i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
+                <div class="mp-filter-content">
+                    <a class="mp-clear" href="@Url.Action("Index", "Market", new { category = filters.Category })#marketplace-results">Clear all</a>
+                    <form id="marketplace-filter" method="get" action="@Url.Action("Index", "Market")#marketplace-results">
+                        @if (selected is not null) { <input type="hidden" name="category" value="@selected.Id"> }
+                        @if (filters.Q is not null) { <input type="hidden" name="q" value="@filters.Q"> }
+                        @if (filters.Trends) { <input type="hidden" name="trends" value="true"> }
+                        <fieldset>
+                            <legend>Selling method</legend>
+                            <label class="mp-choice"><input type="radio" name="offer" value="" checked="@(filters.Offer is null)"><span>All offers</span><small>@Model.OfferCounts.Values.Sum()</small></label>
+                            <label class="mp-choice"><input type="radio" name="offer" value="regular" checked="@(filters.Offer == "regular")"><span>Per unit</span><small>@Model.OfferCounts.GetValueOrDefault("regular")</small></label>
+                            <label class="mp-choice"><input type="radio" name="offer" value="whole_lot" checked="@(filters.Offer == "whole_lot")"><span>Whole lot</span><small>@Model.OfferCounts.GetValueOrDefault("whole_lot")</small></label>
+                        </fieldset>
+                        <fieldset>
+                            <legend>Price per unit (JOD)</legend>
+                            <div class="mp-price-fields">
+                                <label><span>Minimum</span><input type="number" name="minPrice" inputmode="decimal" min="0" step="0.01" value="@Number(filters.MinPrice)" placeholder="Any"></label>
+                                <label><span>Maximum</span><input type="number" name="maxPrice" inputmode="decimal" min="0" step="0.01" value="@Number(filters.MaxPrice)" placeholder="Any"></label>
+                            </div>
+                        </fieldset>
+                        <fieldset>
+                            <legend><label for="market-min-stock">Min. available units</label></legend>
+                            <input id="market-min-stock" type="number" name="minStock" min="1" step="1" value="@filters.MinStock" placeholder="Any">
+                        </fieldset>
+                        <fieldset>
+                            <legend>Seller rating</legend>
+                            <label class="mp-choice"><input type="radio" name="rating" value="" checked="@(filters.Rating is null)"><span>Any rating</span></label>
+                            <label class="mp-choice"><input type="radio" name="rating" value="4.5" checked="@(filters.Rating == 4.5m)"><span>4.5 &amp; up</span><small>@Model.RatingCounts[4.5m]</small></label>
+                            <label class="mp-choice"><input type="radio" name="rating" value="4" checked="@(filters.Rating == 4m)"><span>4.0 &amp; up</span><small>@Model.RatingCounts[4m]</small></label>
+                        </fieldset>
+                        @if (Model.Cities.Count > 0 || filters.City is not null)
+                        {
+                            <fieldset>
+                                <legend><label for="market-city">Seller location</label></legend>
+                                <select name="city" id="market-city">
+                                    <option value="">Any location</option>
+                                    @if (filters.City is { } currentCity && !Model.Cities.Any(c => c.Name.Equals(currentCity, StringComparison.OrdinalIgnoreCase)))
+                                    {
+                                        <option value="@currentCity" selected>@currentCity</option>
+                                    }
+                                    @foreach (var location in Model.Cities)
+                                    {
+                                        <option value="@location.Name" selected="@location.Name.Equals(filters.City, StringComparison.OrdinalIgnoreCase)">@location.Name (@location.Count)</option>
+                                    }
+                                </select>
+                            </fieldset>
+                        }
+                        <button type="submit" class="mp-button mp-primary mp-filter-submit">Apply filters</button>
                     </form>
-                    @if (Commerce.InStock(listing, Commerce.Minimum(listing)))
+                </div>
+            </details>
+        </aside>
+
+        <section class="mp-results" id="marketplace-results" aria-labelledby="marketplace-heading">
+            <div class="mp-results-heading">
+                <div class="mp-results-title">
+                    <h2 id="marketplace-heading">@categoryName</h2>
+                    <span class="mp-result-count"><span>@Model.ResultCount</span> <span>@(Model.ResultCount == 1 ? "product" : "products")</span></span>
+                </div>
+                <div class="mp-sort-actions">
+                    <a class="mp-button mp-trends @(filters.Trends ? "is-selected" : null)" href="@MarketUrl("trends", filters.Trends ? null : true)" aria-current="@(filters.Trends ? "true" : null)">
+                        <i class="bi bi-graph-up-arrow" aria-hidden="true"></i><span>Trends</span>
+                    </a>
+                    <label class="mp-sort"><span>Sort by</span>
+                        <select name="sort" form="marketplace-filter" data-market-sort>
+                            @if (filters.Trends) { <option selected disabled>Trends</option> }
+                            <option value="recommended" selected="@(!filters.Trends && filters.Sort == "recommended")">Recommended</option>
+                            <option value="price-low" selected="@(!filters.Trends && filters.Sort == "price-low")">Lowest unit price</option>
+                            <option value="price-high" selected="@(!filters.Trends && filters.Sort == "price-high")">Highest unit price</option>
+                            <option value="name" selected="@(!filters.Trends && filters.Sort == "name")">Product name</option>
+                        </select>
+                    </label>
+                </div>
+            </div>
+            @if (activeFilters.Count > 0)
+            {
+                <div class="mp-chips" aria-label="Active filters">
+                    @foreach (var chip in activeFilters)
                     {
-                        <form asp-controller="Cart" asp-action="Set" asp-route-id="@listing.ListingId" method="post" data-cart-add-form data-product-name="@listing.Product.ProductName">
-                            <input type="hidden" name="quantity" value="@Commerce.Minimum(listing)">
-                            <input type="hidden" name="returnUrl" value="@cartReturnUrl">
-                            <button class="product-cart-button add-to-cart-text" name="add" value="true">Add to Cart</button>
-                        </form>
+                        <a href="@MarketUrl(chip.Key)" class="mp-chip">
+                            <span class="mp-sr-only">Remove filter</span>
+                            <span>@chip.Label</span>
+                            @if (chip.Value.Length > 0) { <bdi>@chip.Value</bdi> }
+                            <i class="bi bi-x-lg" aria-hidden="true"></i>
+                        </a>
                     }
-                }
-            </div>
-            <div class="product-info">
-                <h2><a asp-action="Details" asp-route-id="@listing.ListingId">@listing.Product.ProductName</a></h2>
-                <p>@listing.Product.Seller.StoreName</p>
-                @if (listing.Product.Sku?.StartsWith("SM-DEMO-", StringComparison.Ordinal) == true) { <span class="storefront-demo">Demo</span> }
-                <strong class="storefront-price">JOD @Commerce.Price(listing).ToString("N2") <small>@(listing.SellingMethod == "whole_lot" ? "per lot" : "per unit")</small></strong>
-                <p>@(listing.SellingMethod == "whole_lot" ? $"Whole lot · {listing.LotUnits} units" : $"Minimum order: {listing.MinOrderQuantity} units")</p>
-            </div>
-        </article>
-    }
+                </div>
+            }
+            @if (Model.Listings.Count == 0)
+            {
+                <div class="mp-empty">
+                    <span class="mp-tile-icon"><i class="bi bi-search" aria-hidden="true"></i></span>
+                    <h3>No products found</h3>
+                    <p>Try another search or clear the filters to see more offers.</p>
+                    <a class="mp-button mp-outline" asp-action="Index">All products</a>
+                </div>
+            }
+            else
+            {
+                <div class="mp-products">
+                    @foreach (var card in Model.Listings)
+                    {
+                        <partial name="_MarketCard" model="(card, Model.Favorites.Contains(card.Listing.ListingId), false)" />
+                    }
+                </div>
+            }
+
+            @if (Model.PageCount > 1)
+            {
+                <nav class="mp-pagination" aria-label="Pagination">
+                    @if (filters.Page > 1)
+                    {
+                        <a class="mp-page-number" href="@MarketUrl(null, null, filters.Page - 1)" aria-label="Previous page"><i class="bi bi-chevron-left mp-direction" aria-hidden="true"></i></a>
+                    }
+                    @for (var pageNumber = pageStart; pageNumber <= pageEnd; pageNumber++)
+                    {
+                        <a class="mp-page-number" aria-current="@(pageNumber == filters.Page ? "page" : null)" href="@MarketUrl(null, null, pageNumber)">@pageNumber</a>
+                    }
+                    @if (filters.Page < Model.PageCount)
+                    {
+                        <a class="mp-page-number" href="@MarketUrl(null, null, filters.Page + 1)" aria-label="Next page"><i class="bi bi-chevron-right mp-direction" aria-hidden="true"></i></a>
+                    }
+                </nav>
+            }
+        </section>
     </div>
-</section>
-</main>
-<div id="marketCartToast" class="market-cart-toast" role="status" aria-live="polite"></div>
-<partial name="_StockFooter" />
-<script src="~/category/market-cart.js" asp-append-version="true" defer></script>
-</body>
-</html>
 
+    <section class="mp-benefits" aria-label="Marketplace services">
+        <div><span class="mp-tile-icon"><i class="bi bi-shield-check" aria-hidden="true"></i></span><div><h3>Verified sellers</h3><p>Every seller is reviewed</p></div></div>
+        <div><span class="mp-tile-icon"><i class="bi bi-truck" aria-hidden="true"></i></span><div><h3>Delivery tracking</h3><p>Follow your order</p></div></div>
+        <div><span class="mp-tile-icon"><i class="bi bi-credit-card" aria-hidden="true"></i></span><div><h3>Payment options</h3><p>PayPal or cash on delivery</p></div></div>
+        @if (!User.IsInRole("seller") && !User.IsInRole("admin"))
+        {
+            <div><span class="mp-tile-icon"><i class="bi bi-stars" aria-hidden="true"></i></span><div><h3>Before you buy</h3><button type="button" data-market-help>Ask StockMind AI</button></div></div>
+        }
+    </section>
 
+@section Scripts {
+    <script src="~/category/marketplace.js" asp-append-version="true" defer></script>
+}

@@ -8,6 +8,7 @@ using System.Net.Mail;
 using StockMind.Data;
 using StockMind.Models.Database;
 using StockMind.Services;
+using StockMind.Security;
 
 namespace StockMind.Controllers;
 
@@ -297,7 +298,11 @@ public sealed class AdminController(
                 Body = $"Order {order.OrderNumber}: shipment {shipment.ShipmentStatus}.", NotificationType = "shipping" });
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
-        return RedirectToAction("Details", "Orders", new { id = shipment.OrderId });
+        return RedirectToAction("Details", "Orders", new
+        {
+            id = shipment.OrderId,
+            notice = shipment.ShipmentStatus == "shipped" ? "shipment-shipped" : "shipment-delivered"
+        });
     }
 
     [HttpPost]
@@ -362,7 +367,7 @@ public sealed class AdminController(
         await db.SaveChangesAsync();
         await accounting.RecordPaidOrderInCurrentTransactionAsync(payment.OrderId!.Value);
         await transaction.CommitAsync();
-        return RedirectToAction("Details", "Orders", new { id = payment.OrderId });
+        return RedirectToAction("Details", "Orders", new { id = payment.OrderId, notice = "cash-confirmed" });
     }
 
     public async Task<IActionResult> Subscriptions() => View(await db.Payments.Include(p => p.Subscription!.Plan)
@@ -398,8 +403,18 @@ public sealed class AdminController(
         ViewBag.EmailSettingsStatus = TempData["EmailSettingsStatus"];
         ViewBag.EmailSettingsError = TempData["EmailSettingsError"]
             ?? await emailSender.GetConfigurationIssueAsync(HttpContext.RequestAborted);
-        return View(await db.SiteSettings.Where(setting => setting.SettingKey != "email.smtp.password.protected")
+        return View(await db.SiteSettings.Where(setting => !setting.SettingKey.StartsWith("email.smtp."))
             .OrderBy(setting => setting.SettingKey).ToListAsync());
+    }
+
+    [HttpPost, EnableRateLimiting("account"), RequestSizeLimit(65536)]
+    public async Task<IActionResult> ImportGoogleClient(IFormFile? clientFile, CancellationToken cancellationToken)
+    {
+        if (!LocalGoogleClient.CanImport(HttpContext, environment, configuration)) return Forbid();
+        var error = await LocalGoogleClient.ImportAsync(clientFile, LocalGoogleClient.Callback(Request), cancellationToken);
+        TempData[error is null ? "GoogleSetupStatus" : "GoogleSetupError"] = error ??
+            "Web client saved. Stop and restart Stock Mind in Visual Studio to activate Google sign-in.";
+        return RedirectToAction(nameof(Settings), null, "google-setup-title");
     }
 
     [HttpPost]
@@ -446,7 +461,7 @@ public sealed class AdminController(
         {
             ViewBag.EmailDelivery = form;
             ViewBag.EmailSettingsStatus = null;
-            return View("Settings", await db.SiteSettings.Where(setting => setting.SettingKey != "email.smtp.password.protected")
+            return View("Settings", await db.SiteSettings.Where(setting => !setting.SettingKey.StartsWith("email.smtp."))
                 .OrderBy(setting => setting.SettingKey).ToListAsync());
         }
 
@@ -476,7 +491,7 @@ public sealed class AdminController(
 
         db.AuditLogs.Add(new() { ActorUserId = UserId, EntityName = "SiteSettings", EntityId = "email.smtp", ActionName = "email-delivery-configured" });
         await db.SaveChangesAsync();
-        TempData["EmailSettingsStatus"] = "Email settings saved. Use Send test email to verify delivery.";
+        TempData["EmailSettingsStatus"] = "Email settings saved. Use Test connection to verify the server sign-in.";
         return RedirectToAction(nameof(Settings), null, "email-delivery-title");
     }
 
@@ -496,17 +511,23 @@ public sealed class AdminController(
         }
         catch (SmtpException ex)
         {
-            TempData["EmailSettingsError"] = ex.InnerException switch
-            {
-                MailKit.Security.AuthenticationException => "The mail server rejected the SMTP sign-in. Check the username and app password.",
-                MailKit.Security.SslHandshakeException => "Stock Mind could not establish an encrypted connection to the mail server. Check TLS and the network on the computer running Stock Mind.",
-                _ => "The mail server could not accept the test message. Check the SMTP host, port, TLS, and sender address."
-            };
+            TempData["EmailSettingsError"] = SmtpPasswordResetEmailSender.DeliveryError(ex);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
             TempData["EmailSettingsError"] = "The SMTP server did not respond in time. Check the host, port, and network connection.";
         }
+        return RedirectToAction(nameof(Settings), null, "email-delivery-title");
+    }
+
+    [HttpPost, EnableRateLimiting("account")]
+    public async Task<IActionResult> TestEmailConnection(CancellationToken cancellationToken)
+    {
+        var issue = await emailSender.CheckConnectionAsync(cancellationToken);
+        if (issue is null)
+            TempData["EmailSettingsStatus"] = "SMTP connection and sign-in succeeded. No message was sent.";
+        else
+            TempData["EmailSettingsError"] = issue;
         return RedirectToAction(nameof(Settings), null, "email-delivery-title");
     }
 
@@ -532,6 +553,7 @@ public sealed class AdminController(
     public async Task<IActionResult> Settings(string? key, string? value)
     {
         if (string.IsNullOrWhiteSpace(key) || key.Length > 100 || value?.Length > 2000) return BadRequest();
+        if (key.Trim().StartsWith("email.smtp.", StringComparison.OrdinalIgnoreCase)) return BadRequest();
         var setting = await db.SiteSettings.FindAsync(key);
         if (setting is null) return NotFound();
         setting.SettingValue = value;

@@ -7,6 +7,13 @@ public partial class StockMindDb
 {
     public DbSet<RegistrationProfile> RegistrationProfiles => Set<RegistrationProfile>();
     public DbSet<GoogleAccountLink> GoogleAccountLinks => Set<GoogleAccountLink>();
+    public DbSet<PasswordResetToken> PasswordResetTokens => Set<PasswordResetToken>();
+    public DbSet<CustomerAIConversation> CustomerAIConversations => Set<CustomerAIConversation>();
+    public DbSet<CustomerAIMessage> CustomerAIMessages => Set<CustomerAIMessage>();
+    public DbSet<CustomerAIAttachment> CustomerAIAttachments => Set<CustomerAIAttachment>();
+    public DbSet<CustomerAIProductResult> CustomerAIProductResults => Set<CustomerAIProductResult>();
+    public DbSet<CustomerAIGeneratedImage> CustomerAIGeneratedImages => Set<CustomerAIGeneratedImage>();
+    public DbSet<CustomerAIFeedback> CustomerAIFeedback => Set<CustomerAIFeedback>();
 
     partial void OnModelCreatingPartial(ModelBuilder modelBuilder)
     {
@@ -24,6 +31,95 @@ public partial class StockMindDb
         google.HasKey(link => link.Subject);
         google.Property(link => link.Subject).HasMaxLength(255).IsUnicode(false).UseCollation("Latin1_General_100_BIN2");
         google.HasOne(link => link.User).WithOne().HasForeignKey<GoogleAccountLink>(link => link.UserId);
+
+        var resetToken = modelBuilder.Entity<PasswordResetToken>();
+        resetToken.ToTable("PasswordResetTokens", "dbo");
+        resetToken.HasKey(token => token.PasswordResetTokenId);
+        resetToken.Property(token => token.PasswordResetTokenId).HasColumnName("PasswordResetTokenID");
+        resetToken.Property(token => token.TokenHash).HasMaxLength(64).IsUnicode(false)
+            .UseCollation("Latin1_General_100_BIN2");
+        resetToken.Property(token => token.ExpiresAt).HasColumnType("datetime2");
+        resetToken.Property(token => token.CreatedAt).HasColumnType("datetime2")
+            .HasDefaultValueSql("(sysutcdatetime())");
+        resetToken.Property(token => token.UsedAt).HasColumnType("datetime2");
+        resetToken.HasIndex(token => token.TokenHash).IsUnique();
+        resetToken.HasIndex(token => new { token.UserId, token.ExpiresAt });
+        resetToken.HasOne(token => token.User).WithMany().HasForeignKey(token => token.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        var conversation = modelBuilder.Entity<CustomerAIConversation>();
+        conversation.ToTable("CustomerAIConversations", "dbo");
+        conversation.HasKey(x => x.ConversationId);
+        conversation.Property(x => x.ConversationId).HasColumnName("ConversationID");
+        conversation.Property(x => x.UserId).HasColumnName("UserID");
+        conversation.Property(x => x.GuestSessionId).HasMaxLength(120);
+        conversation.Property(x => x.Title).HasMaxLength(180);
+        conversation.Property(x => x.CreatedAt).HasDefaultValueSql("(sysutcdatetime())");
+        conversation.Property(x => x.UpdatedAt).HasDefaultValueSql("(sysutcdatetime())");
+        conversation.HasIndex(x => new { x.UserId, x.UpdatedAt });
+        conversation.HasIndex(x => new { x.GuestSessionId, x.UpdatedAt });
+        conversation.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+
+        var message = modelBuilder.Entity<CustomerAIMessage>();
+        message.ToTable("CustomerAIMessages", "dbo");
+        message.HasKey(x => x.MessageId);
+        message.Property(x => x.MessageId).HasColumnName("MessageID");
+        message.Property(x => x.ConversationId).HasColumnName("ConversationID");
+        message.Property(x => x.Role).HasMaxLength(20);
+        message.Property(x => x.Content).HasMaxLength(30000);
+        message.Property(x => x.Intent).HasMaxLength(40);
+        message.Property(x => x.Model).HasMaxLength(180);
+        message.Property(x => x.Status).HasMaxLength(20);
+        message.Property(x => x.CreatedAt).HasDefaultValueSql("(sysutcdatetime())");
+        message.HasIndex(x => new { x.ConversationId, x.CreatedAt });
+        message.HasOne(x => x.Conversation).WithMany(x => x.Messages).HasForeignKey(x => x.ConversationId).OnDelete(DeleteBehavior.Cascade);
+
+        var attachment = modelBuilder.Entity<CustomerAIAttachment>();
+        attachment.ToTable("CustomerAIAttachments", "dbo");
+        attachment.HasKey(x => x.AttachmentId);
+        attachment.Property(x => x.AttachmentId).HasColumnName("AttachmentID");
+        attachment.Property(x => x.MessageId).HasColumnName("MessageID");
+        attachment.Property(x => x.StorageKey).HasMaxLength(300);
+        attachment.Property(x => x.MimeType).HasMaxLength(80);
+        attachment.Property(x => x.CreatedAt).HasDefaultValueSql("(sysutcdatetime())");
+        attachment.HasIndex(x => x.MessageId);
+        attachment.HasOne(x => x.Message).WithMany(x => x.Attachments).HasForeignKey(x => x.MessageId).OnDelete(DeleteBehavior.Cascade);
+
+        var result = modelBuilder.Entity<CustomerAIProductResult>();
+        result.ToTable("CustomerAIProductResults", "dbo");
+        result.HasKey(x => x.ResultId);
+        result.Property(x => x.ResultId).HasColumnName("ResultID");
+        result.Property(x => x.MessageId).HasColumnName("MessageID");
+        result.Property(x => x.ProductId).HasColumnName("ProductID");
+        result.Property(x => x.RankingScore).HasColumnType("decimal(8,5)");
+        result.Property(x => x.MatchReasons).HasMaxLength(1000);
+        result.HasIndex(x => new { x.MessageId, x.ProductId }).IsUnique();
+        result.HasOne(x => x.Message).WithMany(x => x.ProductResults).HasForeignKey(x => x.MessageId).OnDelete(DeleteBehavior.Cascade);
+        result.HasOne(x => x.Product).WithMany().HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.NoAction);
+
+        var generated = modelBuilder.Entity<CustomerAIGeneratedImage>();
+        generated.ToTable("CustomerAIGeneratedImages", "dbo");
+        generated.HasKey(x => x.GeneratedImageId);
+        generated.Property(x => x.GeneratedImageId).HasColumnName("GeneratedImageID");
+        generated.Property(x => x.MessageId).HasColumnName("MessageID");
+        generated.Property(x => x.StorageKey).HasMaxLength(300);
+        generated.Property(x => x.Prompt).HasMaxLength(10000);
+        generated.Property(x => x.Model).HasMaxLength(180);
+        generated.Property(x => x.CreatedAt).HasDefaultValueSql("(sysutcdatetime())");
+        generated.HasIndex(x => x.MessageId);
+        generated.HasOne(x => x.Message).WithMany(x => x.GeneratedImages).HasForeignKey(x => x.MessageId).OnDelete(DeleteBehavior.Cascade);
+
+        var feedback = modelBuilder.Entity<CustomerAIFeedback>();
+        feedback.ToTable("CustomerAIFeedback", "dbo");
+        feedback.HasKey(x => x.FeedbackId);
+        feedback.Property(x => x.FeedbackId).HasColumnName("FeedbackID");
+        feedback.Property(x => x.MessageId).HasColumnName("MessageID");
+        feedback.Property(x => x.UserId).HasColumnName("UserID");
+        feedback.Property(x => x.Comment).HasMaxLength(2000);
+        feedback.Property(x => x.CreatedAt).HasDefaultValueSql("(sysutcdatetime())");
+        feedback.HasIndex(x => new { x.MessageId, x.UserId });
+        feedback.HasOne(x => x.Message).WithMany().HasForeignKey(x => x.MessageId).OnDelete(DeleteBehavior.Cascade);
+        feedback.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.NoAction);
     }
 
     private static void OnModelCreatingFinancialFeatures(ModelBuilder modelBuilder)

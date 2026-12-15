@@ -47,7 +47,13 @@
       });
       statusCell.append(select);row.append(statusCell);
       const actions=document.createElement("td");
-      const view=document.createElement("a");view.className="view";view.textContent="Track";view.href=`../../checkout/tracking/tracking.html?order=${encodeURIComponent(order.orderId)}`;view.setAttribute("aria-label",`Track ${order.orderId}`);actions.append(view);
+      const view=document.createElement("a");
+      view.className="admin-order-action is-secondary";
+      view.href=`../../checkout/tracking/tracking.html?order=${encodeURIComponent(order.orderId)}`;
+      view.setAttribute("aria-label",`Track ${order.orderId}`);
+      const viewIcon=document.createElement("i"); viewIcon.className="bi bi-arrow-up-right"; viewIcon.setAttribute("aria-hidden","true");
+      const viewLabel=document.createElement("span"); viewLabel.textContent="Track order";
+      view.append(viewIcon,viewLabel); actions.append(view);
       row.append(actions);tableBody.append(row);
     });
     const counts={total:all.length,processing:all.filter(o=>["processing","pending"].includes(String(o.status).toLowerCase())).length,shipped:all.filter(o=>String(o.status).toLowerCase()==="shipped").length,completed:all.filter(o=>String(o.status).toLowerCase()==="delivered").length};

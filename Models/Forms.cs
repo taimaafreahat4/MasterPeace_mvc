@@ -17,6 +17,7 @@ public sealed class ShippingForm
     [Required, StringLength(100)] public string Country { get; set; } = "Jordan";
     [Required, StringLength(100)] public string City { get; set; } = "";
     [Required, StringLength(500)] public string Address { get; set; } = "";
+    [StringLength(30)] public string PaymentMethod { get; set; } = "cod";
 }
 
 public sealed class ProductForm

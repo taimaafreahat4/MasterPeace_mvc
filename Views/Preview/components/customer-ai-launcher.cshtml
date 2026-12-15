@@ -1,0 +1,83 @@
+@if (!User.IsInRole("seller") && !User.IsInRole("admin"))
+{
+    <link rel="stylesheet" href="/github-assets/customer-ai/customer-ai.css?v=10">
+    <div id="stockmind-ai-app" data-customer-ai>
+        <button class="customer-ai-launcher" type="button" aria-label="Open StockMind AI" data-ai-label="open" aria-controls="customer-ai-panel" aria-expanded="false">
+            <span class="customer-ai-launcher-caption"><i class="bi bi-chat-dots" aria-hidden="true"></i><span data-ai-copy="launcher">Ask StockMind</span></span>
+            <span class="customer-ai-launcher-mascot" aria-hidden="true">
+                <img src="/images/customer-ai/stockmind-chatbot.png" alt="">
+                <span class="customer-ai-pupil customer-ai-pupil--left"></span>
+                <span class="customer-ai-pupil customer-ai-pupil--right"></span>
+            </span>
+        </button>
+        <section id="customer-ai-panel" class="customer-ai-panel" role="dialog" aria-modal="false" aria-labelledby="customer-ai-title" hidden>
+            <header class="customer-ai-header">
+                <span class="customer-ai-avatar"><img src="/images/customer-ai/stockmind-chatbot.png" alt=""></span>
+                <div class="customer-ai-header-copy">
+                    <strong id="customer-ai-title">StockMind AI</strong>
+                    <span class="customer-ai-status" role="status" data-ai-status-label>Connecting…</span>
+                </div>
+                <div class="customer-ai-header-actions">
+                    <button type="button" data-ai-new data-ai-label="new" aria-label="New conversation"><i class="bi bi-pencil-square" aria-hidden="true"></i></button>
+                    <button type="button" data-ai-history data-ai-label="history" aria-label="Conversation history" aria-controls="customer-ai-history" aria-expanded="false"><i class="bi bi-clock-history" aria-hidden="true"></i></button>
+                    <button type="button" data-ai-close data-ai-label="close" aria-label="Close assistant"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+                </div>
+            </header>
+
+            <aside class="customer-ai-history" id="customer-ai-history" data-ai-history-panel hidden>
+                <div class="customer-ai-history-heading"><strong data-ai-copy="history">Conversation history</strong><button type="button" data-ai-history-close data-ai-label="back" aria-label="Back to chat"><i class="bi bi-x-lg" aria-hidden="true"></i></button></div>
+                <div data-ai-history-list class="customer-ai-history-list"></div>
+            </aside>
+
+            <div class="customer-ai-body" data-ai-body>
+                <div class="customer-ai-welcome" data-ai-welcome>
+                    <h2 data-ai-copy="welcome">What can I help you find?</h2>
+                    <p data-ai-copy="intro">Ask about products, upload a photo, or start with your voice.</p>
+                    <div class="customer-ai-suggestions">
+                        <button type="button" data-ai-suggestion="shop"><i class="bi bi-bag" aria-hidden="true"></i><span data-ai-copy="shop">Find products</span></button>
+                        <button type="button" data-ai-upload-action><i class="bi bi-image" aria-hidden="true"></i><span data-ai-copy="photo">Search with a photo</span></button>
+                        <button type="button" data-ai-suggestion="compare"><i class="bi bi-arrow-left-right" aria-hidden="true"></i><span data-ai-copy="compare">Compare options</span></button>
+                        <button type="button" data-ai-suggestion="orders"><i class="bi bi-box-seam" aria-hidden="true"></i><span data-ai-copy="orders">Track my order</span></button>
+                        <button type="button" data-ai-mode="generate" hidden><i class="bi bi-stars" aria-hidden="true"></i><span data-ai-copy="generate">Create an image</span></button>
+                    </div>
+                </div>
+                <div data-ai-messages role="log" aria-live="polite"></div>
+                <div class="customer-ai-typing" data-ai-typing hidden>
+                    <span></span><span></span><span></span><em role="status" data-ai-copy="thinking">Working on your reply…</em>
+                    <button type="button" data-ai-cancel data-ai-copy="cancel">Cancel</button>
+                </div>
+            </div>
+
+            <div class="customer-ai-bottom">
+                <div class="customer-ai-notice" data-ai-notice-box hidden>
+                    <p data-ai-notice role="status"></p>
+                    <button type="button" data-ai-retry data-ai-copy="retry" hidden>Try again</button>
+                </div>
+                <form class="customer-ai-composer-wrap" data-ai-form>
+                    @Html.AntiForgeryToken()
+                    <input type="file" accept="image/jpeg,image/png,image/webp" data-ai-file hidden>
+                    <div class="customer-ai-file-preview" data-ai-file-preview hidden>
+                        <img data-ai-file-thumb alt=""><span data-ai-file-name dir="auto"></span><button type="button" data-ai-clear-file data-ai-label="remove" aria-label="Remove image"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+                    </div>
+                    <div class="customer-ai-composer">
+                        <button type="button" class="customer-ai-tool" data-ai-upload data-ai-label="attach" aria-label="Attach image"><i class="bi bi-paperclip" aria-hidden="true"></i></button>
+                        <textarea rows="1" maxlength="10000" placeholder="Write a message…" data-ai-input data-ai-label="message" aria-label="Message" dir="auto"></textarea>
+                        <button type="button" class="customer-ai-tool" data-ai-mic data-ai-label="mic" aria-label="Start microphone" aria-pressed="false"><i class="bi bi-mic" aria-hidden="true"></i></button>
+                        <button type="submit" class="customer-ai-send" data-ai-send data-ai-label="send" aria-label="Send message" disabled><i class="bi bi-arrow-up" aria-hidden="true"></i></button>
+                    </div>
+                </form>
+                <div class="customer-ai-voice-tools">
+                    <label><span data-ai-copy="micLanguage">Mic language</span>
+                        <select data-ai-voice-language aria-label="Microphone language" data-ai-label="micLanguage">
+                            <option value="ar-JO" lang="ar">العربية</option><option value="en-US" lang="en">English</option>
+                        </select>
+                    </label>
+                    <button type="button" class="customer-ai-voice-mode" data-ai-voice-mode aria-pressed="false">
+                        <i class="bi bi-soundwave" aria-hidden="true"></i><span data-ai-voice-label>Start voice conversation</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+    </div>
+    <script src="/github-assets/customer-ai/customer-ai.js?v=10" defer></script>
+}

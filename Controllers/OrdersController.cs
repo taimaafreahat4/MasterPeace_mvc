@@ -48,6 +48,7 @@ public sealed class OrdersController(StockMindDb db, BusinessCalendar calendar) 
         var order = await Orders.AsNoTracking()
             .Include(o => o.OrderItems).ThenInclude(item => item.Listing).ThenInclude(listing => listing.Product)
             .ThenInclude(product => product.ProductImages.Where(image => image.IsPrimary))
+            .Include(o => o.Payments)
             .SingleOrDefaultAsync(o => o.OrderId == id);
         return order is null ? NotFound() : View("~/Views/Preview/checkout/confirmation/confirmation.cshtml", order);
     }

@@ -5,7 +5,12 @@
     Layout = null;
     var items = ViewBag.Items as IReadOnlyList<CartItem> ?? Array.Empty<CartItem>();
     var subtotal = items.Sum(item => Commerce.Price(item.Listing) * item.Quantity);
+    var units = items.Sum(item => (long)item.Quantity * Commerce.UnitsPerPurchase(item.Listing));
     var error = ViewData.ModelState.Values.SelectMany(value => value.Errors).FirstOrDefault()?.ErrorMessage;
+    var paypalAvailable = ViewBag.PayPalAvailable == true;
+    var paypalClientId = ViewBag.PayPalClientId as string;
+    var paypalCurrency = ViewBag.PayPalCurrency as string ?? "USD";
+    var paypalOrderId = ViewBag.PayPalOrderId as string;
     string Asset(string relative, string path) => Model is null ? relative : Url.Content("~/github-assets/" + path);
 }
 <!DOCTYPE html>
@@ -22,16 +27,27 @@
   <link rel="stylesheet" href="@Asset("../components/footer.css?v=brand-1", "components/footer.css?v=brand-1")">
   <link rel="stylesheet" href="@Asset("checkout.css", "checkout/checkout.css")">
   <link rel="stylesheet" href="@Asset("checkout-polish.css?v=readability-1", "checkout/checkout-polish.css?v=readability-1")">
-    <link rel="stylesheet" href="@Asset("../responsive.css?v=site-responsive-2", "responsive.css?v=site-responsive-2")">
+    <link rel="stylesheet" href="@Asset("../responsive.css?v=stockmind-design-1", "responsive.css?v=stockmind-design-1")">
+  @if (Model is not null && paypalAvailable && !string.IsNullOrWhiteSpace(paypalClientId))
+  {
+    <script defer src="https://www.paypal.com/sdk/js?client-id=@Uri.EscapeDataString(paypalClientId!)&currency=@Uri.EscapeDataString(paypalCurrency)&intent=capture&components=buttons"></script>
+  }
 </head>
-<body>
+<body class="shop-checkout">
   <div id="navbar-container">@if (Model is not null) { @await Html.PartialAsync("~/Views/Preview/components/navbar.cshtml") }</div>
   <main class="checkout-page">
-    <a href="../cart/cart.html" class="back-to-cart"><span aria-hidden="true">←</span> Back to cart</a>
-    <div class="breadcrumb"><a href="../home/index.html">Home</a><span>›</span><a href="../cart/cart.html">Cart</a><span>›</span><strong>Checkout</strong></div>
     <header class="page-heading">
-      <div><p class="eyebrow">ORDER DETAILS</p><h1>Checkout</h1><p class="subheading">Delivery information and payment method</p></div>
-      <div class="secure-label"><span aria-hidden="true">✓</span><span><strong>Protected checkout</strong><small>Demo transaction · no live card charge</small></span></div>
+      <div>
+        <nav class="flow-crumbs" aria-label="Breadcrumb">
+          <a href="@(Model is null ? "../category/category.html" : Url.Action("Index","Market"))">Marketplace</a>
+          <span aria-hidden="true">›</span>
+          <a href="@(Model is null ? "../cart/cart.html" : Url.Action("Index","Cart"))">Cart</a>
+          <span aria-hidden="true">›</span>
+          <span aria-current="page">Checkout</span>
+        </nav>
+        <h1>Checkout</h1><p class="subheading">Delivery information and payment method</p>
+      </div>
+      <div class="secure-label"><span aria-hidden="true">✓</span><span><strong>Protected checkout</strong><small>@(Model is null ? "Demo transaction" : paypalAvailable ? "PayPal or cash on delivery" : "Cash on delivery")</small></span></div>
     </header>
 
     <ol class="checkout-progress" aria-label="Checkout steps">
@@ -58,25 +74,47 @@
         </section>
 
         <section class="checkout-panel">
-          <div class="panel-heading"><span class="step">02</span><div><h2>Payment method</h2><p>Choose how you’d like to complete this demo order.</p></div></div>
+          <div class="panel-heading"><span class="step">02</span><div><h2>Payment method</h2><p>Choose how you’d like to complete this order.</p></div></div>
           <div class="payment-options">
-            <label class="payment-option"><input type="radio" name="paymentMethod" value="card" checked="@(Model is null)" disabled="@(Model is not null)"><span class="payment-icon" aria-hidden="true">▤</span><span class="payment-copy"><strong>Credit or debit card</strong><small>Card form demo · no charge will be made</small></span><span class="payment-mark" aria-hidden="true">✓</span></label>
-            <div id="cardFields" class="card-fields" hidden="@(Model is not null)">
-              <label class="full">Name on card<input id="cardName" autocomplete="cc-name" minlength="2" maxlength="90" placeholder="Name as shown on card"></label>
-              <label class="full">Card number<input id="cardNumber" inputmode="numeric" autocomplete="cc-number" maxlength="23" placeholder="1234 5678 9012 3456"></label>
-              <div class="form-grid two">
-                <label>Expiry date<input id="cardExpiry" autocomplete="cc-exp" inputmode="numeric" maxlength="5" placeholder="MM/YY"></label>
-                <label>Security code<input id="cardCvv" autocomplete="cc-csc" inputmode="numeric" maxlength="4" placeholder="CVV"></label>
+            @if (Model is null)
+            {
+              <label class="payment-option"><input type="radio" name="paymentMethod" value="card" checked><span class="payment-icon" aria-hidden="true">▤</span><span class="payment-copy"><strong>Credit or debit card</strong><small>Demo preview only · no payment is processed.</small></span><span class="payment-mark" aria-hidden="true">✓</span></label>
+              <div id="cardFields" class="card-fields">
+                <label class="full">Name on card<input id="cardName" autocomplete="cc-name" minlength="2" maxlength="90" placeholder="Name as shown on card"></label>
+                <label class="full">Card number<input id="cardNumber" inputmode="numeric" autocomplete="cc-number" maxlength="23" placeholder="1234 5678 9012 3456"></label>
+                <div class="form-grid two">
+                  <label>Expiry date<input id="cardExpiry" autocomplete="cc-exp" inputmode="numeric" maxlength="5" placeholder="MM/YY"></label>
+                  <label>Security code<input id="cardCvv" autocomplete="cc-csc" inputmode="numeric" maxlength="4" placeholder="CVV"></label>
+                </div>
               </div>
-            </div>
-            <label class="payment-option"><input type="radio" name="paymentMethod" value="paypal" disabled="@(Model is not null)"><span class="payment-icon paypal" aria-hidden="true">P</span><span class="payment-copy"><strong>PayPal</strong><small>Demo selection · not connected to PayPal</small></span><span class="payment-mark" aria-hidden="true">✓</span></label>
-            <label class="payment-option"><input type="radio" name="paymentMethod" value="cod" checked="@(Model is not null)"><span class="payment-icon" aria-hidden="true">▰</span><span class="payment-copy"><strong>Cash on delivery</strong><small>Payment handled outside this demo checkout</small></span><span class="payment-mark" aria-hidden="true">✓</span></label>
+            }
+            @if (paypalAvailable)
+            {
+              <label class="payment-option payment-option--paypal"><input type="radio" name="PaymentMethod" value="paypal" checked="@(Model?.PaymentMethod == "paypal" ? "checked" : null)"><span class="payment-icon paypal" aria-hidden="true">P</span><span class="payment-copy"><strong>PayPal</strong><small>Pay securely in PayPal. The JOD total is converted to @paypalCurrency for the payment.</small></span><span class="payment-mark" aria-hidden="true">✓</span></label>
+            }
+            else if (Model is not null)
+            {
+              <div class="payment-option payment-option--paypal payment-option--unavailable" role="status" aria-label="PayPal unavailable">
+                <span class="payment-option-status" aria-hidden="true">!</span><span class="payment-icon paypal" aria-hidden="true">P</span><span class="payment-copy"><strong>PayPal</strong><small>PayPal will appear here after the site owner adds valid Sandbox credentials.</small></span><span class="payment-state">Unavailable</span>
+              </div>
+            }
+            <label class="payment-option"><input type="radio" name="PaymentMethod" value="cod" checked="@(Model is not null && Model.PaymentMethod != "paypal" ? "checked" : null)"><span class="payment-icon" aria-hidden="true">▰</span><span class="payment-copy"><strong>Cash on delivery</strong><small>Pay for your order when it is delivered</small></span><span class="payment-mark" aria-hidden="true">✓</span></label>
           </div>
-          <p class="demo-note"><strong>Demo checkout:</strong> never enter a real card. Card fields are validated for the flow but are not saved or sent to a payment provider.</p>
-          <label class="checkout-consent"><input id="orderConsent" type="checkbox" required><span>I understand this is a demo order and no payment will be taken through this website.</span></label>
+          @if (Model is null)
+          {
+            <p class="demo-note"><strong>Demo checkout:</strong> never enter a real card. Card fields are validated for the flow but are not saved or sent to a payment provider.</p>
+          }
+          <label class="checkout-consent"><input id="orderConsent" type="checkbox" required><span>@(Model?.PaymentMethod == "paypal" ? "I confirm the order details and understand PayPal will process the payment securely." : "I confirm the order details and want to place this order.")</span></label>
+          @if (paypalAvailable)
+          {
+            <div id="paypal-cart-checkout" class="paypal-cart-checkout" data-order-id="@paypalOrderId" data-prepare-url="@Url.Action("PreparePayPal", "Cart")" data-capture-url="@Url.Action("CapturePayPal", "Cart")" hidden>
+              <div id="paypal-cart-button-container"></div>
+              <p id="paypal-cart-message" role="status" aria-live="polite">Check the confirmation box above to enable PayPal.</p>
+            </div>
+          }
           <p id="formError" class="form-error" role="alert" aria-live="assertive">@error</p>
         </section>
-        <button class="place-order-button" type="submit">Place demo order <span aria-hidden="true">→</span></button>
+        <button class="place-order-button" type="submit">@(Model is null ? "Place demo order" : Model.PaymentMethod == "paypal" ? "Continue to PayPal" : "Place order") <span aria-hidden="true">→</span></button>
         <p class="fine-print">@(Model is null ? "Your delivery details are stored in this browser." : "Your delivery details are saved with your order.")</p>
       </form>
 
@@ -85,26 +123,27 @@
         <div id="summaryItems" class="summary-items">
     @foreach (var item in items)
     {
-        <div class="summary-line">
-            <span>@item.Listing.Product.ProductName × @item.Quantity</span>
-            <strong>JOD @((Commerce.Price(item.Listing) * item.Quantity).ToString("0.00"))</strong>
+        <div class="summary-line flow-line">
+            <div class="flow-thumb">@await Html.PartialAsync("~/Views/Shared/_Photo.cshtml", item.Listing.Product)</div>
+            <span><bdi>@item.Listing.Product.ProductName</bdi><small><span>Quantity</span> × @item.Quantity</small></span>
+            <strong dir="ltr">JOD @((Commerce.Price(item.Listing) * item.Quantity).ToString("0.00"))</strong>
         </div>
     }
 </div>
         <div id="emptyCartMessage" class="empty-cart" hidden><p>Your cart is empty.</p><a href="../category/category.html" class="continue-shopping">Browse products</a></div>
-        <div class="summary-line"><span>Items</span><strong id="itemCount">@items.Sum(item => item.Quantity) units</strong></div>
+        <div class="summary-line"><span>Items</span><strong id="itemCount">@units <span>@(units == 1 ? "unit" : "units")</span></strong></div>
         <div class="summary-line"><span>Subtotal</span><strong id="subtotal">JOD @subtotal.ToString("0.00")</strong></div>
         <div class="summary-line"><span>Delivery</span><strong id="shipping">Confirmed by seller</strong></div>
-        <div class="summary-line"><span>Delivery</span><strong>Confirmed by seller</strong></div>
         <div class="summary-total"><span>Estimated total</span><strong id="total">JOD @subtotal.ToString("0.00")</strong></div>
         <p class="summary-footnote">Delivery charges, if any, are confirmed by the seller before fulfillment.</p>
         <div class="summary-assurance"><span aria-hidden="true">✓</span> You’ll receive an in-site order update after checkout.</div>
       </aside>
     </div>
   </main>
-  <div id="footer-container"></div>
+  @if (Model is null) { <div id="footer-container"></div> }
+  else { @await Html.PartialAsync("~/Views/Shared/_StockFooter.cshtml") }
   @if (Model is not null) { @await Html.PartialAsync("~/Views/Shared/_GitHubSession.cshtml") }
-<script src="@Asset("../components/navbar.js?v=nav-routes-3", "components/navbar.js?v=nav-routes-3")"></script>
+<script src="@Asset("../components/navbar.js?v=nav-language-2", "components/navbar.js?v=nav-language-2")"></script>
   @if (Model is null)
   {
     <script src="@Asset("../components/load-navbar.js", "components/load-navbar.js")"></script>
@@ -113,6 +152,10 @@
   else { <script>initStockMindNavbar();</script> }
   <script src="@Asset("../components/site-validation.js", "components/site-validation.js")"></script>
   @if (Model is null) { <script src="@Asset("checkout.js?v=cart-account-1", "checkout/checkout.js?v=cart-account-1")"></script> }
-  <script>fetch("../components/footer.html?v=brand-1").then(r=>r.ok?r.text():"").then(html=>{if(html)document.getElementById("footer-container").innerHTML=html;}).catch(()=>{});</script>
+  @if (Model is not null && paypalAvailable) { <script src="/checkout/mvc-cart-checkout.js" asp-append-version="true"></script> }
+  @if (Model is null)
+  {
+    <script>fetch("../components/footer.html?v=brand-1").then(r=>r.ok?r.text():"").then(html=>{if(html)document.getElementById("footer-container").innerHTML=html;}).catch(()=>{});</script>
+  }
 </body>
 </html>

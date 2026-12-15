@@ -44,13 +44,16 @@
     background: radial-gradient(ellipse at 94% 0, #493681 0%, transparent 67%), linear-gradient(120deg, #0e1933, #1d2452);
     box-shadow: 0 14px 34px #29235120;
 }
-.tracking-header h1 {
+.tracking-page .tracking-header h1 {
     margin: 0;
-    color: inherit;
-    font-size: clamp(2rem, 5vw, 3.5rem);
-    letter-spacing: -.055em;
-    line-height: 1.04;
+    color: #fff;
+    font-size: clamp(2rem, 4vw, 3.25rem);
+    letter-spacing: -.035em;
+    line-height: 1.2;
 }
+.tracking-page:lang(ar) .tracking-header h1 { letter-spacing: 0; line-height: 1.5; }
+.tracking-page:lang(ar) :is(.bi-arrow-left,.bi-arrow-right,.bi-arrow-up-right) { transform: scaleX(-1); }
+.tracking-page :is(#orderNumber,#trackingNumber,#orderDate) { direction: ltr; unicode-bidi: isolate; }
 .tracking-header p { margin: 12px 0 0; color: #dbe0f4; font-size: 1rem; line-height: 1.55; }
 .tracking-arrival {
     display: flex;
@@ -122,7 +125,7 @@
     content: "";
     position: absolute;
     top: calc(var(--track-step-size) / 2 - 1px);
-    left: calc(50% + var(--track-step-size) / 2 + 5px);
+    inset-inline-start: calc(50% + var(--track-step-size) / 2 + 5px);
     width: calc(100% - var(--track-step-size) - 10px);
     height: 2px;
     border-radius: 2px;

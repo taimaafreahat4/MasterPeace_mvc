@@ -31,6 +31,13 @@ else
             }
             @if (User.IsInRole("admin")) { <a asp-controller="Admin" asp-action="Index"><i class="fa-solid fa-table-cells"></i> Administration</a> }
             <a asp-controller="Profile" asp-action="Edit"><i class="fa-solid fa-pencil"></i> Edit Profile</a>
+            @if (User.IsInRole("seller"))
+            {
+                <a asp-controller="SellerCommunication" asp-action="Index">
+                    <i class="fa-regular fa-envelope" aria-hidden="true"></i><span>Messages</span>
+                    @await Component.InvokeAsync("SellerUnreadMessages")
+                </a>
+            }
             <a asp-controller="Settings" asp-action="Index"><i class="fa-solid fa-gear"></i> Settings</a>
             <form asp-controller="Account" asp-action="Logout" method="post"><button type="submit"><i class="fa-solid fa-arrow-right-from-bracket"></i> Log Out</button></form>
         </div>

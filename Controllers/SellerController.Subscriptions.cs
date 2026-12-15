@@ -21,11 +21,12 @@ public sealed partial class SellerController
         var abandonedSandboxCutoff = DateTime.UtcNow.AddMinutes(-5);
         var abandonedSandboxPayments = await db.Payments.Include(p => p.Subscription)
             .Where(p => p.SubscriptionId != null && p.Subscription!.SellerId == seller
-                && p.Subscription.Status == "scheduled" && p.PaymentMethod == "jopacc-cliq"
+                && p.Subscription.Status == "scheduled"
+                && (p.PaymentMethod == "jopacc-cliq" || p.PaymentMethod == "paypal")
                 && p.PaymentStatus == "pending" && (p.ProviderReference == null || p.ProviderReference == "")
                 && p.CreatedAt < abandonedSandboxCutoff
                 && !p.Subscription.Payments.Any(other => other.PaymentStatus == "paid"
-                    || (other.PaymentStatus == "pending" && (other.PaymentMethod != "jopacc-cliq"
+                    || (other.PaymentStatus == "pending" && (other.PaymentMethod != "jopacc-cliq" && other.PaymentMethod != "paypal"
                         || (other.ProviderReference != null && other.ProviderReference != "")))))
             .ToListAsync();
         foreach (var payment in abandonedSandboxPayments)
@@ -102,8 +103,16 @@ public sealed partial class SellerController
         if (plan is null) return BadRequest();
         if (form.CheckoutId == Guid.Empty) return BadRequest();
         var useCliqSandbox = form.PaymentMethod == "jopacc-cliq";
+        var usePayPal = form.PaymentMethod == "paypal";
         if (useCliqSandbox && !joPacc.SandboxEnabled) return NotFound();
-        if (!useCliqSandbox && form.PaymentMethod is not ("demo" or "manual"))
+        if (usePayPal && !payPal.IsConfigured)
+            ModelState.AddModelError(nameof(form.PaymentMethod), "PayPal is not configured yet. Choose manual payment or contact the administrator.");
+        if (usePayPal)
+        {
+            try { _ = payPal.ConvertFromPlanCurrency(plan.Price, plan.Currency); }
+            catch (InvalidOperationException ex) { ModelState.AddModelError(nameof(form.PaymentMethod), ex.Message); }
+        }
+        if (!useCliqSandbox && !usePayPal && form.PaymentMethod is not ("demo" or "manual"))
             ModelState.AddModelError(nameof(form.PaymentMethod), "Choose a valid payment option.");
         if (!form.Confirm) ModelState.AddModelError(nameof(form.Confirm), "Confirm the order to continue.");
         if (!ModelState.IsValid) return ShowCheckout(form, plans);
@@ -118,9 +127,13 @@ public sealed partial class SellerController
             if (existing.Subscription.SellerId != seller.SellerId) return NotFound();
             var retryPayment = existing.Subscription.Payments.FirstOrDefault(p => p.PaymentMethod == "jopacc-cliq"
                 && p.PaymentStatus == "pending" && string.IsNullOrWhiteSpace(p.ProviderReference));
+            var paypalPayment = existing.Subscription.Payments.FirstOrDefault(p => p.PaymentMethod == "paypal"
+                && p.PaymentStatus == "pending" && !string.IsNullOrWhiteSpace(p.ProviderReference));
             await transaction.CommitAsync();
             if (useCliqSandbox && retryPayment is not null)
                 return await InitiateCliq(retryPayment, plan, form, plans, cancellationToken);
+            if (usePayPal && paypalPayment is not null)
+                return ShowCheckout(form, plans, paypalPayment.ProviderReference);
             return RedirectToAction(nameof(PlanConfirmation), new { id = form.CheckoutId, productId = form.ProductId });
         }
 
@@ -153,7 +166,7 @@ public sealed partial class SellerController
         var payment = new Payment
         {
             Subscription = subscription, UserId = UserId, Amount = demo ? 0 : plan.Price, Currency = plan.Currency,
-            PaymentMethod = demo ? "demo" : useCliqSandbox ? "jopacc-cliq" : "manual",
+            PaymentMethod = demo ? "demo" : useCliqSandbox ? "jopacc-cliq" : usePayPal ? "paypal" : "manual",
             PaymentStatus = demo ? "paid" : "pending", PaidAt = demo ? now : null
         };
         db.Payments.Add(payment);
@@ -161,7 +174,69 @@ public sealed partial class SellerController
         await transaction.CommitAsync();
         if (useCliqSandbox)
             return await InitiateCliq(payment, plan, form, plans, cancellationToken);
+        if (usePayPal)
+            return await InitiatePayPal(payment, plan, form, plans, cancellationToken);
         return RedirectToAction(nameof(PlanConfirmation), new { id = form.CheckoutId, productId = form.ProductId });
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> CapturePayPal(string orderId, Guid checkoutId, long? productId,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(orderId)) return BadRequest(new { error = "Missing PayPal order id." });
+
+        var payment = await db.Payments.Include(p => p.Subscription)
+            .SingleOrDefaultAsync(p => p.UserId == UserId && p.PaymentMethod == "paypal"
+                && p.SubscriptionId != null
+                && (p.ProviderReference == orderId
+                    || (p.ProviderReference != null && p.ProviderReference.StartsWith("paypal:" + orderId + ":"))),
+                cancellationToken);
+        if (payment?.Subscription is null) return NotFound(new { error = "PayPal order was not found." });
+
+        var checkout = await db.Set<SubscriptionCheckout>().SingleOrDefaultAsync(
+            c => c.SubscriptionId == payment.SubscriptionId && c.CheckoutId == checkoutId,
+            cancellationToken);
+        if (checkout is null) return NotFound(new { error = "Checkout was not found." });
+
+        if (payment.PaymentStatus == "paid")
+            return Json(new { redirectUrl = Url.Action(nameof(PlanConfirmation), new { id = checkout.CheckoutId, productId }) });
+
+        try
+        {
+            var result = await payPal.CaptureOrderAsync(orderId, cancellationToken);
+            decimal expectedPayPalAmount;
+            try { expectedPayPalAmount = payPal.ConvertFromPlanCurrency(payment.Amount, payment.Currency); }
+            catch (InvalidOperationException)
+            {
+                return StatusCode(StatusCodes.Status503ServiceUnavailable,
+                    new { error = "PayPal exchange-rate configuration is missing." });
+            }
+            var amountMatches = result.Amount is not null && result.Amount.Value == expectedPayPalAmount;
+            var currencyMatches = string.Equals(result.Currency, payPal.Currency, StringComparison.OrdinalIgnoreCase);
+            if (!string.Equals(result.Status, "COMPLETED", StringComparison.OrdinalIgnoreCase)
+                || string.IsNullOrWhiteSpace(result.CaptureId) || !amountMatches || !currencyMatches)
+            {
+                return BadRequest(new { error = "PayPal did not confirm the expected amount. Premium was not activated." });
+            }
+
+            payment.PaymentStatus = "paid";
+            payment.PaidAt = DateTime.UtcNow;
+            payment.ProviderReference = $"paypal:{orderId}:{result.CaptureId}";
+            payment.Subscription.Status = "active";
+            payment.Subscription.PricePaid = payment.Amount;
+            await db.SaveChangesAsync(cancellationToken);
+            return Json(new { redirectUrl = Url.Action(nameof(PlanConfirmation), new { id = checkout.CheckoutId, productId }) });
+        }
+        catch (HttpRequestException)
+        {
+            return StatusCode(StatusCodes.Status502BadGateway,
+                new { error = "PayPal could not confirm the payment. Please try again shortly." });
+        }
+        catch (InvalidOperationException)
+        {
+            return StatusCode(StatusCodes.Status503ServiceUnavailable,
+                new { error = "PayPal is not configured yet." });
+        }
     }
 
     [HttpGet]
@@ -214,15 +289,22 @@ public sealed partial class SellerController
     [HttpPost]
     public IActionResult RequestPlan(int id) => RedirectToAction(nameof(PlanCheckout), new { id });
 
-    private IActionResult ShowCheckout(SubscriptionCheckoutForm form, IReadOnlyList<SubscriptionPlan> plans)
+    private IActionResult ShowCheckout(SubscriptionCheckoutForm form, IReadOnlyList<SubscriptionPlan> plans,
+        string? paypalOrderId = null)
     {
         ViewBag.Plans = plans;
         ViewBag.Demo = environment.IsDevelopment();
         ViewBag.JoPaccSandboxAvailable = joPacc.SandboxEnabled;
-        if (form.PaymentMethod is not ("demo" or "manual" or "jopacc-cliq"))
+        ViewBag.PayPalAvailable = payPal.IsConfigured;
+        ViewBag.PayPalClientId = payPal.ClientId;
+        ViewBag.PayPalCurrency = payPal.Currency;
+        ViewBag.PayPalOrderId = paypalOrderId;
+        if (form.PaymentMethod is not ("demo" or "manual" or "jopacc-cliq" or "paypal"))
             form.PaymentMethod = environment.IsDevelopment() ? "demo" : "manual";
         if (!environment.IsDevelopment() && form.PaymentMethod == "demo") form.PaymentMethod = "manual";
         if (!joPacc.SandboxEnabled && form.PaymentMethod == "jopacc-cliq")
+            form.PaymentMethod = environment.IsDevelopment() ? "demo" : "manual";
+        if (!payPal.IsConfigured && form.PaymentMethod == "paypal")
             form.PaymentMethod = environment.IsDevelopment() ? "demo" : "manual";
         return View("PlanCheckout", form);
     }
@@ -246,6 +328,36 @@ public sealed partial class SellerController
             var failedAttempt = await db.Payments.Include(p => p.Subscription)
                 .SingleOrDefaultAsync(p => p.PaymentId == payment.PaymentId, cancellationToken);
             if (failedAttempt is { PaymentStatus: "pending", PaymentMethod: "jopacc-cliq" }
+                && string.IsNullOrWhiteSpace(failedAttempt.ProviderReference))
+            {
+                failedAttempt.PaymentStatus = "failed";
+                if (failedAttempt.Subscription?.Status == "scheduled")
+                    failedAttempt.Subscription.Status = "cancelled";
+                await db.SaveChangesAsync(cancellationToken);
+            }
+            ModelState.AddModelError("", ex.Message);
+            return ShowCheckout(form, plans);
+        }
+    }
+
+    private async Task<IActionResult> InitiatePayPal(Payment payment, SubscriptionPlan plan,
+        SubscriptionCheckoutForm form, IReadOnlyList<SubscriptionPlan> plans, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var paypalAmount = payPal.ConvertFromPlanCurrency(plan.Price, plan.Currency);
+            var orderId = await payPal.CreateOrderAsync(form.CheckoutId, paypalAmount, payPal.Currency,
+                $"Stock Mind Premium - {plan.DurationMonths} month(s)", cancellationToken);
+            if (db.Entry(payment).State == EntityState.Detached) db.Payments.Attach(payment);
+            payment.ProviderReference = orderId;
+            await db.SaveChangesAsync(cancellationToken);
+            return ShowCheckout(form, plans, orderId);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or InvalidOperationException)
+        {
+            var failedAttempt = await db.Payments.Include(p => p.Subscription)
+                .SingleOrDefaultAsync(p => p.PaymentId == payment.PaymentId, cancellationToken);
+            if (failedAttempt is { PaymentStatus: "pending", PaymentMethod: "paypal" }
                 && string.IsNullOrWhiteSpace(failedAttempt.ProviderReference))
             {
                 failedAttempt.PaymentStatus = "failed";

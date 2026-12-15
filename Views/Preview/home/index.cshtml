@@ -36,12 +36,12 @@
         href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
     >
     <link rel="stylesheet" href="@Asset("../components/navbar.css?v=mobile-menu-2", "components/navbar.css?v=mobile-menu-2")">
-    <link rel="stylesheet" href="@Asset("../components/footer.css", "components/footer.css")">
+    <link rel="stylesheet" href="@Asset("../components/footer.css?v=compact-2", "components/footer.css?v=compact-2")">
     <!-- Main CSS -->
-    <link rel="stylesheet" href="@Asset("style.css?v=warehouse-exit-1", "home/style.css?v=warehouse-exit-1")">
+    <link rel="stylesheet" href="@Asset("style.css?v=about-2", "home/style.css?v=about-2")">
     <link rel="stylesheet" href="@Asset("intelligence/inventory-intelligence.css?v=floor-panels-2", "home/intelligence/inventory-intelligence.css?v=floor-panels-2")">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@@500;600;700&display=swap">
-    <link rel="stylesheet" href="@Asset("../responsive.css?v=site-responsive-2", "responsive.css?v=site-responsive-2")">
+    <link rel="stylesheet" href="@Asset("../responsive.css?v=stockmind-design-1", "responsive.css?v=stockmind-design-1")">
 </head>
 
 <body>
@@ -87,7 +87,7 @@
         </div>
         <div class="copy" id="stock-intel-copy" aria-live="polite">
             <p class="eye" id="stock-intel-ce">StockMind / Inventory Intelligence</p>
-            <h1 id="stock-intel-ch">Smarter inventory.<br><em>Stronger business.</em></h1>
+            <h1 id="stock-intel-ch" class="keep-ui-type">Smarter inventory.<br><em>Stronger business.</em></h1>
             <p class="sub" id="stock-intel-cs">Predict demand. Manage smarter. Turn surplus into opportunity.</p>
             <div class="cta" id="stock-intel-cc"><a href="../category/category.html">Explore Marketplace</a></div>
         </div>
@@ -462,39 +462,27 @@
         <div class="am-features">
 
             <article class="am-card am-reveal" style="--d:.05s">
-                <div class="am-card-icon"><i class="fa-solid fa-arrow-trend-up"></i></div>
-                <h4>AI Demand Prediction</h4>
+                <div class="am-card-icon" aria-hidden="true"><i class="fa-solid fa-arrow-trend-up"></i></div>
+                <h3>AI Demand Prediction</h3>
                 <p>Know what will sell before you buy.</p>
-                <div class="am-art">
-                    <i class="fa-solid fa-chart-column am-art-main"></i>
-                </div>
             </article>
 
             <article class="am-card am-reveal" style="--d:.15s">
-                <div class="am-card-icon"><i class="fa-solid fa-location-dot"></i></div>
-                <h4>Location &amp; Time Analysis</h4>
+                <div class="am-card-icon" aria-hidden="true"><i class="fa-solid fa-location-dot"></i></div>
+                <h3>Location &amp; Time Analysis</h3>
                 <p>Understand market trends and seasonal demand.</p>
-                <div class="am-art">
-                    <i class="fa-solid fa-map-location-dot am-art-main"></i>
-                </div>
             </article>
 
             <article class="am-card am-reveal" style="--d:.25s">
-                <div class="am-card-icon"><i class="fa-solid fa-user-group"></i></div>
-                <h4>Customer Insights</h4>
+                <div class="am-card-icon" aria-hidden="true"><i class="fa-solid fa-user-group"></i></div>
+                <h3>Customer Insights</h3>
                 <p>Analyze audience behavior and preferences.</p>
-                <div class="am-art">
-                    <i class="fa-solid fa-user-tie am-art-main"></i>
-                </div>
             </article>
 
             <article class="am-card am-reveal" style="--d:.35s">
-                <div class="am-card-icon"><i class="fa-solid fa-star"></i></div>
-                <h4>Smart Recommendations</h4>
+                <div class="am-card-icon" aria-hidden="true"><i class="fa-solid fa-star"></i></div>
+                <h3>Smart Recommendations</h3>
                 <p>Get the right products at the right time.</p>
-                <div class="am-art">
-                    <i class="fa-solid fa-box-open am-art-main"></i>
-                </div>
             </article>
 
         </div>
@@ -510,7 +498,7 @@
     <div class="steps-header">
         <span>SIMPLE STEPS</span>
         <h2>
-            How <b>StockMind</b> Works
+            <span>How</span> <b translate="no">StockMind</b> <span>Works</span>
         </h2>
         <p>
             From prediction to action — everything you need in one platform.
@@ -735,7 +723,7 @@
         };
     </script>
 }
-<script src="@Asset("../components/navbar.js?v=mobile-menu-3", "components/navbar.js?v=mobile-menu-3")"></script>
+<script src="@Asset("../components/navbar.js?v=nav-language-2", "components/navbar.js?v=nav-language-2")"></script>
 
 <script>
 async function loadStockMindNavbar() {
@@ -769,8 +757,49 @@ loadStockMindNavbar();
 
 <script src="@Asset("../components/site-validation.js", "components/site-validation.js")"></script>
 <script src="@Asset("script.js?v=mobile-menu-3", "home/script.js?v=mobile-menu-3")"></script>
-<script defer src="@Asset("intelligence/three.min.js", "home/intelligence/three.min.js")"></script>
-<script defer src="@Asset("intelligence/inventory-intelligence.js?v=floor-panels-1", "home/intelligence/inventory-intelligence.js?v=floor-panels-1")"></script>
+<script>
+    // Start the heavy 3D scene after the first page frame. This keeps the
+    // homepage controls responsive while preserving the warehouse animation.
+    (() => {
+        const threeSource = "@Asset("intelligence/three.min.js", "home/intelligence/three.min.js")";
+        const sceneSource = "@Asset("intelligence/inventory-intelligence.js?v=floor-panels-1", "home/intelligence/inventory-intelligence.js?v=floor-panels-1")";
+
+        const loadScript = (src, onload, onerror) => {
+            const script = document.createElement("script");
+            script.src = src;
+            script.async = true;
+            script.onload = onload;
+            script.onerror = onerror;
+            document.head.appendChild(script);
+            return script;
+        };
+
+        const startScene = () => {
+            if (document.querySelector("script[data-stockmind-hero-scene]")) return;
+            const scene = loadScript(sceneSource, null, () => {
+                document.getElementById("stock-intel-stage")?.setAttribute("data-scene-error", "true");
+            });
+            scene.dataset.stockmindHeroScene = "true";
+        };
+
+        const boot = () => {
+            if (document.querySelector("script[data-stockmind-three]")) return;
+            const three = loadScript(threeSource, startScene, startScene);
+            three.dataset.stockmindThree = "true";
+        };
+
+        const schedule = () => {
+            if (typeof requestAnimationFrame === "function") requestAnimationFrame(boot);
+            else setTimeout(boot, 0);
+        };
+
+        if (document.readyState === "loading") {
+            document.addEventListener("DOMContentLoaded", schedule, { once: true });
+        } else {
+            schedule();
+        }
+    })();
+</script>
 
 <!-- FOOTER COMPONENT -->
 <div id="footer-container">@if (Model is not null) { @await Html.PartialAsync("~/Views/Preview/components/footer.cshtml") }</div>

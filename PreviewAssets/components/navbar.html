@@ -520,17 +520,18 @@
         <!-- NAVIGATION LINKS -->
         <div class="navbar-panel" id="navbarPanel">
         <nav class="nav-links" id="navLinks">
-            <a href="/home/index.html">Home</a>
-            <a href="/category/category.html">Categories</a>
-<a href="/home/index.html#about">About</a>
-<a href="/home/index.html#contact">Contact us</a></nav>
+            <a href="/home/index.html"><span data-i18n="Home">Home</span></a>
+            <a href="/category/category.html"><span data-i18n="Categories">Categories</span></a>
+<a href="/home/index.html#about"><span data-i18n="About">About</span></a>
+<a href="/home/index.html#contact"><span data-i18n="Contact us">Contact us</span></a></nav>
         <!-- RIGHT ACTIONS -->
         <div class="nav-actions" id="navActions">
+            <div class="nav-icon-group" id="navIconGroup" role="group">
 
             <!-- CART -->
             <a href="/cart/cart.html"
                class="navbar-cart-link"
-               aria-label="Shopping cart">
+               aria-label="Shopping cart" data-i18n-aria="Shopping cart">
                 <span class="navbar-cart-icon">🛒</span>
                 <span class="cart-count" id="cartCount">0</span>
             </a>
@@ -538,10 +539,16 @@
             <!-- FAVORITES -->
             <div class="favorite-icon">
             <a href="/favorite/favorite.html"
-                   aria-label="Favorites">
+                   aria-label="Favorites" data-i18n-aria="Favorites">
                     ❤️
                     <span id="favoriteCount" hidden>0</span>
                 </a>
+            </div>
+
+            <!-- LANGUAGE -->
+            <button type="button" class="language-toggle" data-language-toggle aria-label="Choose language" title="Choose language">
+                <i class="bi bi-translate" aria-hidden="true"></i><span class="language-visible-label" data-language-visible-label>Language</span><span class="language-caret" aria-hidden="true"></span>
+            </button>
             </div>
 
             <!-- GUEST BUTTONS: BEFORE LOGIN -->
@@ -550,14 +557,14 @@
                     type="button"
                     class="navbar-login"
                     onclick="window.location.href='../login/login.html'">
-                    Login
+                    <span data-i18n="Login">Login</span>
                 </button>
 
                 <button
                     type="button"
                     class="navbar-signup"
                     onclick="window.location.href='../login/signup.html'">
-                    Sign Up
+                    <span data-i18n="Sign Up">Sign Up</span>
                 </button>
             </div>
 
@@ -570,7 +577,7 @@
                     class="profile-trigger"
                     aria-expanded="false"
                     aria-controls="profileMenu"
-                    aria-label="Open profile menu">
+                    aria-label="Open profile menu" data-i18n-aria="Open profile menu">
 
                     <img
                         id="profileImage"
@@ -601,6 +608,11 @@
                     <a href="../profile/profile.html#edit-profile">
                         <span class="menu-icon">✎</span>
                         Edit Profile
+                    </a>
+
+                    <a href="/SellerCommunication" id="sellerMessagesLink" data-i18n="Messages" hidden>
+                        <span class="menu-icon" aria-hidden="true">✉</span>
+                        <span>Messages</span>
                     </a>
 
                     <a href="../settings/settings.html">

@@ -1,5 +1,6 @@
 using System.Net.Mail;
 using System.Security.Claims;
+using System.Text;
 using StockMind.Security;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
@@ -7,7 +8,6 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.AspNetCore.DataProtection;
 using StockMind.Data;
 using StockMind.Models;
 using StockMind.Models.Database;
@@ -17,11 +17,10 @@ using System.Security.Cryptography;
 namespace StockMind.Controllers;
 
 public sealed class AccountController(StockMindDb db, IPasswordHasher<User> hasher,
-    IPasswordResetEmailSender emailSender, IDataProtectionProvider protection, IConfiguration configuration,
-    ILogger<AccountController> logger) : StockController
+    IPasswordResetEmailSender emailSender, IConfiguration configuration,
+    ILogger<AccountController> logger, IWebHostEnvironment environment) : StockController
 {
     internal const string PasswordResetPurpose = "StockMind.Account.PasswordReset.v1";
-    private readonly ITimeLimitedDataProtector resetProtector = protection.CreateProtector(PasswordResetPurpose).ToTimeLimitedDataProtector();
 
     public IActionResult Login(string? returnUrl, string? role)
     {
@@ -35,15 +34,15 @@ public sealed class AccountController(StockMindDb db, IPasswordHasher<User> hash
     }
 
     [HttpPost, EnableRateLimiting("account")]
-    public async Task<IActionResult> Login(AccountForm form, string? returnUrl)
+    public async Task<IActionResult> Login(AccountForm form, string? returnUrl, CancellationToken cancellationToken)
     {
         ViewBag.ReturnUrl = returnUrl;
         if (!ModelState.IsValid) return LoginView(form);
         var email = form.Email.Trim().ToLowerInvariant();
         var member = await db.Users.Include(u => u.Role).SingleOrDefaultAsync(u => u.Email == email);
-        if (member is null || member.AccountStatus != "active"
-            || !member.PasswordHash.StartsWith("AQAAAA", StringComparison.Ordinal)
-            || hasher.VerifyHashedPassword(member, member.PasswordHash, form.Password) == PasswordVerificationResult.Failed)
+        var passwordIsValid = member is not null && member.AccountStatus == "active"
+            && await VerifyPasswordAndMigrateAsync(member, form.Password, cancellationToken);
+        if (!passwordIsValid || member is null)
         {
             ModelState.AddModelError("", "The email or password is invalid.");
             return LoginView(form);
@@ -167,24 +166,16 @@ public sealed class AccountController(StockMindDb db, IPasswordHasher<User> hash
             ModelState.Remove(nameof(ForgotPasswordForm.Email));
         }
         if (!ModelState.IsValid) return View("~/Views/Preview/login/forgot-password.cshtml", form);
+        // Check the provider before looking up an anonymous account. A service outage
+        // must produce the same result for registered and unknown addresses.
         var origin = PasswordRecoveryOrigin();
-        try
+        var issue = origin is null ? "Missing password recovery origin."
+            : await emailSender.CheckConnectionAsync(cancellationToken);
+        if (origin is null || issue is not null)
         {
-            if (origin is null)
-            {
-                logger.LogWarning("Password recovery link origin is not configured for this site.");
-                return RecoveryUnavailable(form);
-            }
-            if (await emailSender.GetConfigurationIssueAsync(cancellationToken) is { } issue)
-            {
-                logger.LogWarning("Password reset email setup is incomplete: {Issue}", issue);
-                return RecoveryUnavailable(form);
-            }
-        }
-        catch (CryptographicException ex)
-        {
-            logger.LogError(ex, "The saved password reset mail credentials could not be read.");
-            return RecoveryUnavailable(form);
+            logger.LogWarning("Password recovery unavailable. {Reason}", issue);
+            ViewBag.DeliveryUnavailable = true;
+            return View("~/Views/Preview/login/forgot-password.cshtml", form);
         }
 
         if (!signedIn)
@@ -194,34 +185,38 @@ public sealed class AccountController(StockMindDb db, IPasswordHasher<User> hash
         }
         if (member is not null)
         {
-            var payload = $"{member.UserId}\n{member.PasswordHash}";
-            var token = resetProtector.Protect(payload, TimeSpan.FromMinutes(30));
-            var resetPath = Url.Action(nameof(ResetPassword), "Account", new { email = member.Email, token });
-            if (resetPath is null) throw new InvalidOperationException("The password reset route is unavailable.");
-            try
+            var now = DateTime.UtcNow;
+            var recentlySent = await db.PasswordResetTokens.AnyAsync(t => t.UserId == member.UserId &&
+                t.UsedAt == null && t.CreatedAt > now.AddMinutes(-1), cancellationToken);
+            if (!recentlySent)
             {
-                await emailSender.SendAsync(member.Email, member.FullName, new Uri(origin, resetPath).AbsoluteUri, cancellationToken);
-            }
-            catch (SmtpException ex)
-            {
-                logger.LogWarning("Password reset SMTP delivery failed with status {Status}.", ex.StatusCode);
-                if (signedIn) return RecoveryUnavailable(form);
-            }
-            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
-            {
-                logger.LogWarning("Password reset SMTP delivery timed out.");
-                if (signedIn) return RecoveryUnavailable(form);
+                var token = await CreateResetTokenAsync(db, member, now, TimeSpan.FromMinutes(30), cancellationToken);
+                var path = Url.Action(nameof(ResetPassword), "Account", new { email = member.Email, token });
+                string? resetUrl = null;
+                try
+                {
+                    if (path is null) throw new InvalidOperationException("Missing reset route.");
+                    resetUrl = new Uri(origin, path).AbsoluteUri;
+                    await emailSender.SendAsync(member.Email, member.FullName, resetUrl, cancellationToken);
+                }
+                catch (Exception ex) when (ex is SmtpException or OperationCanceledException or InvalidOperationException or FormatException)
+                {
+                    var digest = HashResetToken(token);
+                    await db.PasswordResetTokens.Where(t => t.TokenHash == digest && t.UsedAt == null)
+                        .ExecuteUpdateAsync(update => update.SetProperty(t => t.UsedAt, DateTime.UtcNow), CancellationToken.None);
+                    logger.LogWarning("Reset email could not be delivered. {Reason}",
+                        ex is SmtpException smtp ? SmtpPasswordResetEmailSender.DeliveryError(smtp) : ex.GetType().Name);
+                    if (signedIn)
+                    {
+                        ViewBag.DeliveryUnavailable = true;
+                        return View("~/Views/Preview/login/forgot-password.cshtml", form);
+                    }
+                }
             }
         }
 
         ViewBag.RequestAccepted = true;
         return View("~/Views/Preview/login/forgot-password.cshtml", new ForgotPasswordForm { Email = form.Email.Trim() });
-    }
-
-    private ViewResult RecoveryUnavailable(ForgotPasswordForm form)
-    {
-        ViewBag.DeliveryUnavailable = true;
-        return View("~/Views/Preview/login/forgot-password.cshtml", form);
     }
 
     private Uri? PasswordRecoveryOrigin()
@@ -233,8 +228,17 @@ public sealed class AccountController(StockMindDb db, IPasswordHasher<User> hash
             || origin.UserInfo.Length > 0)
             return null;
         if (string.IsNullOrWhiteSpace(configured))
-            return origin.IsLoopback && origin.Scheme is "https" or "http" ? origin : null;
-        return origin.Scheme == "https" || (origin.IsLoopback && origin.Scheme == "http") ? origin : null;
+        {
+            // Use the public HTTPS host that received the request in production.
+            // Local HTTP and LAN URLs are allowed only for development/testing.
+            if (origin.Scheme == "https" && !origin.IsLoopback) return origin;
+            if (origin.IsLoopback && origin.Scheme is "https" or "http") return origin;
+            if (environment.IsDevelopment() && origin.Scheme == "http") return origin;
+            return null;
+        }
+        return origin.Scheme == "https"
+            || environment.IsDevelopment() && origin.Scheme == "http"
+            || origin.IsLoopback && origin.Scheme == "http" ? origin : null;
     }
 
     [HttpGet]
@@ -250,8 +254,8 @@ public sealed class AccountController(StockMindDb db, IPasswordHasher<User> hash
     public async Task<IActionResult> ResetPassword(ResetPasswordForm form, CancellationToken cancellationToken)
     {
         SetPasswordRecoveryHeaders(Response);
-        var member = await FindResetUser(form.Email?.Trim().ToLowerInvariant() ?? "", form.Token, cancellationToken);
-        if (member is null)
+        var resetToken = await FindResetToken(form.Email?.Trim().ToLowerInvariant() ?? "", form.Token, cancellationToken);
+        if (resetToken is null)
         {
             ViewBag.TokenValid = false;
             ModelState.AddModelError("", "This password reset link is invalid or has expired. Request a new one.");
@@ -263,21 +267,41 @@ public sealed class AccountController(StockMindDb db, IPasswordHasher<User> hash
             return View("~/Views/Preview/login/reset-password.cshtml", form);
         }
 
+        var member = resetToken.User;
         var previousHash = member.PasswordHash;
         var newHash = hasher.HashPassword(member, form.Password);
         var updatedAt = DateTime.UtcNow;
-        var changed = await db.Users.Where(u => u.UserId == member.UserId && u.Email == member.Email
-                && u.AccountStatus == "active" && u.PasswordHash == previousHash)
-            .ExecuteUpdateAsync(update => update.SetProperty(u => u.PasswordHash, newHash)
-                .SetProperty(u => u.UpdatedAt, updatedAt), cancellationToken);
-        if (changed == 0)
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var claimed = await db.PasswordResetTokens
+            .Where(token => token.PasswordResetTokenId == resetToken.PasswordResetTokenId
+                && token.UsedAt == null && token.ExpiresAt > updatedAt)
+            .ExecuteUpdateAsync(update => update.SetProperty(token => token.UsedAt, updatedAt), cancellationToken);
+        var changed = claimed == 1
+            ? await db.Users.Where(u => u.UserId == member.UserId && u.Email == member.Email
+                    && u.AccountStatus == "active" && u.PasswordHash == previousHash)
+                .ExecuteUpdateAsync(update => update.SetProperty(u => u.PasswordHash, newHash)
+                    .SetProperty(u => u.UpdatedAt, updatedAt), cancellationToken)
+            : 0;
+        if (claimed == 0 || changed == 0)
         {
+            await transaction.RollbackAsync(cancellationToken);
             ViewBag.TokenValid = false;
             return View("~/Views/Preview/login/reset-password.cshtml", form);
         }
+        await db.PasswordResetTokens.Where(t => t.UserId == member.UserId && t.UsedAt == null)
+            .ExecuteUpdateAsync(update => update.SetProperty(t => t.UsedAt, updatedAt), cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
 
         if (User.Identity?.IsAuthenticated == true && UserId == member.UserId)
             await HttpContext.SignOutAsync();
+        try
+        {
+            await emailSender.SendPasswordChangedAsync(member.Email, member.FullName, cancellationToken);
+        }
+        catch (Exception ex) when (ex is SmtpException or InvalidOperationException or OperationCanceledException)
+        {
+            logger.LogWarning(ex, "Password changed notification could not be delivered.");
+        }
         TempData["PasswordResetEmail"] = member.Email;
         return RedirectToAction(nameof(Login), new { notice = "password-reset", role = member.Role.RoleName });
     }
@@ -290,24 +314,56 @@ public sealed class AccountController(StockMindDb db, IPasswordHasher<User> hash
         response.Headers["X-Content-Type-Options"] = "nosniff";
     }
 
-    private async Task<User?> FindResetUser(string email, string token, CancellationToken cancellationToken)
+    private async Task<User?> FindResetUser(string email, string token, CancellationToken cancellationToken) =>
+        (await FindResetToken(email, token, cancellationToken))?.User;
+
+    private async Task<PasswordResetToken?> FindResetToken(string email, string token, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(email) || email.Length > 255
             || string.IsNullOrWhiteSpace(token) || token.Length > 2048) return null;
-        try
+        var tokenHash = HashResetToken(token);
+        return await db.PasswordResetTokens.Include(reset => reset.User).ThenInclude(user => user.Role)
+            .SingleOrDefaultAsync(reset => reset.TokenHash == tokenHash && reset.UsedAt == null
+                && reset.ExpiresAt > DateTime.UtcNow && reset.User.Email == email
+                && reset.User.AccountStatus == "active", cancellationToken);
+    }
+
+    internal static async Task<string> CreateResetTokenAsync(StockMindDb db, User member,
+        DateTime now, TimeSpan lifetime, CancellationToken cancellationToken)
+    {
+        await db.PasswordResetTokens.Where(token => token.UserId == member.UserId && token.UsedAt == null)
+            .ExecuteUpdateAsync(update => update.SetProperty(token => token.UsedAt, now), cancellationToken);
+        var raw = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
+        db.PasswordResetTokens.Add(new PasswordResetToken
         {
-            var payload = resetProtector.Unprotect(token, out _);
-            var separator = payload.IndexOf('\n');
-            if (separator <= 0 || !long.TryParse(payload[..separator], out var userId)) return null;
-            var member = await db.Users.AsNoTracking().Include(u => u.Role)
-                .SingleOrDefaultAsync(u => u.UserId == userId && u.Email == email && u.AccountStatus == "active", cancellationToken);
-            if (member is null) return null;
-            var issuedAgainstHash = payload[(separator + 1)..];
-            return CryptographicOperations.FixedTimeEquals(System.Text.Encoding.UTF8.GetBytes(issuedAgainstHash),
-                System.Text.Encoding.UTF8.GetBytes(member.PasswordHash)) ? member : null;
-        }
-        catch (CryptographicException) { return null; }
-        catch (ArgumentException) { return null; }
+            UserId = member.UserId,
+            TokenHash = HashResetToken(raw),
+            CreatedAt = now,
+            ExpiresAt = now.Add(lifetime)
+        });
+        await db.SaveChangesAsync(cancellationToken);
+        return raw;
+    }
+
+    private static string HashResetToken(string token) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token))).ToLowerInvariant();
+
+    private async Task<bool> VerifyPasswordAndMigrateAsync(User member, string password,
+        CancellationToken cancellationToken)
+    {
+        if (member.PasswordHash.StartsWith("AQAAAA", StringComparison.Ordinal))
+            return hasher.VerifyHashedPassword(member, member.PasswordHash, password) != PasswordVerificationResult.Failed;
+
+        var expected = SHA256.HashData(Encoding.UTF8.GetBytes(member.PasswordHash));
+        var supplied = SHA256.HashData(Encoding.UTF8.GetBytes(password));
+        if (!CryptographicOperations.FixedTimeEquals(expected, supplied)) return false;
+        var migrated = hasher.HashPassword(member, password);
+        var updated = await db.Users.Where(user => user.UserId == member.UserId
+                && user.PasswordHash == member.PasswordHash)
+            .ExecuteUpdateAsync(update => update.SetProperty(user => user.PasswordHash, migrated)
+                .SetProperty(user => user.UpdatedAt, DateTime.UtcNow), cancellationToken);
+        if (updated == 1) member.PasswordHash = migrated;
+        return true;
     }
 
     internal static async Task<string> RegistrationUsername(StockMindDb db, string email, string? requested, CancellationToken cancellationToken)

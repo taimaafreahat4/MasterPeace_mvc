@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using StockMind.Data;
+using StockMind.Models;
 using StockMind.Models.Database;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -17,6 +18,7 @@ if (builder.Configuration.GetValue<bool>("SitePreview"))
         parts.FeatureProviders.Add(new StockMind.Controllers.PreviewControllerFilter()));
     var preview = builder.Build();
     UseGitHubAssets(preview);
+    UseGitHubAssets(preview, "/github-assets");
     preview.MapControllerRoute("preview-home", "", new { controller = "Preview", action = "Page" });
     preview.MapControllerRoute("preview-page", "{**path:regex(^[a-zA-Z0-9_/-]+[.]html$)}",
         new { controller = "Preview", action = "Page" });
@@ -39,6 +41,7 @@ builder.Services.AddDbContext<StockMindDb>(options =>
 builder.Services.AddSingleton<BusinessCalendar>();
 builder.Services.AddScoped<CommissionAccountingService>();
 builder.Services.Configure<OllamaOptions>(builder.Configuration.GetSection("Ollama"));
+builder.Services.Configure<CustomerAIOptions>(builder.Configuration.GetSection("CustomerAI"));
 builder.Services.AddScoped<SellerAiContextService>();
 builder.Services.AddScoped<PurchaseEvidenceService>();
 builder.Services.AddScoped<DemandForecastService>();
@@ -55,6 +58,26 @@ builder.Services.AddHttpClient<LocalSellerAiService>(client =>
     client.BaseAddress = uri;
     client.Timeout = TimeSpan.FromSeconds(150);
 });
+builder.Services.AddHttpClient("customer-gemini", client =>
+    client.BaseAddress = new Uri("https://generativelanguage.googleapis.com/v1beta/openai/"));
+builder.Services.AddHttpClient("customer-voice", client =>
+{
+    client.BaseAddress = new Uri("https://generativelanguage.googleapis.com/v1beta/");
+    client.Timeout = TimeSpan.FromSeconds(30);
+});
+builder.Services.AddHttpClient("customer-nemotron", client =>
+{
+    var baseUrl = builder.Configuration["CustomerAI:Nemotron:BaseUrl"] ?? "https://integrate.api.nvidia.com/v1/";
+    if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps)
+        throw new InvalidOperationException("CustomerAI Nemotron BaseUrl must be a valid HTTPS URL.");
+    client.BaseAddress = uri;
+});
+builder.Services.AddHttpClient("customer-flux", client => client.Timeout = TimeSpan.FromSeconds(180));
+builder.Services.AddSingleton<CustomerAIStorageService>();
+builder.Services.AddScoped<CustomerChatClient>();
+builder.Services.AddScoped<FluxClient>();
+builder.Services.AddScoped<CustomerProductSearchService>();
+builder.Services.AddScoped<CustomerAIService>();
 builder.Services.AddHttpClient<JoPaccPaymentService>(client =>
 {
     var baseUrl = builder.Configuration["JoPacc:BaseUrl"]
@@ -62,6 +85,10 @@ builder.Services.AddHttpClient<JoPaccPaymentService>(client =>
     if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps)
         throw new InvalidOperationException("JoPACC BaseUrl must be a valid HTTPS URL.");
     client.BaseAddress = uri;
+    client.Timeout = TimeSpan.FromSeconds(30);
+});
+builder.Services.AddHttpClient<PayPalPaymentService>(client =>
+{
     client.Timeout = TimeSpan.FromSeconds(30);
 });
 builder.Services.AddHostedService<RevenueMaintenanceHostedService>();
@@ -81,6 +108,8 @@ var authentication = builder.Services.AddAuthentication(CookieAuthenticationDefa
     options.SlidingExpiration = false;
     options.EventsType = typeof(DatabaseIdentity);
 });
+if (builder.Environment.IsDevelopment())
+    LocalGoogleClient.Load(builder.Configuration);
 authentication.AddStockMindGoogle(builder.Configuration);
 builder.Services.AddRateLimiter(options =>
 {
@@ -88,9 +117,21 @@ builder.Services.AddRateLimiter(options =>
     options.AddPolicy("account", context => RateLimitPartition.GetFixedWindowLimiter(
         context.Connection.RemoteIpAddress?.ToString() ?? "local",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1) }));
+    options.AddPolicy("customer-ai-voice", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "local",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
 });
 
 var app = builder.Build();
+if (args is ["check-email"])
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    var sender = scope.ServiceProvider.GetRequiredService<IPasswordResetEmailSender>();
+    var issue = await sender.CheckConnectionAsync(CancellationToken.None);
+    Console.WriteLine(issue ?? "SMTP connected and authenticated. No message was sent.");
+    Environment.ExitCode = issue is null ? 0 : 1;
+    return;
+}
 if (args is ["provision", var role, var email, var name])
 {
     await using var scope = app.Services.CreateAsyncScope();

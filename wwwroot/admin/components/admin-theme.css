@@ -1,4 +1,5 @@
-:root{--admin-font:"Segoe UI",Arial,sans-serif;--admin-theme-bg:#f5f6fb;--admin-theme-ink:#142345;--admin-theme-muted:#687792;--admin-theme-line:#e5e9f2;--admin-theme-purple:#7545e9;--admin-theme-radius:20px;--admin-theme-shadow:0 12px 32px rgba(20,35,69,.055)}
+@import url("/github-assets/design-system.css");
+:root{--admin-font:"Manrope","Segoe UI",Arial,sans-serif;--admin-theme-bg:#f7f4ff;--admin-theme-ink:#071735;--admin-theme-muted:#5b6685;--admin-theme-line:#d9dff0;--admin-theme-purple:#7c3aed;--admin-theme-radius:18px;--admin-theme-shadow:0 12px 32px rgba(20,35,69,.055)}
 body.admin-theme{min-width:320px;background:var(--admin-theme-bg);color:var(--admin-theme-ink);font-family:var(--admin-font);font-size:16px;-webkit-font-smoothing:antialiased}
 body.admin-theme :is(.content,.dashboard,.moderation-content){padding:clamp(25px,3vw,40px) clamp(20px,2.5vw,36px)}
 body.admin-theme :is(.page-header,.top-header){align-items:center;gap:22px;margin-bottom:28px}
@@ -30,6 +31,17 @@ body.admin-theme :is(.table-container th,.table-container td,.overview-panel th,
 body.admin-theme :is(.table-container th,.overview-panel th,.moderation-table th){padding:13px 15px;color:#64728b;font-weight:750}
 body.admin-theme :is(.table-container td,.overview-panel td,.moderation-table td){padding:15px;color:#35435d}
 body.admin-theme :is(.table-header button,.setting-card button,.profile-card button,.queue-action,.moderation-tab){font-family:var(--admin-font);font-size:14px}
+
+/* Shared admin action language. Keep primary, success and destructive actions obvious. */
+body.admin-theme .table-container td:last-child> a:not(.order-reference):not(.admin-order-action),body.admin-theme .table-container td>a.admin-action-link{display:inline-flex;min-height:38px;align-items:center;justify-content:center;gap:7px;padding:0 12px;border:1px solid #e1d7f8;border-radius:10px;background:linear-gradient(180deg,#fbf9ff,#f4efff);color:#6539d4;font:700 12px var(--admin-font);line-height:1.2;text-decoration:none;white-space:nowrap;box-shadow:0 3px 9px rgba(53,33,117,.07);transition:background .18s,border-color .18s,color .18s,box-shadow .18s,transform .18s}
+body.admin-theme .table-container td:last-child>a:not(.order-reference):not(.admin-order-action):hover,body.admin-theme .table-container td>a.admin-action-link:hover{transform:translateY(-1px);border-color:#bda7ef;background:#eee6ff;box-shadow:0 7px 15px rgba(101,53,212,.14)}
+body.admin-theme :is(.moderation-panel form button,.queue-controls>button,.recommendation-demo-form button){display:inline-flex;min-height:40px;align-items:center;justify-content:center;gap:7px;padding:0 14px;border:1px solid #d8cdf6;border-radius:10px;background:linear-gradient(115deg,#7744ed,#6334d4);color:#fff;font:700 13px var(--admin-font);line-height:1.2;white-space:nowrap;cursor:pointer;box-shadow:0 6px 14px rgba(101,53,215,.16);transition:background .18s,border-color .18s,box-shadow .18s,transform .18s}
+body.admin-theme :is(.moderation-panel form button,.queue-controls>button,.recommendation-demo-form button):hover{transform:translateY(-1px);border-color:#6334d4;background:linear-gradient(115deg,#8251f1,#6b3ade);box-shadow:0 10px 20px rgba(101,53,215,.23)}
+body.admin-theme .moderation-panel form button[name="approve"][value="true"]{border-color:#c8ead9;background:linear-gradient(180deg,#f2fcf6,#e6f7ef);color:#137b57;box-shadow:0 3px 9px rgba(22,128,91,.08)}
+body.admin-theme .moderation-panel form button[name="approve"][value="true"]:hover{border-color:#27a978;background:#d9f3e6;box-shadow:0 7px 15px rgba(22,128,91,.14)}
+body.admin-theme :is(.moderation-panel form button.danger,.moderation-panel form button[name="approve"][value="false"]){border-color:#f0d2d7;background:linear-gradient(180deg,#fff8f8,#ffeff1);color:#bd4e5d;box-shadow:0 3px 9px rgba(189,78,93,.07)}
+body.admin-theme :is(.moderation-panel form button.danger,.moderation-panel form button[name="approve"][value="false"]):hover{border-color:#db7180;background:#ffe7ea;box-shadow:0 7px 15px rgba(189,78,93,.13)}
+body.admin-theme :is(.moderation-panel form button,.queue-controls>button,.recommendation-demo-form button):focus-visible,body.admin-theme .table-container td:last-child>a:focus-visible{outline:3px solid rgba(117,69,233,.25);outline-offset:2px}
 body.admin-theme .seller-review-actions{display:flex;align-items:center;gap:8px;min-width:150px}
 body.admin-theme .table-container .seller-review-actions button{appearance:none;-webkit-appearance:none;display:inline-flex;min-height:36px;align-items:center;justify-content:center;gap:6px;padding:0 12px;border:1px solid #d8ceff;border-radius:9px;background:#f6f2ff!important;color:#6233d2!important;font-family:var(--admin-font);font-size:12px;font-weight:750;line-height:1;white-space:nowrap;cursor:pointer;box-shadow:0 2px 5px rgba(36,30,80,.06);transition:background .16s,border-color .16s,color .16s,transform .16s}
 body.admin-theme .seller-review-actions button:hover{transform:translateY(-1px);border-color:#7545e9;background:#eee7ff}
@@ -38,6 +50,22 @@ body.admin-theme .seller-review-actions .seller-approve:hover{border-color:#27a9
 body.admin-theme .seller-review-actions .seller-reject{border-color:#f3d4d7;background:#fff5f5;color:#c34b5b}
 body.admin-theme .seller-review-actions .seller-reject:hover{border-color:#dc7180;background:#ffebed}
 body.admin-theme .seller-review-actions .bi{font-size:13px}
+
+/* MVC admin actions: every server-backed action uses the same compact control language. */
+body.admin-mvc-workspace .admin-mvc-content :is(.table-wrap form button,.table-container form button,.panel form button,.delivery-schedule-form button){appearance:none;-webkit-appearance:none;display:inline-flex;min-height:40px;align-items:center;justify-content:center;gap:7px;padding:0 13px;border:1px solid #d8cdf6;border-radius:10px;background:linear-gradient(115deg,#7744ed,#6334d4);color:#fff;font:700 13px var(--admin-font);line-height:1.2;white-space:nowrap;cursor:pointer;box-shadow:0 6px 14px rgba(101,53,215,.16);transition:background .18s,border-color .18s,box-shadow .18s,transform .18s}
+body.admin-mvc-workspace .admin-mvc-content :is(.table-wrap form button,.table-container form button,.panel form button,.delivery-schedule-form button):hover{transform:translateY(-1px);border-color:#6334d4;background:linear-gradient(115deg,#8251f1,#6b3ade);box-shadow:0 10px 20px rgba(101,53,215,.23)}
+body.admin-mvc-workspace .admin-mvc-content :is(.table-wrap form button,.table-container form button,.panel form button,.delivery-schedule-form button):focus-visible{outline:3px solid rgba(117,69,233,.25);outline-offset:2px}
+body.admin-mvc-workspace .admin-mvc-content :is(.table-wrap form button[name="approve"][value="true"],.table-container form button[name="approve"][value="true"],.admin-row-action.is-success){border-color:#c8ead9;background:linear-gradient(180deg,#f2fcf6,#e6f7ef);color:#137b57;box-shadow:0 3px 9px rgba(22,128,91,.08)}
+body.admin-mvc-workspace .admin-mvc-content :is(.table-wrap form button[name="approve"][value="true"],.table-container form button[name="approve"][value="true"],.admin-row-action.is-success):hover{border-color:#27a978;background:#d9f3e6;box-shadow:0 7px 15px rgba(22,128,91,.14)}
+body.admin-mvc-workspace .admin-mvc-content :is(.table-wrap form button[name="approve"][value="false"],.table-container form button[name="approve"][value="false"],.admin-row-action.is-danger,.admin-row-action.danger){border-color:#f0d2d7;background:linear-gradient(180deg,#fff8f8,#ffeff1);color:#bd4e5d;box-shadow:0 3px 9px rgba(189,78,93,.07)}
+body.admin-mvc-workspace .admin-mvc-content :is(.table-wrap form button[name="approve"][value="false"],.table-container form button[name="approve"][value="false"],.admin-row-action.is-danger,.admin-row-action.danger):hover{border-color:#db7180;background:#ffe7ea;box-shadow:0 7px 15px rgba(189,78,93,.13)}
+body.admin-mvc-workspace .admin-mvc-content .admin-row-action.is-warning{border-color:#f0dfb9;background:linear-gradient(180deg,#fffaf0,#fff5df);color:#a56b08;box-shadow:0 3px 9px rgba(165,107,8,.08)}
+body.admin-mvc-workspace .admin-mvc-content .admin-row-action.is-warning:hover{border-color:#e5b949;background:#ffefc8;box-shadow:0 7px 15px rgba(165,107,8,.13)}
+body.admin-mvc-workspace .admin-mvc-content :is(.table-wrap form button.quiet,.table-container form button.quiet){border-color:#d8dfea;background:#f8f9fc;color:#53627b;box-shadow:0 3px 9px rgba(36,48,75,.06)}
+body.admin-mvc-workspace .admin-mvc-content :is(.table-wrap form button.quiet,.table-container form button.quiet):hover{border-color:#bfc8d9;background:#eef1f7;color:#253653;box-shadow:0 7px 15px rgba(36,48,75,.1)}
+body.admin-mvc-workspace .admin-mvc-content .admin-row-action .bi{font-size:14px;line-height:1}
+body.admin-mvc-workspace .admin-mvc-content :is(.table-wrap td:last-child,.table-container td:last-child){white-space:nowrap}
+body.admin-mvc-workspace .admin-mvc-content :is(.table-wrap form.inline,.table-container form.inline){margin:0}
 body.admin-theme :is(.setting-card,.profile-card){padding:26px}
 body.admin-theme :is(.setting-card label,.profile-card label){color:#35435d;font-size:14px;font-weight:650}
 body.admin-theme :is(.setting-card input,.setting-card select,.setting-card textarea,.profile-card input,.profile-card select,.profile-card textarea){min-height:48px;border:1px solid var(--admin-theme-line);border-radius:12px;font:15px var(--admin-font)}
@@ -67,3 +95,13 @@ body.admin-theme .queue-search input,body.admin-theme .queue-filter select{font-
 
 /* One typeface across every administrator page; Bootstrap Icons keep their icon font. */
 body.admin-theme,body.admin-theme :not(.bi),body.admin-theme :not(.bi)::placeholder,body.admin-theme :not(.bi)::file-selector-button,.admin-sidebar,.admin-sidebar :not(.bi){font-family:var(--admin-font)!important}
+
+/* The language control is also available on admin pages that use the sidebar instead of the public navbar. */
+body.admin-theme .language-toggle--floating{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:62px;min-height:40px;padding:0 12px;border:1px solid #d8c9ff;border-radius:999px;background:linear-gradient(135deg,#2a2757,#172849);color:#f5f0ff;font:750 12px/1 var(--admin-font);white-space:nowrap;cursor:pointer;box-shadow:0 9px 22px rgba(20,25,65,.2);transition:background .18s,border-color .18s,box-shadow .18s,transform .18s}
+body.admin-theme .language-toggle--floating:hover{transform:translateY(-1px);border-color:#b99bff;background:linear-gradient(135deg,#403477,#202f55);box-shadow:0 13px 28px rgba(20,25,65,.26)}
+body.admin-theme .language-toggle--floating:focus-visible{outline:3px solid rgba(117,69,233,.3);outline-offset:3px}
+body.admin-theme .language-toggle--floating i{font-size:15px;line-height:1}
+html[dir="rtl"] body.admin-mvc-workspace .admin-mvc-content{margin-left:0;margin-right:var(--admin-side-width)}
+html[dir="rtl"] body.admin-mvc-workspace .admin-sidebar{left:auto;right:18px}
+html[dir="rtl"] body.admin-theme .table-container,html[dir="rtl"] body.admin-theme .moderation-workspace{text-align:right}
+@media(max-width:800px){html[dir="rtl"] body.admin-mvc-workspace .admin-mvc-content{margin-right:0}}

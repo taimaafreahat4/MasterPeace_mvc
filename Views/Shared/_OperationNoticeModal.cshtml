@@ -1,0 +1,53 @@
+@using StockMind.Models
+@{
+    var noticeCode = Context.Request.Query["notice"].ToString();
+    var message = OperationNotice.Text(noticeCode);
+    var needsAttention = noticeCode.Contains("invalid", StringComparison.OrdinalIgnoreCase)
+        || noticeCode.Contains("required", StringComparison.OrdinalIgnoreCase)
+        || noticeCode.Contains("closed", StringComparison.OrdinalIgnoreCase)
+        || noticeCode.Contains("unavailable", StringComparison.OrdinalIgnoreCase)
+        || noticeCode.Contains("changed", StringComparison.OrdinalIgnoreCase)
+        || noticeCode.Contains("limit", StringComparison.OrdinalIgnoreCase)
+        || noticeCode.Contains("rejected", StringComparison.OrdinalIgnoreCase);
+    var title = needsAttention ? "Action needs attention" : "Saved successfully";
+}
+@if (message is not null)
+{
+    <div class="operation-notice-backdrop" data-operation-notice-backdrop hidden></div>
+    <section class="operation-notice-modal @(needsAttention ? "is-attention" : "is-success")" data-operation-notice role="dialog" aria-modal="true" aria-labelledby="operationNoticeTitle" aria-describedby="operationNoticeMessage" hidden>
+        <button class="operation-notice-close" type="button" data-operation-notice-close aria-label="Close notification">×</button>
+        <div class="operation-notice-icon" aria-hidden="true">@(needsAttention ? "!" : "✓")</div>
+        <p class="operation-notice-eyebrow">STOCK MIND UPDATE</p>
+        <h2 id="operationNoticeTitle">@title</h2>
+        <p id="operationNoticeMessage">@message</p>
+        <button class="operation-notice-action" type="button" data-operation-notice-close>Continue</button>
+    </section>
+    <script>
+        (() => {
+            const modal = document.querySelector('[data-operation-notice]');
+            const backdrop = document.querySelector('[data-operation-notice-backdrop]');
+            if (!modal || !backdrop) return;
+            const close = () => {
+                modal.classList.remove('is-visible');
+                backdrop.classList.remove('is-visible');
+                window.setTimeout(() => { modal.hidden = true; backdrop.hidden = true; }, 220);
+                const url = new URL(window.location.href);
+                url.searchParams.delete('notice');
+                window.history.replaceState({}, document.title, url.pathname + url.search + url.hash);
+            };
+            const open = () => {
+                modal.hidden = false;
+                backdrop.hidden = false;
+                requestAnimationFrame(() => {
+                    modal.classList.add('is-visible');
+                    backdrop.classList.add('is-visible');
+                });
+                modal.querySelector('[data-operation-notice-close]')?.focus();
+            };
+            modal.querySelectorAll('[data-operation-notice-close]').forEach(button => button.addEventListener('click', close));
+            backdrop.addEventListener('click', close);
+            document.addEventListener('keydown', event => { if (event.key === 'Escape') close(); });
+            open();
+        })();
+    </script>
+}

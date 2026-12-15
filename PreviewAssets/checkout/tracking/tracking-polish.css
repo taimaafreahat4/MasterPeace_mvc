@@ -67,7 +67,7 @@
 .tracking-progress .timeline { margin-top: 26px; padding-bottom: 2px; }
 .details-card { align-self: start; }
 .detail { align-items: center; }
-.detail dd { max-width: min(68%, 350px); text-align: right; }
+.detail dd { max-width: min(68%, 350px); text-align: end; }
 .tracking-reference { padding: 6px 9px; border: 1px solid #e8e1f7; border-radius: 8px; background: #f8f5ff; color: #4f2aa1; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .78rem; line-height: 1.45; overflow-wrap: anywhere; }
 .tracking-events { margin-top: 16px; }
 .tracking-events-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 17px; border-bottom: 1px solid #eef0f6; }
@@ -92,7 +92,7 @@
 @media (max-width: 480px) {
     .tracking-events-heading { align-items: flex-start; flex-direction: column; }
     .detail { align-items: flex-start; }
-    .detail dd { max-width: 100%; text-align: left; }
+    .detail dd { max-width: 100%; text-align: start; }
 }
 
 @media (max-width: 760px) {
@@ -101,6 +101,11 @@
     .tracking-header { margin-bottom: 14px; gap: 16px; border-radius: 18px; }
     .tracking-action { margin-top: 12px; }
 }
+.tracking-payment-success { display:flex; align-items:center; gap:13px; margin:0 0 16px; padding:15px 17px; border:1px solid #bfe9d1; border-radius:16px; background:linear-gradient(110deg,#effcf5,#f8fffb); color:#196b4a; box-shadow:0 8px 22px rgba(24,139,105,.08); }
+.tracking-payment-success-icon { display:grid; place-items:center; flex:0 0 34px; width:34px; height:34px; border-radius:50%; background:#18a56e; color:#fff; font-size:19px; }
+.tracking-payment-success strong, .tracking-payment-success span { display:block; }
+.tracking-payment-success strong { font-size:14px; }
+.tracking-payment-success div span { margin-top:3px; color:#4d806b; font-size:13px; line-height:1.45; }
 @media (max-width: 410px) {
     .tracking-page { width: calc(100% - 24px); }
     .timeline-step { --track-step-size: 39px; font-size: .74rem; }

@@ -49,14 +49,14 @@ Manage buyers and sellers accounts
 @if (member.Role.RoleName != "admin")
 {
 <form asp-action="UserStatus" asp-route-id="@member.UserId" method="post">
-<button class="quiet" name="active" value="@(member.AccountStatus == "active" ? "false" : "true")">@(member.AccountStatus == "active" ? "Suspend" : "Activate")</button></form>
+<button class="admin-row-action @(member.AccountStatus == "active" ? "is-warning" : "is-primary")" name="active" value="@(member.AccountStatus == "active" ? "false" : "true")" type="submit"><i class="bi @(member.AccountStatus == "active" ? "bi-pause-circle" : "bi-person-check")" aria-hidden="true"></i><span>@(member.AccountStatus == "active" ? "Suspend" : "Activate")</span></button></form>
 }
 </div></td><td>
 @if (member.SellerProfile is { } seller)
 {
 <strong>@seller.StoreName</strong> <span class="pill">@seller.VerificationStatus</span>
 <form class="inline" asp-action="Verify" asp-route-id="@seller.SellerId" method="post">
-<button name="approve" value="true">Approve</button><button class="danger" name="approve" value="false">Reject</button></form>
+<button class="admin-row-action is-success" name="approve" value="true" type="submit"><i class="bi bi-check2-circle" aria-hidden="true"></i><span>Approve</span></button><button class="admin-row-action is-danger" name="approve" value="false" type="submit"><i class="bi bi-x-circle" aria-hidden="true"></i><span>Reject</span></button></form>
 }
 </td></tr>
 }

@@ -1,115 +1,101 @@
-<footer class="site-footer" id="contact">
-
-    <div class="footer-container">
-
-        <!-- BRAND -->
-        <div class="footer-brand">
-
-            <a class="footer-logo" href="/" aria-label="Stock Mind home">
-                <img src="/components/logo.png" alt="">
-
-                <span>
-                    Stock <strong>Mind</strong>
-                </span>
-            </a>
-
-            <p>
-                Smarter inventory. Greater profits. AI-<br>
-                powered decisions for modern merchants.
-            </p>
-
+@{
+    var startUrl = User.IsInRole("seller") ? "/Seller"
+        : User.IsInRole("admin") ? "/Admin"
+        : User.IsInRole("buyer") ? "/Buyer" : "/login/signup.html";
+    var sellUrl = User.IsInRole("seller") ? "/Seller/Listings?add=true" : "/login/signup.html?role=seller";
+    var featuresUrl = User.IsInRole("seller") ? "/Seller/Tools" : "/home/index.html#about";
+}
+<footer class="site-footer sm-footer" id="contact">
+    <div class="sm-footer__shell">
+        <div class="sm-footer__banner">
+            <div>
+                <h2 class="sm-footer__headline keep-ui-type"><span data-i18n="Smarter inventory.">Smarter inventory.</span> <span data-i18n="Stronger business.">Stronger business.</span></h2>
+                <p data-i18n="Forecast demand, manage stock and trade surplus with confidence.">Forecast demand, manage stock and trade surplus with confidence.</p>
+            </div>
+            <div class="sm-footer__actions">
+                <a href="/category/category.html" data-i18n="Explore Marketplace">Explore Marketplace</a>
+                <a href="@startUrl" data-i18n="Get Started">Get Started</a>
+            </div>
         </div>
 
+        <div class="sm-footer__columns">
+            <div class="sm-footer__brand">
+                <a class="sm-footer__logo" href="/home/index.html" aria-label="StockMind home" data-i18n-aria="StockMind home" dir="ltr">
+                    <svg viewBox="0 0 84 84" aria-hidden="true" fill="none">
+                        <rect width="84" height="84" rx="22" fill="#6d28d9"/>
+                        <path d="M42 17 64 29.5v25L42 67 20 54.5v-25L42 17Zm0 50V42L20 29.5M42 42l22-12.5" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/>
+                    </svg>
+                    <span>Stock<strong>Mind</strong></span>
+                </a>
+                <p data-i18n="Smarter inventory. Greater profits. AI-powered decisions for modern merchants.">Smarter inventory. Greater profits. AI-powered decisions for modern merchants.</p>
+                <span class="sm-footer__origin" data-i18n="Built in Amman, Jordan">Built in Amman, Jordan</span>
+            </div>
 
-        <!-- CONTACT -->
-        <div class="footer-column">
+            <div class="sm-footer__column">
+                <h3 class="sm-footer__label keep-ui-type" data-i18n="Contact">Contact</h3>
+                <a href="tel:+962712345678"><bdi dir="ltr">+962 7 1234 5678</bdi></a>
+                <a href="mailto:hello@@stockmind.com?subject=Stock%20Mind%20inquiry"><bdi dir="ltr">hello@@stockmind.com</bdi></a>
+                <a href="https://www.openstreetmap.org/search?query=Amman%2C%20Jordan" target="_blank" rel="noopener noreferrer" data-i18n="Amman, Jordan">Amman, Jordan</a>
+            </div>
 
-            <h3>Contact</h3>
+            <nav class="sm-footer__column" aria-labelledby="footer-company">
+                <h3 id="footer-company" class="sm-footer__label keep-ui-type" data-i18n="Company">Company</h3>
+                <a href="/home/about.html#our-idea" data-i18n="About">About</a>
+                <a href="/home/index.html#categories" data-i18n="Categories">Categories</a>
+                <a href="/home/about.html#how-it-works" data-i18n="How It Works">How It Works</a>
+                <a href="/home/feedback.html" data-i18n="Feedback">Feedback</a>
+            </nav>
 
-            <a href="tel:+962712345678" aria-label="Call Stock Mind at +962 7 1234 5678">
-                <span class="footer-icon">☎</span>
-                +962 7 1234 5678
-            </a>
-
-            <a href="mailto:hello@@stockmind.com?subject=Stock%20Mind%20inquiry">
-                <span class="footer-icon">✉</span>
-                hello@@stockmind.com
-            </a>
-
-            <a href="https://www.openstreetmap.org/search?query=Amman%2C%20Jordan" target="_blank" rel="noopener noreferrer">
-                <span class="footer-icon">●</span>
-                Amman, Jordan
-            </a>
-
+            <nav class="sm-footer__column" aria-labelledby="footer-platform">
+                <h3 id="footer-platform" class="sm-footer__label keep-ui-type" data-i18n="Platform">Platform</h3>
+                <a href="/category/category.html" data-i18n="Buy Products">Buy Products</a>
+                <a href="@sellUrl" data-i18n="Sell Your Stock">Sell Your Stock</a>
+                <a href="@featuresUrl" data-i18n="AI Features">AI Features</a>
+                <a href="/home/contact.html" data-i18n="Contact Us">Contact Us</a>
+            </nav>
         </div>
 
-
-        <!-- PLATFORM -->
-        <div class="footer-column">
-
-            <h3>Platform</h3>
-
-            <a href="/Home/About#our-idea">About</a>
-
-            <a href="/Market">Categories</a>
-
-            <a href="/Home/About#how-it-works">How It Works</a>
-
-            <a href="/Home/Feedback">Feedback</a>
-
+        <div class="sm-footer__social">
+            <div>
+                <h3 class="sm-footer__label keep-ui-type" id="footer-follow" data-i18n="Follow us">Follow us</h3>
+                <p data-i18n="Stay connected on every platform">Stay connected on every platform</p>
+            </div>
+            @* Demo destinations. Replace these platform homepages with StockMind profile URLs when available. *@
+            <nav class="sm-footer__networks" aria-labelledby="footer-follow">
+                <a href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer" aria-label="Facebook">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.2 23V12.5H5.8V8.4h3.4V5.6C9.2 2.3 11.2.5 14.5.5c1.4 0 2.7.1 3.6.3v3.8h-2.3c-1.6 0-2 .7-2 2v1.8H18l-.6 4.1h-3.6V23z"/></svg>
+                </a>
+                <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.1"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/></g><circle cx="17.5" cy="6.5" r="1.3"/></svg>
+                </a>
+                <a href="https://x.com/" target="_blank" rel="noopener noreferrer" aria-label="X">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 2h6.4l5.1 7.1L19.7 2H22l-7.5 8.6L22.7 22h-6.4l-5.6-7.8L3.9 22H1.5l8.2-9.3L2 2zm3.5 1.8L17.2 20.2h2L7.5 3.8z" fill-rule="evenodd"/></svg>
+                </a>
+                <a href="https://www.linkedin.com/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="4.1" cy="5" r="2.1"/><path d="M2.3 8.8h3.6V21H2.3zm6.7 0h3.5v1.7c.9-1.3 2.1-2 3.9-2 3.9 0 5.1 2.5 5.1 6V21h-3.7v-6.4c0-1.9-.5-2.9-2.3-2.9s-2.8 1.3-2.8 3.1V21H9z"/></svg>
+                </a>
+                <a href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer" aria-label="YouTube">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="4.2" width="21" height="15.6" rx="4.5" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M10 7.8v8.4l7-4.2z"/></svg>
+                </a>
+                <a href="https://www.tiktok.com/" target="_blank" rel="noopener noreferrer" aria-label="TikTok">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.5 1.5h3.4c.3 3.3 2 5 5.2 5.4v3.4a9.6 9.6 0 0 1-5.2-1.6v7.2a6.5 6.5 0 1 1-6.5-6.5l.9.1V13a3 3 0 1 0 2.2 2.9z"/></svg>
+                </a>
+                <a href="https://www.whatsapp.com/" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 17.2a9.9 9.9 0 1 1 3.4 3.2L2 22z" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M8.5 6.3c-.8 0-2 1.5-2 2.9 0 3.4 5.1 8.5 8.6 8.5 1.7 0 2.9-1.3 2.9-2.2 0-.4-2.8-1.9-3.2-1.9s-1.2 1.5-1.6 1.4c-1.5-.6-3.4-2.3-4.1-4 .2-.4 1.3-1.2 1.2-1.6-.1-.6-1.1-3.1-1.8-3.1z"/></svg>
+                </a>
+                <a href="https://telegram.org/" target="_blank" rel="noopener noreferrer" aria-label="Telegram">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 10.5 22.7 2l-4.1 19.5-6.7-5.1L8 20l-.6-6.4 11.4-8.2-13.2 7.1z"/></svg>
+                </a>
+            </nav>
         </div>
 
-
-        <!-- MARKETPLACE -->
-        <div class="footer-column">
-
-            <h3>Marketplace</h3>
-
-            <a href="/Market">Buy Products</a>
-
-            <a href="/Account/Register?seller=true">Sell Your Stock</a>
-
-            <a href="/Seller/Insights">AI Features</a>
-
-            <a href="mailto:hello@@stockmind.com?subject=Contact%20Stock%20Mind">Contact Us</a>
-
+        <div class="sm-footer__legal">
+            <p>© @DateTime.UtcNow.Year <bdi>StockMind</bdi>. <span data-i18n="All rights reserved.">All rights reserved.</span></p>
+            <div>
+                <a href="/home/policies.html#privacy" data-i18n="Privacy Policy">Privacy Policy</a>
+                <a href="/home/policies.html#terms" data-i18n="Terms of Service">Terms of Service</a>
+                <a href="/home/help.html" data-i18n="Help">Help</a>
+            </div>
         </div>
-
-        <!-- MONOCHROME INVENTORY ILLUSTRATION -->
-        <div class="footer-illustration" aria-hidden="true">
-            <svg viewBox="0 0 270 190" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path class="footer-art-faint" d="M23 143.5H248M38 153.5H232M57 163.5H212" />
-                <path class="footer-art-rack" d="M45 48V131M45 73H107M45 101H104M45 130H225M105 47V88M164 46V72M224 47V116M164 72H224M164 96H224" />
-                <path class="footer-art-box footer-art-box--small" d="M63 60L78 51L94 60L78 69L63 60ZM63 60V78L78 87L94 78V60M78 69V87" />
-                <path class="footer-art-box footer-art-box--small" d="M176 81L188 74L201 81L188 89L176 81ZM176 81V96L188 103L201 96V81M188 89V103" />
-                <path class="footer-art-box" d="M105 91L145 68L185 91L145 114L105 91ZM105 91V136L145 159L185 136V91M145 114V159" />
-                <path class="footer-art-seam" d="M145 114L155 108M145 114L135 108M145 68V83" />
-                <path class="footer-art-flow" d="M73 36H112L129 46M196 52L213 37H243M213 37V47M213 37H223" />
-                <circle class="footer-art-dot" cx="73" cy="36" r="3" />
-                <circle class="footer-art-dot" cx="243" cy="37" r="3" />
-                <path class="footer-art-spark" d="M230 122V132M225 127H235M91 113V121M87 117H95" />
-            </svg>
-            <span>SMART STOCK FLOW</span>
-        </div>
-
     </div>
-
-
-    <!-- BOTTOM -->
-    <div class="footer-bottom">
-
-        <p>
-            © 2026 StockMind. All rights reserved.
-        </p>
-
-        <div class="footer-bottom-links">
-            <a href="/Home/Policies#privacy">Privacy Policy</a>
-            <a href="/Home/Policies#terms">Terms of Service</a>
-            <a href="/Home/Help">Help</a>
-        </div>
-
-    </div>
-
 </footer>
-
-

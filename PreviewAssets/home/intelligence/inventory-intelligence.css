@@ -78,13 +78,19 @@
     top: clamp(65px, 10vh, 105px);
     max-width: min(40rem, 50vw);
 }
-.stock-intel h1 { font-size: clamp(2rem, 4.1vw, 4.3rem); letter-spacing: -.047em; }
+.stock-intel h1 { color: #fff; font-size: clamp(2rem, 4.1vw, 4.3rem); letter-spacing: -.047em; }
+.stock-intel .copy { text-shadow: 0 2px 14px #07112b88; }
+.stock-intel:lang(ar) .copy { padding-inline: 0 18px; text-align: start; }
+.stock-intel:lang(ar) h1 { font-size: clamp(1.85rem, 3.65vw, 3.8rem); line-height: 1.4; letter-spacing: 0; }
+.stock-intel:lang(ar) :is(.eye, .intel-chapters small, .intel-floor-panel header p) { letter-spacing: 0; }
+.stock-intel:lang(ar) .intel-progress i { transform-origin: right; }
 .stock-intel .sub { max-width: 37ch; line-height: 1.55; color: #d6dff8; }
 .stock-intel .cta { gap: 8px; margin-top: 17px; }
 .stock-intel .cta :is(a,button) { border-radius: 9px; }
 .stock-intel .intel-hud {
     position: absolute;
-    inset: auto clamp(16px,4.4vw,70px) clamp(12px,2.8vh,30px);
+    left: clamp(16px,4.4vw,70px);
+    bottom: clamp(12px,2.8vh,30px);
     z-index: 8;
     display: none;
     width: fit-content;
@@ -111,7 +117,7 @@
     min-width: 99px;
     min-height: 46px;
     padding: 5px 10px;
-    text-align: left;
+    text-align: start;
     background: #101940f2;
     border: 1px solid #9797ea55;
     border-radius: 9px;
@@ -126,11 +132,14 @@
 .stock-intel .intel-chapters button:focus-visible { outline: 2px solid var(--lav); outline-offset: -3px; }
 .stock-intel .intel-progress { height: 2px; margin-top: 2px; background: #b8aafa3b; }
 .stock-intel .intel-progress i { display: block; height: 100%; transform: scaleX(0); transform-origin: left; background: #c5aaff; }
-.stock-intel .hint { left: auto; right: clamp(16px,4.4vw,70px); bottom: 22px; transform: none; }
-@media(max-width:950px) { .stock-intel .hint { display: none; } }
+.stock-intel .hint { left: auto; right: max(128px, 7vw); bottom: 22px; transform: none; }
+@media(max-width:1220px) { .stock-intel .hint { display: none; } }
+@media(max-width:980px) {
+    body:has(.customer-ai-launcher) .stock-intel .intel-hud { max-width: calc(100% - 155px); }
+}
 @media(max-width:720px) {
     .stock-intel .copy { top: 55px; max-width: calc(100% - 32px); }
-    .stock-intel h1 { font-size: clamp(1.7rem, 7.1vw, 2.7rem); }
+    .stock-intel h1, .stock-intel:lang(ar) h1 { font-size: clamp(1.55rem, 7.1vw, 2.7rem); }
     .stock-intel .intel-chapters button { min-width: 84px; min-height: 42px; }
 }
 @media(max-height:510px) {

@@ -1,3 +1,5 @@
+@import url("/github-assets/design-system.css");
+
 /* =====================================================
    NAVBAR
 ===================================================== */
@@ -621,3 +623,57 @@ body {
 @media(max-width:700px) { .notification-panel { right:0; } .stock-mind-toast { top:76px; width:calc(100vw - 24px); } }
 
 .stockmind-nav-placeholder { display: block; width: 100%; height: 64px; }
+
+/* Global language switcher: compact enough for desktop and comfortable on mobile. */
+.stockmind-nav #navActions .language-toggle,
+.language-toggle {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+    min-width:58px;
+    min-height:34px;
+    padding:0 10px;
+    border:1px solid rgba(190,164,255,.45);
+    border-radius:999px;
+    background:linear-gradient(135deg,rgba(126,74,231,.35),rgba(77,48,148,.35));
+    color:#f4efff;
+    font:700 11px/1 Arial,sans-serif;
+    letter-spacing:.1px;
+    white-space:nowrap;
+    cursor:pointer;
+    box-shadow:inset 0 1px rgba(255,255,255,.12),0 5px 14px rgba(4,10,29,.15);
+    transition:background .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s ease;
+}
+.stockmind-nav #navActions .language-toggle:hover,
+.language-toggle:hover { transform:translateY(-1px); border-color:#c8b0ff; background:linear-gradient(135deg,rgba(143,91,244,.65),rgba(98,61,180,.62)); box-shadow:0 8px 18px rgba(67,39,140,.28); }
+.stockmind-nav #navActions .language-toggle:active,
+.language-toggle:active { transform:scale(.97); }
+.stockmind-nav #navActions .language-toggle:focus-visible,
+.language-toggle:focus-visible { outline:2px solid #d7c6ff; outline-offset:3px; }
+.language-toggle i { font-size:15px; line-height:1; }
+.language-toggle--floating { position:fixed; top:18px; right:24px; z-index:100000; min-height:40px; background:#172849; }
+
+/* Keep the rest of the page readable when Arabic is selected, including pages
+   that do not render the public navbar (login and admin workspace screens). */
+html[dir="rtl"] body { text-align:right; }
+html[dir="rtl"] input,html[dir="rtl"] select,html[dir="rtl"] textarea { text-align:right; }
+html[dir="rtl"] .row,html[dir="rtl"] .grid,html[dir="rtl"] .details,
+html[dir="rtl"] .form,html[dir="rtl"] .controls,html[dir="rtl"] .table-wrap { direction:rtl; }
+html[dir="rtl"] .language-toggle--floating { right:auto; left:24px; }
+
+/* Arabic reading direction without changing the fixed navigation geometry. */
+html[dir="rtl"] body { direction:rtl; }
+html[dir="rtl"] .stockmind-nav .nav-inner { direction:rtl; }
+html[dir="rtl"] .stockmind-nav .navbar-logo { border-right:0; border-left:1px solid #677da555; padding-right:0; padding-left:14px; }
+html[dir="rtl"] .stockmind-nav .profile-menu { right:auto; left:0; }
+html[dir="rtl"] .stockmind-nav .notification-panel { right:auto; left:-68px; }
+html[dir="rtl"] .profile-menu a,html[dir="rtl"] .profile-menu button { text-align:right; }
+html[dir="rtl"] .stockmind-nav .notification-item { direction:rtl; grid-template-columns:minmax(0,1fr) 35px; }
+html[dir="rtl"] .stockmind-nav .notification-item__icon { grid-column:2; }
+html[dir="rtl"] .stockmind-nav .notification-item__copy { grid-column:1; grid-row:1; }
+@media(max-width:860px) {
+    .stockmind-nav #navActions .language-toggle { min-height:38px; }
+    html[dir="rtl"] .stockmind-nav .navbar-logo { border-left:0; padding-left:0; }
+    html[dir="rtl"] .stockmind-nav .notification-panel { left:0; }
+}

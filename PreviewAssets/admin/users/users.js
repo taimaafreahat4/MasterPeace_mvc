@@ -143,7 +143,7 @@ button.addEventListener("click",()=>{
 
 
 
-    if(status.innerText === "Blocked"){
+    if(status.classList.contains("blocked")){
 
 
         status.innerText="Active";

@@ -1,6 +1,7 @@
 @model Order
 @{
     var orderState = (Model?.OrderStatus ?? "processing").ToLowerInvariant();
+    var numbers = Model is null ? "" : string.Join(", ", Model.Shipments.Select(s => s.TrackingNumber).Where(n => !string.IsNullOrWhiteSpace(n)));
     var currentStep = orderState == "delivered" ? 3 : orderState == "shipped" ? 2 : orderState == "processing" ? 1 : 0;
     var estimatedDeliveryLocal = orderState is "processing" or "shipped" ? ViewData["EstimatedDeliveryLocal"] as DateTime? : null;
     var testDelivery = Model is not null && StockMind.Services.TestDelivery.IsScheduled(Model);
@@ -13,7 +14,7 @@
 }
 <header class="tracking-header" data-order-refresh-complete="@(orderState is "delivered" or "cancelled" ? "true" : null)">
     <div>
-        <h1>Track your order</h1>
+        <h1 class="keep-ui-type">Track your order</h1>
         <p>Follow your shipment from confirmation to delivery.</p>
     </div>
     <div class="tracking-arrival" id="trackingArrival" hidden="@(Model is null || estimatedDeliveryLocal is null)">
@@ -71,7 +72,7 @@
             </div>
             <div class="detail">
                 <dt><i class="bi bi-upc-scan" aria-hidden="true"></i> Tracking number</dt>
-                <dd id="trackingNumber">@(Model is null ? "—" : string.Join(", ", Model.Shipments.Select(shipment => shipment.TrackingNumber).Where(number => !string.IsNullOrEmpty(number))))</dd>
+                <dd id="trackingNumber" dir="auto">@(numbers.Length > 0 ? numbers : orderState is "pending" or "processing" ? "Assigned when shipped" : "—")</dd>
             </div>
             <div class="detail">
                 <dt><i class="bi bi-calendar3" aria-hidden="true"></i> Order date</dt>

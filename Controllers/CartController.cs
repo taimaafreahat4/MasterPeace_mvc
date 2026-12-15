@@ -5,12 +5,14 @@ using System.Text.Json;
 using StockMind.Data;
 using StockMind.Models;
 using StockMind.Models.Database;
+using StockMind.Services;
 
 namespace StockMind.Controllers;
 
-public sealed class CartController(StockMindDb db) : StockController
+public sealed class CartController(StockMindDb db, PayPalPaymentService payPal) : StockController
 {
     private const string GuestCartSessionKey = "StockMind.GuestCart.Items";
+    private const string PendingPayPalCartSessionKey = "StockMind.PayPal.Cart";
     private IQueryable<CartItem> Items => db.CartItems.Where(i => i.Cart.UserId == UserId)
         .Include(i => i.Listing.Product.Inventory)
         .Include(i => i.Listing.Product.Category).Include(i => i.Listing.Product.Seller)
@@ -24,13 +26,13 @@ public sealed class CartController(StockMindDb db) : StockController
             ViewBag.IsGuest = false;
             var buyerItems = await Items.ToListAsync();
             ViewBag.CartCount = buyerItems.Count;
-            return View("~/Views/Preview/cart/cart.cshtml", buyerItems);
+            return await CartViewAsync(buyerItems);
         }
 
         ViewBag.IsGuest = true;
         var lines = ReadGuestCart(HttpContext.Session);
         ViewBag.CartCount = lines.Count;
-        if (lines.Count == 0) return View("~/Views/Preview/cart/cart.cshtml", Array.Empty<CartItem>());
+        if (lines.Count == 0) return await CartViewAsync(Array.Empty<CartItem>());
 
         var ids = lines.Select(line => line.ListingId).Distinct().ToArray();
         var listings = await Commerce.Available(db).Where(listing => ids.Contains(listing.ListingId))
@@ -41,7 +43,13 @@ public sealed class CartController(StockMindDb db) : StockController
         var guestItems = lines.Where(line => listings.ContainsKey(line.ListingId))
             .Select(line => new CartItem { ListingId = line.ListingId, Quantity = line.Quantity, Listing = listings[line.ListingId] })
             .ToList();
-        return View("~/Views/Preview/cart/cart.cshtml", guestItems);
+        return await CartViewAsync(guestItems);
+    }
+
+    private async Task<ViewResult> CartViewAsync(IReadOnlyList<CartItem> items)
+    {
+        ViewBag.AvailableUnits = await Commerce.AvailableUnitsAsync(db, items.Select(i => i.Listing));
+        return View("Index", items);
     }
 
     [HttpPost]
@@ -128,6 +136,7 @@ public sealed class CartController(StockMindDb db) : StockController
         var items = await Items.ToListAsync();
         if (items.Count == 0) return RedirectToAction(nameof(Index));
         await ShowCheckoutSummary(items);
+        ConfigurePayPalCheckout();
         var address = await db.Addresses.FirstOrDefaultAsync(a => a.UserId == UserId && a.IsDefault);
         var member = await db.Users.Where(u => u.UserId == UserId).Select(u => new { u.FullName, u.Phone }).SingleAsync();
         return CheckoutView(address is null ? new ShippingForm { Name = member.FullName, Phone = member.Phone ?? "" } : new ShippingForm
@@ -145,6 +154,15 @@ public sealed class CartController(StockMindDb db) : StockController
         ViewBag.CartCount = items.Count;
         ViewBag.BuyerEmail = await db.Users.Where(u => u.UserId == UserId).Select(u => u.Email).SingleAsync();
     }
+
+    private void ConfigurePayPalCheckout(string? orderId = null)
+    {
+        ViewBag.PayPalAvailable = payPal.IsConfigured;
+        ViewBag.PayPalClientId = payPal.ClientId;
+        ViewBag.PayPalCurrency = payPal.Currency;
+        ViewBag.PayPalOrderId = orderId;
+    }
+
     [HttpPost]
     public async Task<IActionResult> Checkout(ShippingForm form)
     {
@@ -153,8 +171,177 @@ public sealed class CartController(StockMindDb db) : StockController
         if (!ModelState.IsValid)
         {
             await ShowCheckoutSummary(await Items.ToListAsync());
+            ConfigurePayPalCheckout();
             return CheckoutView(form);
         }
+        if (string.Equals(form.PaymentMethod, "paypal", StringComparison.OrdinalIgnoreCase))
+        {
+            if (!payPal.IsConfigured)
+            {
+                ModelState.AddModelError(nameof(form.PaymentMethod), "PayPal is not configured yet. Choose cash on delivery or contact the administrator.");
+                await ShowCheckoutSummary(await Items.ToListAsync());
+                ConfigurePayPalCheckout();
+                return CheckoutView(form);
+            }
+
+            var paypalItems = await Items.ToListAsync();
+            if (paypalItems.Count == 0) return RedirectToAction(nameof(Index));
+            var jodTotal = paypalItems.Sum(item => Commerce.Price(item.Listing) * item.Quantity);
+            decimal paypalTotal;
+            try { paypalTotal = payPal.ConvertFromPlanCurrency(jodTotal, "JOD"); }
+            catch (InvalidOperationException ex)
+            {
+                ModelState.AddModelError(nameof(form.PaymentMethod), ex.Message);
+                await ShowCheckoutSummary(paypalItems);
+                ConfigurePayPalCheckout();
+                return CheckoutView(form);
+            }
+
+            try
+            {
+                var checkoutId = Guid.NewGuid();
+                var orderId = await payPal.CreateOrderAsync(checkoutId, paypalTotal, payPal.Currency,
+                    "Stock Mind marketplace order", HttpContext.RequestAborted);
+                HttpContext.Session.SetString(PendingPayPalCartSessionKey,
+                    JsonSerializer.Serialize(new PendingPayPalCart(checkoutId, orderId, form, jodTotal,
+                        paypalTotal, DateTime.UtcNow)));
+                await ShowCheckoutSummary(paypalItems);
+                ConfigurePayPalCheckout(orderId);
+                return CheckoutView(form);
+            }
+            catch (HttpRequestException)
+            {
+                ModelState.AddModelError(nameof(form.PaymentMethod), "PayPal is temporarily unavailable. Choose cash on delivery or try again.");
+                await ShowCheckoutSummary(paypalItems);
+                ConfigurePayPalCheckout();
+                return CheckoutView(form);
+            }
+        }
+        if (!string.Equals(form.PaymentMethod, "cod", StringComparison.OrdinalIgnoreCase))
+        {
+            ModelState.AddModelError(nameof(form.PaymentMethod), "Choose a valid payment method.");
+            await ShowCheckoutSummary(await Items.ToListAsync());
+            ConfigurePayPalCheckout();
+            return CheckoutView(form);
+        }
+        HttpContext.Session.Remove(PendingPayPalCartSessionKey);
+        return await CompleteMarketplaceOrder(form, "cash_on_delivery", null);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> PreparePayPal(ShippingForm form, CancellationToken cancellationToken)
+    {
+        if (!CanPlaceMarketplaceOrders())
+            return Unauthorized(new { error = "Please sign in before starting PayPal checkout." });
+        if (!ModelState.IsValid)
+        {
+            var validationError = ModelState.Values.SelectMany(value => value.Errors)
+                .Select(error => error.ErrorMessage).FirstOrDefault(message => !string.IsNullOrWhiteSpace(message));
+            return BadRequest(new { error = validationError ?? "Check your delivery details and try again." });
+        }
+        if (!payPal.IsConfigured)
+            return StatusCode(StatusCodes.Status503ServiceUnavailable,
+                new { error = "PayPal is not configured yet. Choose cash on delivery or contact the administrator." });
+
+        var items = await Items.ToListAsync(cancellationToken);
+        if (items.Count == 0) return Conflict(new { error = "Your cart is empty. Add an item before paying." });
+
+        var jodTotal = items.Sum(item => Commerce.Price(item.Listing) * item.Quantity);
+        decimal paypalTotal;
+        try { paypalTotal = payPal.ConvertFromPlanCurrency(jodTotal, "JOD"); }
+        catch (InvalidOperationException ex)
+        {
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, new { error = ex.Message });
+        }
+
+        try
+        {
+            var checkoutId = Guid.NewGuid();
+            var orderId = await payPal.CreateOrderAsync(checkoutId, paypalTotal, payPal.Currency,
+                "Stock Mind marketplace order", cancellationToken);
+            HttpContext.Session.SetString(PendingPayPalCartSessionKey,
+                JsonSerializer.Serialize(new PendingPayPalCart(checkoutId, orderId, form, jodTotal,
+                    paypalTotal, DateTime.UtcNow)));
+            return Ok(new { orderId, currency = payPal.Currency });
+        }
+        catch (HttpRequestException)
+        {
+            return StatusCode(StatusCodes.Status502BadGateway,
+                new { error = "PayPal is temporarily unavailable. Please try again shortly." });
+        }
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> CapturePayPal(string orderId, CancellationToken cancellationToken)
+    {
+        if (!payPal.IsConfigured || string.IsNullOrWhiteSpace(orderId))
+            return BadRequest(new { error = "PayPal checkout is not available." });
+
+        var saved = HttpContext.Session.GetString(PendingPayPalCartSessionKey);
+        PendingPayPalCart? pending;
+        try { pending = saved is null ? null : JsonSerializer.Deserialize<PendingPayPalCart>(saved); }
+        catch (JsonException) { pending = null; }
+        if (pending is null || !string.Equals(pending.OrderId, orderId, StringComparison.Ordinal)
+            || pending.CreatedAt < DateTime.UtcNow.AddMinutes(-30))
+            return Conflict(new { error = "This PayPal checkout expired. Please start checkout again." });
+
+        var items = await Items.ToListAsync(cancellationToken);
+        var currentJodTotal = items.Sum(item => Commerce.Price(item.Listing) * item.Quantity);
+        decimal expectedPayPalTotal;
+        try { expectedPayPalTotal = payPal.ConvertFromPlanCurrency(currentJodTotal, "JOD"); }
+        catch (InvalidOperationException)
+        {
+            return StatusCode(StatusCodes.Status503ServiceUnavailable,
+                new { error = "PayPal exchange-rate configuration is missing." });
+        }
+        if (currentJodTotal != pending.JodTotal || expectedPayPalTotal != pending.PayPalTotal)
+            return Conflict(new { error = "Your cart changed. Please start PayPal checkout again." });
+        var currentIds = items.Select(item => item.ListingId).ToArray();
+        var currentlyAvailable = await Commerce.Available(db).Where(listing => currentIds.Contains(listing.ListingId))
+            .Select(listing => listing.ListingId).ToListAsync(cancellationToken);
+        foreach (var item in items)
+        {
+            if (!currentlyAvailable.Contains(item.ListingId)
+                || !await Commerce.CanFulfillAsync(db, item.Listing, item.Quantity))
+                return Conflict(new { error = "Some items are no longer available. Please review your cart again." });
+        }
+
+        try
+        {
+            var capture = await payPal.CaptureOrderAsync(orderId, cancellationToken);
+            if (!string.Equals(capture.Status, "COMPLETED", StringComparison.OrdinalIgnoreCase)
+                || capture.Amount is null || capture.Amount.Value != expectedPayPalTotal
+                || !string.Equals(capture.Currency, payPal.Currency, StringComparison.OrdinalIgnoreCase))
+                return BadRequest(new { error = "PayPal did not confirm the expected amount. No order was placed." });
+
+            var result = await CompleteMarketplaceOrder(pending.Form, "paypal", $"paypal:{orderId}:{capture.CaptureId}");
+            HttpContext.Session.Remove(PendingPayPalCartSessionKey);
+
+            // The PayPal button completes through fetch(). Returning an MVC redirect here
+            // makes fetch follow the redirect and then try to parse the confirmation HTML
+            // as JSON. Return the tracking URL explicitly so the buyer can continue the
+            // purchase journey immediately after payment.
+            if (result is RedirectToActionResult confirmation
+                && string.Equals(confirmation.ActionName, "Confirmation", StringComparison.OrdinalIgnoreCase)
+                && string.Equals(confirmation.ControllerName, "Orders", StringComparison.OrdinalIgnoreCase)
+                && confirmation.RouteValues?.TryGetValue("id", out var confirmationId) == true)
+            {
+                var redirectUrl = Url.Action("Track", "Orders", new { id = confirmationId, payment = "confirmed" });
+                return Ok(new { redirectUrl });
+            }
+
+            return result;
+        }
+        catch (HttpRequestException)
+        {
+            return StatusCode(StatusCodes.Status502BadGateway,
+                new { error = "PayPal could not confirm the payment. Please try again shortly." });
+        }
+    }
+
+    private async Task<IActionResult> CompleteMarketplaceOrder(ShippingForm form, string paymentMethod,
+        string? providerReference)
+    {
         await using var transaction = await Commerce.Lock(db);
         var items = await Items.OrderBy(i => i.ListingId).ToListAsync();
         if (items.Count == 0) return RedirectToAction(nameof(Index));
@@ -217,7 +404,9 @@ public sealed class CartController(StockMindDb db) : StockController
             return Notice("order-total-limit", "Cart");
 
         order.Payments.Add(new Payment { UserId = UserId, Amount = order.GrandTotal,
-            Currency = "JOD", PaymentMethod = "cash_on_delivery", PaymentStatus = "pending" });
+            Currency = "JOD", PaymentMethod = paymentMethod,
+            PaymentStatus = paymentMethod == "paypal" ? "paid" : "pending",
+            ProviderReference = providerReference, PaidAt = paymentMethod == "paypal" ? DateTime.UtcNow : null });
         foreach (var seller in order.OrderItems.Select(i => i.SellerId).Distinct())
             order.Shipments.Add(new Shipment { SellerId = seller, ShipmentStatus = "processing",
                 ShipmentEvents = [new ShipmentEvent { Status = "processing", EventDescription = "Order received" }] });
@@ -293,6 +482,9 @@ public sealed class CartController(StockMindDb db) : StockController
         public long ListingId { get; set; }
         public int Quantity { get; set; }
     }
+
+    private sealed record PendingPayPalCart(Guid CheckoutId, string OrderId, ShippingForm Form,
+        decimal JodTotal, decimal PayPalTotal, DateTime CreatedAt);
 }
 
 

@@ -23,7 +23,7 @@ else
     }
 }
 </div></main><div id="footer-container">@if (Model is not null) { @await Html.PartialAsync("~/Views/Preview/components/footer.cshtml") }</div>@if (Model is not null) { @await Html.PartialAsync("~/Views/Shared/_GitHubSession.cshtml") }
-<script src="@Asset("../../components/navbar.js", "components/navbar.js")"></script><script src="@Asset("../../components/load-navbar.js", "components/load-navbar.js")"></script><script>if(typeof loadStockMindNavbar==='function')loadStockMindNavbar('navbar-container','../../components/')</script>
+<script src="@Asset("../../components/navbar.js?v=nav-language-2", "components/navbar.js?v=nav-language-2")"></script><script src="@Asset("../../components/load-navbar.js", "components/load-navbar.js")"></script><script>if(typeof loadStockMindNavbar==='function')loadStockMindNavbar('navbar-container','../../components/')</script>
 @if (Model is null) {
 <script src="@Asset("seller-data.js", "seller/stockmind_seller_center/seller-data.js")"></script><script src="@Asset("seller-tabs.js", "seller/stockmind_seller_center/seller-tabs.js")"></script><script src="@Asset("seller-orders.js", "seller/stockmind_seller_center/seller-orders.js")"></script>
 }

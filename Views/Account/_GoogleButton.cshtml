@@ -7,6 +7,7 @@
 <div class="google-choice">
     <div class="google-choice-divider"><span>or</span></div>
     <form asp-controller="GoogleAccount" asp-action="Start" method="post" class="google-choice-form">
+        @Html.AntiForgeryToken()
         <input type="hidden" name="flow" value="@Model">
         @if (ViewBag.ReturnUrl is string returnUrl && Url.IsLocalUrl(returnUrl))
         {
@@ -24,6 +25,6 @@
     </form>
     @if (!available)
     {
-        <p class="google-choice-note">Google sign-in is currently unavailable.</p>
+        <p class="google-choice-note">Google sign-in needs a Google Cloud Web OAuth client. Configure it in Admin → Settings, then restart Stock Mind.</p>
     }
 </div>

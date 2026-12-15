@@ -9,11 +9,12 @@
 <link rel="stylesheet" href="~/css/stock-brand.css" asp-append-version="true">
 <link rel="stylesheet" href="~/components/footer.css" asp-append-version="true">
 @await RenderSectionAsync("Styles", required: false)
+<link rel="stylesheet" href="/github-assets/design-system.css?v=stockmind-design-1">
 </head>
 <body>
 <partial name="_StockNavigation" />
 <main class="wrap main">
-@if (OperationNotice.Text(Context.Request.Query["notice"].ToString()) is string notice) { <p class="notice" role="status">@notice</p> }
+<partial name="_OperationNoticeModal" />
 @RenderBody()
 </main>
 <partial name="_StockFooter" />

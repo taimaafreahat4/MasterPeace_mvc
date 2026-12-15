@@ -31,10 +31,32 @@ internal static class Commerce
 
     public static int UnitsPerPurchase(Listing listing) => listing.SellingMethod == "whole_lot" ? listing.LotUnits!.Value : 1;
 
+    private static int UnreservedUnits(Listing listing) => Math.Max(0, Math.Min(listing.ListingQuantity,
+        (listing.Product.Inventory?.AvailableQuantity ?? 0) - (listing.Product.Inventory?.ReservedQuantity ?? 0)));
+
+    // Resolve the same location limits as checkout in one query for all visible lines.
+    public static async Task<Dictionary<long, int>> AvailableUnitsAsync(StockMindDb db, IEnumerable<Listing> listings)
+    {
+        var rows = listings.ToArray();
+        var units = rows.ToDictionary(l => l.ListingId, UnreservedUnits);
+        var located = rows.Where(l => l.FulfillmentLocationId.HasValue).ToArray();
+        if (located.Length == 0) return units;
+        var ids = located.Select(l => l.ListingId).ToArray();
+        var stock = await db.Listings.Where(l => ids.Contains(l.ListingId))
+            .Select(l => new {
+                l.ListingId,
+                Remaining = l.FulfillmentLocation!.ProductInventories
+                    .Where(i => i.ProductId == l.ProductId && i.Location.IsActive && i.Location.SellerId == l.Product.SellerId)
+                    .Select(i => i.AvailableQuantity - i.ReservedQuantity).FirstOrDefault()
+            }).ToDictionaryAsync(l => l.ListingId, l => l.Remaining);
+        foreach (var row in located)
+            units[row.ListingId] = Math.Max(0, Math.Min(units[row.ListingId], stock.GetValueOrDefault(row.ListingId)));
+        return units;
+    }
+
     public static bool InStock(Listing listing, int quantity) =>
         quantity >= Minimum(listing) && (listing.SellingMethod != "whole_lot" || quantity == 1)
-        && (long)quantity * UnitsPerPurchase(listing) <= Math.Min(listing.ListingQuantity,
-            Math.Max(0, (listing.Product.Inventory?.AvailableQuantity ?? 0) - (listing.Product.Inventory?.ReservedQuantity ?? 0)));
+        && (long)quantity * UnitsPerPurchase(listing) <= UnreservedUnits(listing);
 
     public static async Task<bool> CanFulfillAsync(StockMindDb db, Listing listing, int quantity,
         CancellationToken cancellationToken = default)

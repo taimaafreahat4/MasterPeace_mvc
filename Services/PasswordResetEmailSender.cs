@@ -13,15 +13,21 @@ namespace StockMind.Services;
 public interface IPasswordResetEmailSender
 {
     Task<string?> GetConfigurationIssueAsync(CancellationToken cancellationToken);
+    Task<string?> CheckConnectionAsync(CancellationToken cancellationToken);
     Task SendAsync(string recipient, string displayName, string resetUrl, CancellationToken cancellationToken);
+    Task SendPasswordChangedAsync(string recipient, string displayName, CancellationToken cancellationToken);
     Task SendTestAsync(CancellationToken cancellationToken);
 }
 
 public sealed class SmtpPasswordResetEmailSender(
     IConfiguration configuration,
     StockMindDb db,
-    IDataProtectionProvider dataProtection) : IPasswordResetEmailSender
+    IDataProtectionProvider dataProtection) : IPasswordResetEmailSender, IDisposable
 {
+    // A prepared SMTP connection belongs to one request only.
+    private MailKitSmtpClient? preparedClient;
+    public void Dispose() => preparedClient?.Dispose();
+
     private readonly IDataProtector secretProtector = dataProtection.CreateProtector("StockMind.Admin.EmailDelivery.SmtpPassword.v1");
     private Task<(DeliverySettings? Settings, string? Issue)>? settingsTask;
 
@@ -30,16 +36,40 @@ public sealed class SmtpPasswordResetEmailSender(
 
     public async Task SendAsync(string recipient, string displayName, string resetUrl, CancellationToken cancellationToken)
     {
-        var settings = (await GetSettingsAsync(cancellationToken)).Settings
-            ?? throw new InvalidOperationException("Password reset email has not been configured.");
+        var loaded = await GetSettingsAsync(cancellationToken);
+        var settings = loaded.Settings ?? throw new InvalidOperationException(loaded.Issue);
+        const string expiry = "This link expires in 30 minutes and can be used once.";
+        const string safety = "If you didn’t request this change, you can ignore this email.";
         using var message = new MailMessage(settings.From, new MailAddress(recipient))
         {
-            Subject = "Reset your Stock Mind password",
-            Body = $"Hello {displayName},\n\nUse this link to set a new password for Stock Mind:\n{resetUrl}\n\nThe link expires in 30 minutes and can be used once. If you did not request it, ignore this email."
+            Subject = "Reset your Stock Mind password | إعادة تعيين كلمة المرور",
+            Body = $"Hello {displayName},\n\nReset your Stock Mind password using the link below.\n{resetUrl}\n\n{expiry} {safety}\n\nاستخدم الرابط أعلاه لتعيين كلمة مرور جديدة. الرابط صالح لمرة واحدة لمدة 30 دقيقة."
         };
-        message.AlternateViews.Add(AlternateView.CreateAlternateViewFromString(
-            $"<p>Hello {WebUtility.HtmlEncode(displayName)},</p><p>Use the link below to set a new password for Stock Mind.</p><p><a href=\"{WebUtility.HtmlEncode(resetUrl)}\">Set a new password</a></p><p>The link expires in 30 minutes and can be used once. If you did not request it, ignore this email.</p>",
-            System.Text.Encoding.UTF8, "text/html"));
+        var url = WebUtility.HtmlEncode(resetUrl);
+        var html = $"""
+            <div style="max-width:520px;margin:auto;padding:28px;font:16px/1.6 Arial,sans-serif;color:#071735">
+              <b style="font-size:22px">Stock<span style="color:#7030d4">Mind</span></b>
+              <h2>Reset your password</h2>
+              <p>Hello {WebUtility.HtmlEncode(displayName)},</p>
+              <p>{expiry} {safety}</p>
+              <p lang="ar" dir="rtl">لتعيين كلمة مرور جديدة، اضغط على الزر أدناه. الرابط صالح لمرة واحدة لمدة 30 دقيقة. إذا لم تطلب التغيير، يمكنك تجاهل الرسالة.</p>
+              <a href="{url}" style="display:inline-block;background:#6526c8;color:white;text-decoration:none;padding:14px 20px;border-radius:12px;font-weight:bold">Set a new password · تعيين كلمة مرور جديدة</a>
+              <p style="font-size:13px;word-break:break-all"><a href="{url}">{url}</a></p>
+            </div>
+            """;
+        message.AlternateViews.Add(AlternateView.CreateAlternateViewFromString(html, System.Text.Encoding.UTF8, "text/html"));
+        await DeliverAsync(message, settings, cancellationToken);
+    }
+
+    public async Task SendPasswordChangedAsync(string recipient, string displayName, CancellationToken cancellationToken)
+    {
+        var (settings, issue) = await GetSettingsAsync(cancellationToken);
+        if (settings is null) throw new InvalidOperationException(issue);
+        using var message = new MailMessage(settings.From, new MailAddress(recipient))
+        {
+            Subject = "Your Stock Mind password was changed",
+            Body = $"Hello {displayName},\n\nYour Stock Mind password was changed successfully. If you did not make this change, contact support immediately.\n\nتم تغيير كلمة مرور حسابك في Stock Mind. إذا لم تقم بهذا التغيير، تواصل مع الدعم فورًا."
+        };
         await DeliverAsync(message, settings, cancellationToken);
     }
 
@@ -55,20 +85,56 @@ public sealed class SmtpPasswordResetEmailSender(
         await DeliverAsync(message, settings, cancellationToken);
     }
 
-    private static async Task DeliverAsync(MailMessage message, DeliverySettings settings, CancellationToken cancellationToken)
+    public async Task<string?> CheckConnectionAsync(CancellationToken cancellationToken)
+    {
+        var (settings, issue) = await GetSettingsAsync(cancellationToken);
+        if (settings is null) return issue;
+        try
+        {
+            await DeliverAsync(null, settings, cancellationToken);
+            return null;
+        }
+        catch (SmtpException ex) { return DeliveryError(ex); }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            return "The SMTP server did not respond in time. Check the host, port, and network connection.";
+        }
+    }
+
+    internal static string DeliveryError(SmtpException error) => error.InnerException switch
+    {
+        SslHandshakeException => "Stock Mind could not establish an encrypted connection to the mail server. Check TLS and the network on the computer running Stock Mind.",
+        AuthenticationException or MailKit.Net.Smtp.SmtpCommandException { StatusCode: MailKit.Net.Smtp.SmtpStatusCode.AuthenticationRequired }
+            => "The mail server rejected the SMTP sign-in. Check the username and app password.",
+        SocketException => "Could not connect to the mail server. Check the SMTP host, port and network.",
+        MailKit.Net.Smtp.SmtpCommandException ex => $"The mail server rejected the message (SMTP {(int)ex.StatusCode}). Check the sender address and sending limits.",
+        MailKit.Net.Smtp.SmtpProtocolException => "The mail server closed the SMTP connection. Check the port and TLS settings.",
+        _ => "The mail server could not accept the test message. Check the SMTP host, port, TLS, and sender address."
+    };
+
+    private async Task DeliverAsync(MailMessage? message, DeliverySettings settings, CancellationToken cancellationToken)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(25));
         try
         {
-            using var client = await ConnectWithFallbackAsync(settings, timeout.Token);
-            if (settings.Credentials is { } credentials)
-                await client.AuthenticateAsync(credentials, timeout.Token);
-            var request = new MailKit.SendRequest(MimeMessage.CreateFromMailMessage(message));
-            await client.SendAsync(FormatOptions.Default, request, timeout.Token);
+            var client = preparedClient ??= await ConnectWithFallbackAsync(settings, timeout.Token);
+            if (!client.IsAuthenticated && settings.Credentials is { } credentials)
+            {
+                if (IsGmailHost(settings.Host) && client.IsSecure && client.AuthenticationMechanisms.Contains("LOGIN"))
+                    await client.AuthenticateAsync(new SaslMechanismLogin(credentials), timeout.Token);
+                else
+                    await client.AuthenticateAsync(credentials, timeout.Token);
+            }
+            if (message is not null)
+            {
+                using var mime = MimeMessage.CreateFromMailMessage(message);
+                await client.SendAsync(FormatOptions.Default, new MailKit.SendRequest(mime), timeout.Token);
+            }
         }
         catch (Exception ex) when (ex is AuthenticationException or SslHandshakeException
-            or MailKit.Net.Smtp.SmtpCommandException or SocketException or IOException or NotSupportedException)
+            or MailKit.Net.Smtp.SmtpCommandException or MailKit.Net.Smtp.SmtpProtocolException
+            or SocketException or IOException or NotSupportedException)
         {
             throw new SmtpException("SMTP delivery failed.", ex);
         }
@@ -82,7 +148,7 @@ public sealed class SmtpPasswordResetEmailSender(
     {
         var security = settings.Port == 465 ? SecureSocketOptions.SslOnConnect
             : settings.EnableSsl ? SecureSocketOptions.StartTls : SecureSocketOptions.None;
-        if (!IsGmailHost(settings.Host) || settings.Port != 587)
+        if (!IsGmailHost(settings.Host))
             return await ConnectAsync(settings.Host, settings.Port, security, cancellationToken);
 
         using var firstAttempt = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -92,10 +158,12 @@ public sealed class SmtpPasswordResetEmailSender(
             return await ConnectAsync(settings.Host, settings.Port, security, firstAttempt.Token);
         }
         catch (Exception ex) when (!cancellationToken.IsCancellationRequested
-            && (ex is TimeoutException || ex is OperationCanceledException && firstAttempt.IsCancellationRequested))
+            && (ex is TimeoutException or SocketException || ex is OperationCanceledException && firstAttempt.IsCancellationRequested))
         {
             // Retry only before authentication or message submission.
-            return await ConnectAsync(settings.Host, 465, SecureSocketOptions.SslOnConnect, cancellationToken);
+            return settings.Port == 587
+                ? await ConnectAsync(settings.Host, 465, SecureSocketOptions.SslOnConnect, cancellationToken)
+                : await ConnectAsync(settings.Host, 587, SecureSocketOptions.StartTls, cancellationToken);
         }
     }
 
@@ -154,10 +222,15 @@ public sealed class SmtpPasswordResetEmailSender(
         var values = await db.SiteSettings.AsNoTracking().Where(setting => keys.Contains(setting.SettingKey))
             .ToDictionaryAsync(setting => setting.SettingKey, setting => setting.SettingValue, cancellationToken);
 
+        // Environment variables and User Secrets are deployment-owned settings.
+        // Prefer them so password recovery does not depend on an administrator
+        // editing the site settings page; retain saved settings for existing installs.
         string? Value(string databaseKey, string configurationKey) =>
-            values.TryGetValue(databaseKey, out var stored) && !string.IsNullOrWhiteSpace(stored)
-                ? stored
-                : configuration[configurationKey];
+            !string.IsNullOrWhiteSpace(configuration[configurationKey])
+                ? configuration[configurationKey]
+                : values.TryGetValue(databaseKey, out var stored) && !string.IsNullOrWhiteSpace(stored)
+                    ? stored
+                    : null;
 
         var rawHost = Value("email.smtp.host", "Smtp:Host");
         var from = Value("email.smtp.from", "Smtp:From");
@@ -190,7 +263,8 @@ public sealed class SmtpPasswordResetEmailSender(
             return (new(host.Trim(), port, fromAddress, enableSsl, null), null);
 
         var password = configuration["Smtp:Password"];
-        if (values.TryGetValue("email.smtp.password.protected", out var protectedPassword)
+        if (string.IsNullOrWhiteSpace(password)
+            && values.TryGetValue("email.smtp.password.protected", out var protectedPassword)
             && !string.IsNullOrWhiteSpace(protectedPassword))
         {
             try

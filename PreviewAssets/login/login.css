@@ -183,7 +183,7 @@ body.done .near-lane.loop-lane{ opacity:1; }
     position:relative; z-index:5;
     min-height:100vh;
     display:grid; place-items:center;
-    padding:76px 16px;
+    padding:96px 16px 44px;
     --drop:0px;
 }
 
@@ -356,7 +356,7 @@ body.done .hero-box{ display:none; }
 body.done .card-clip{ clip-path:none; }
 
 .card-wrap{
-    position:relative; width:min(440px,92vw);
+    position:relative; width:min(454px, calc(100vw - 36px));
     opacity:0; pointer-events:none;
     transform:translateY(60px) scale(.2);
 }
@@ -392,7 +392,7 @@ body.skipped .card-clip{ clip-path:none; }
 
 .login-card{
     position:relative; z-index:1;
-    padding:34px 36px 26px;
+    padding:26px 32px 22px;
     background:rgba(255,255,255,.97);
     border-radius:32px;
     box-shadow:0 40px 90px rgba(10,5,50,.45);
@@ -709,5 +709,26 @@ body.done .replay{ opacity:1; pointer-events:auto; }
 .role-icon svg{
     width:20px;
     height:20px;
+}
+.stage .login-card h2 { font-size:27px; line-height:1.35; }
+.login-card .sub { color:#526080; font-size:13px; line-height:1.55; }
+.login-card .roles { margin:16px 0 12px; }
+.login-card .role { height:70px; }
+.login-card .login-btn { height:48px; margin-top:14px; }
+.login-card .field input { height:54px; direction:ltr; }
+.login-card .field input:focus-visible { outline-offset:2px; }
+.login-card .field label { color:#607094; }
+.login-card .form-error.show { max-height:none; }
+.login-card .field { scroll-margin-top:100px; }
+.login-card #showPassword { top:7px; }
+.login-card:lang(ar) .role-slider { left:auto;right:6px;transform:translateX(calc(var(--i) * (-100% - 6px))); }
+.login-card:lang(ar) .field label { left:auto;right:48px; }
+.login-card:lang(ar) .field .ico { left:auto;right:16px; }
+.login-card:lang(ar) #showPassword { left:9px;right:auto; }
+.login-card:lang(ar) .forgot-password-link { margin-inline:auto 0; }
+@media(max-width:480px) {
+    .stage { padding:86px 16px 60px; }
+    .stage .login-card {padding:22px 18px;}
+    .stage .login-card h2 { font-size:24px; }
 }
 .forgot-password-link{display:block;width:max-content;margin:8px 0 0 auto;color:var(--p);font-size:12px;font-weight:700;text-decoration:none}.forgot-password-link:hover{text-decoration:underline}.login-success{margin:12px 0;padding:10px 12px;border:1px solid #ccebdc;border-radius:11px;background:#effaf4;color:#19744f;font-size:12px;line-height:1.5}

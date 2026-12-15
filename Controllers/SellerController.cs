@@ -10,7 +10,8 @@ using StockMind.Services;
 namespace StockMind.Controllers;
 
 [Authorize(Roles = "seller")]
-public sealed partial class SellerController(StockMindDb db, IWebHostEnvironment environment, BusinessCalendar calendar, JoPaccPaymentService joPacc) : StockController
+public sealed partial class SellerController(StockMindDb db, IWebHostEnvironment environment, BusinessCalendar calendar,
+    JoPaccPaymentService joPacc, PayPalPaymentService payPal) : StockController
 {
     public override async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {

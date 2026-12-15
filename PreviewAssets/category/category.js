@@ -33,10 +33,13 @@ document.addEventListener("DOMContentLoaded", () => {
     const backToProducts = $("#backToProducts");
 
     const detailsCategory = $("#detailsCategory");
+    const detailsProductName = $("#detailsProductName");
+    const detailsDescription = $("#detailsDescription");
     const detailsCategoryName = $("#detailsCategoryName");
     const detailsBrand = $("#detailsBrand");
     const detailsMinimum = $("#detailsMinimum");
     const minimumOrderText = $("#minimumOrderText");
+    const availableStockText = $("#availableStockText");
     const quantityMinimum = $("#quantityMinimum");
 
     const detailsEmoji = $("#detailsEmoji");
@@ -62,7 +65,8 @@ document.addEventListener("DOMContentLoaded", () => {
     // CATEGORIES
     // =========================
 
-    const categoryNames = {
+    const databaseMarket = window.stockMindMarket;
+    const categoryNames = databaseMarket ? Object.fromEntries(databaseMarket.categories.map(category => [String(category.id), category.name])) : {
         clothing: "Clothing",
         shoes: "Shoes",
         cosmetics: "Cosmetics",
@@ -139,7 +143,6 @@ document.addEventListener("DOMContentLoaded", () => {
         return aliases[category] || (category ? "other" : "");
     }
 
-    const databaseMarket = window.stockMindMarket;
     const listingsKey = "stockMindMarketplaceListings";
 
     function readListings(key) {
@@ -161,7 +164,7 @@ document.addEventListener("DOMContentLoaded", () => {
         .filter(item => item?.id && item.sellerListed && item.approvalStatus === "approved");
 
     approvedListings.forEach(item => {
-        const category = normalizeCategory(item.category || item.categoryName) || (databaseMarket ? "other" : null);
+        const category = databaseMarket ? String(item.categoryId) : normalizeCategory(item.category || item.categoryName);
         if (!Object.hasOwn(categoryProducts, category)) return;
 
         const legacy = legacyListings.get(String(item.id));
@@ -432,7 +435,7 @@ document.addEventListener("DOMContentLoaded", () => {
         categoryButtons.forEach(button => {
             const selected = button.dataset.category === category;
             button.classList.toggle("active", selected);
-            button.setAttribute("aria-pressed", String(selected));
+            if (!button.hasAttribute("data-catalog-category")) button.setAttribute("aria-pressed", String(selected));
         });
         if (resultsTitle) resultsTitle.textContent = categoryNames[category] || "All products";
 
@@ -907,6 +910,15 @@ imageBox.appendChild(favoriteButton);
             detailsCategory.textContent = categoryNames[category] || category;
         }
 
+        if (detailsProductName) {
+            detailsProductName.textContent = product.name || "Product";
+        }
+
+        if (detailsDescription) {
+            detailsDescription.textContent = product.description ||
+                "Review the price, available stock, and order size before adding this item to your cart.";
+        }
+
         if (detailsCategoryName) {
             detailsCategoryName.textContent =
                 categoryNames[category] || category;
@@ -930,6 +942,11 @@ imageBox.appendChild(favoriteButton);
                 : product.sellerProduct
                 ? `Minimum ${getMinimum(product)} unit${getMinimum(product) === 1 ? "" : "s"}`
                 : `${getMinimum(product)} units`;
+        }
+
+        if (availableStockText) {
+            const available = Math.max(0, Math.floor(Number(product.quantity) || 0));
+            availableStockText.textContent = `${available.toLocaleString()} unit${available === 1 ? "" : "s"}`;
         }
 
         if (quantityMinimum) {
@@ -1111,6 +1128,7 @@ imageBox.appendChild(favoriteButton);
     // =========================
 
     categoryButtons.forEach(button => {
+        if (button.hasAttribute("data-catalog-category")) return;
         button.addEventListener("click", () => {
             categoryButtons.forEach(item => {
                 item.classList.remove("active");
@@ -1145,5 +1163,10 @@ imageBox.appendChild(favoriteButton);
     // =========================
 
     const requestedCategory = new URLSearchParams(location.search).get("category");
-    showProducts(normalizeCategory(requestedCategory) || "all");
+    const initialCategory = databaseMarket
+        ? String(databaseMarket.initialCategoryId ?? Object.keys(categoryNames).find(key => requestedCategory
+            && normalizeCategory(categoryNames[key]) !== "other"
+            && normalizeCategory(categoryNames[key]) === normalizeCategory(requestedCategory)) ?? "all")
+        : normalizeCategory(requestedCategory) || "all";
+    showProducts(initialCategory);
 });

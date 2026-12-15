@@ -19,8 +19,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="@Asset("login.css?v=role-required-2", "login/login.css?v=role-required-2")">
-    <link rel="stylesheet" href="@Asset("../responsive.css?v=site-responsive-2", "responsive.css?v=site-responsive-2")">
+<link rel="stylesheet" href="@Asset("login.css?v=auth-3", "login/login.css?v=auth-3")">
+    <link rel="stylesheet" href="@Asset("../responsive.css?v=stockmind-design-1", "responsive.css?v=stockmind-design-1")">
     @if (Model is not null) { <link rel="stylesheet" href="@Asset("google-account.css", "login/google-account.css")"> }
 </head>
 
@@ -198,7 +198,7 @@ else
                         </button>
                     </div>
 
-                    @if (Model is not null) { <a class="forgot-password-link" href="@Url.Action("ForgotPassword", "Account", new { email = Model.Email })">Forgot password?</a> }
+                    @if (Model is not null) { <a class="forgot-password-link" href="@Url.Action("ForgotPassword", "Account")">Forgot password?</a> }
 
                     <div class="form-error @(error is null ? null : "show")" id="formError" role="alert">@error</div>
 
@@ -240,15 +240,16 @@ else
 
 @if (Model is not null)
 {
-    <script src="@Asset("../components/navbar.js?v=nav-routes-3", "components/navbar.js?v=nav-routes-3")"></script>
+    <script src="@Asset("../components/navbar.js?v=nav-language-2", "components/navbar.js?v=nav-language-2")"></script>
     <script>initStockMindNavbar();</script>
 }
 
 <script>
-    lucide.createIcons();
+    window.lucide?.createIcons();
 </script>
 <script src="@Asset("../components/site-validation.js", "components/site-validation.js")"></script>
 <script src="@Asset("../seller/stockmind_seller_center/store-profile-data.js?v=store-category-filter-1", "seller/stockmind_seller_center/store-profile-data.js?v=store-category-filter-1")"></script>
-<script src="@Asset("login.js?v=role-required-2", "login/login.js?v=role-required-2")"></script>
+<script src="@Asset("login.js?v=auth-3", "login/login.js?v=auth-3")"></script>
+<script src="@Asset("../components/language.js?v=language-3", "components/language.js?v=language-3")"></script>
 </body>
 </html>

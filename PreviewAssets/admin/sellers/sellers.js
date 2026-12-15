@@ -183,7 +183,7 @@ button.addEventListener("click",()=>{
 
 
 
-    if(status.innerText === "Suspended"){
+    if(status.classList.contains("suspended")){
 
 
         status.innerText =

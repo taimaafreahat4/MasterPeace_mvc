@@ -1,3 +1,5 @@
+@import url("/github-assets/design-system.css");
+
 .google-choice { margin-top: 16px; }
 .google-choice-divider { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; color: #5d6983; font-size: 13px; }
 .google-choice-divider::before, .google-choice-divider::after { flex: 1; height: 1px; background: #dcddec; content: ""; }

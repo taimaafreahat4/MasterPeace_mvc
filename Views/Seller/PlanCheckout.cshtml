@@ -5,6 +5,10 @@
     var plan = plans.Single(p => p.PlanId == Model.PlanId);
     var demo = ViewBag.Demo == true;
     var cliqSandbox = ViewBag.JoPaccSandboxAvailable == true;
+    var paypalAvailable = ViewBag.PayPalAvailable == true;
+    var paypalClientId = ViewBag.PayPalClientId as string;
+    var paypalCurrency = ViewBag.PayPalCurrency as string ?? plan.Currency;
+    var paypalOrderId = ViewBag.PayPalOrderId as string;
     var monthly = plans.FirstOrDefault(p => p.DurationMonths == 1)?.Price ?? 0;
 }
 <!doctype html>
@@ -15,6 +19,11 @@
     <link rel="stylesheet" href="/seller/stockmind_seller_center/subscription-payment.css">
     <link rel="stylesheet" href="/css/stock-brand.css">
     <link rel="stylesheet" href="/components/footer.css">
+    <link rel="stylesheet" href="/github-assets/design-system.css?v=stockmind-design-1">
+    @if (paypalAvailable && !string.IsNullOrWhiteSpace(paypalClientId))
+    {
+        <script defer src="https://www.paypal.com/sdk/js?client-id=@Uri.EscapeDataString(paypalClientId!)&currency=@Uri.EscapeDataString(paypalCurrency)&intent=capture&components=buttons"></script>
+    }
     <script defer src="/seller/stockmind_seller_center/mvc-subscription.js"></script>
 </head>
 <body>
@@ -31,6 +40,7 @@
     </ol>
     <div class="checkout-layout">
         <form class="checkout-card" id="premium-checkout" asp-action="PlanCheckout" method="post" data-invalid="@(!ViewData.ModelState.IsValid ? "true" : "false")">
+            @Html.AntiForgeryToken()
             <input asp-for="CheckoutId" type="hidden"><input asp-for="ProductId" type="hidden">
             @if (!ViewData.ModelState.IsValid) { <div asp-validation-summary="All" class="checkout-error" role="alert"></div> }
             <section class="checkout-stage is-active" data-step="1">
@@ -83,6 +93,14 @@
                         </label>
                         <div class="gateway-note"><strong>Sandbox only</strong><p>This test request does not prove that money reached a merchant. Premium stays pending until payment is verified.</p></div>
                     }
+                    @if (paypalAvailable)
+                    {
+                        <label class="payment-choice payment-choice--paypal">
+                            <input asp-for="PaymentMethod" type="radio" value="paypal">
+                            <span class="payment-choice__icon" aria-hidden="true">P</span>
+                            <span class="payment-choice__copy"><strong>Pay with PayPal</strong><small>Pay securely in PayPal. Your JOD plan total is converted to @paypalCurrency for PayPal; Premium activates only after confirmation.</small></span>
+                        </label>
+                    }
                     @if (!demo)
                     {
                         <label class="payment-choice payment-choice--demo">
@@ -91,6 +109,10 @@
                             <span class="payment-choice__copy"><strong>Manual payment</strong><small>Your access starts once an administrator confirms payment.</small></span>
                         </label>
                     }
+                </div>
+                <div id="paypal-checkout" class="paypal-checkout" data-order-id="@paypalOrderId" data-capture-url="@Url.Action("CapturePayPal", "Seller")" data-checkout-id="@Model.CheckoutId" data-product-id="@Model.ProductId" hidden>
+                    <div id="paypal-button-container"></div>
+                    <p id="paypal-message" class="gateway-note" role="status" aria-live="polite"></p>
                 </div>
                 <label class="confirm-demo"><input asp-for="Confirm" required><span id="payment-consent-text">@(Model.PaymentMethod == "jopacc-cliq" ? "I understand this is a Sandbox request and will not activate Premium by itself." : demo ? "I understand this is a demo order and no payment will be taken." : "I confirm that I want to request this subscription.")</span></label>
                 <div class="checkout-actions"><button class="checkout-button checkout-button--quiet" type="button" data-go="2" hidden>&#8592; Back</button><button class="checkout-button checkout-button--complete" id="complete-checkout" type="submit">@(Model.PaymentMethod == "jopacc-cliq" ? "Start CliQ Sandbox request" : demo ? "Confirm demo order" : "Submit subscription request") &#8594;</button></div>

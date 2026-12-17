@@ -43,8 +43,8 @@ html[data-theme="dark"] .marketplace-page {
 }
 /* Dock the assistant in the gutter instead of covering the last product's actions. */
 @media (max-width: 1999px) {
-    .marketplace-page .customer-ai-launcher { inset-inline-end: 4px; min-height: 64px; }
-    .marketplace-page .customer-ai-launcher-mascot { width: 64px; height: 64px; }
+    .marketplace-page #stockmind-ai-app { --ai-launcher-size: 90px; }
+    .marketplace-page .customer-ai-launcher { inset-inline-end: 4px; }
     .marketplace-page .customer-ai-launcher-caption {
         position: absolute;
         inset-inline-end: 100%;
@@ -61,8 +61,8 @@ html[data-theme="dark"] .marketplace-page {
         color: var(--mp-accent);
     }
 }
-@media (min-width: 1690px) {
-    .marketplace-page .customer-ai-launcher-mascot { width: 96px; height: 96px; }
+@media (min-width: 1690px) and (max-width: 1999px) {
+    .marketplace-page #stockmind-ai-app { --ai-launcher-size: 114px; }
 }
 .mp-shell, .mp-shell * { box-sizing: border-box; min-inline-size: 0; }
 .mp-shell {
@@ -568,7 +568,7 @@ html[data-theme="dark"] .mp-trends:is(:hover,.is-selected) { background: #644419
 }
 @media (max-width: 1100px) {
     .marketplace-page { --mp-width: calc(100% - 108px); }
-    .marketplace-page .customer-ai-launcher-mascot { width: 48px; height: 48px; }
+    .marketplace-page #stockmind-ai-app { --ai-launcher-size: 76px; }
     .mp-benefits { grid-template-columns: repeat(2,minmax(0,1fr)); }
     .marketplace-page .stockmind-nav .nav-inner { width: 96%; gap: 10px; padding-inline: 14px; }
     .marketplace-page .stockmind-nav .nav-links a { font-size: 12px; padding-inline: 7px; }
@@ -593,17 +593,14 @@ html[data-theme="dark"] .mp-trends:is(:hover,.is-selected) { background: #644419
     .marketplace-page { --mp-width: 94%; }
     .marketplace-page .stockmind-nav .nav-inner { width: var(--mp-width); }
     .marketplace-page .customer-ai-launcher {
-        inset-block: 21px auto;
-        inset-inline-end: calc(3% + 59px);
-        min-height: 46px;
+        inset-block-end: max(10px, env(safe-area-inset-bottom));
+        inset-inline-end: 10px;
     }
     .marketplace-page .customer-ai-launcher-caption { display: none; }
 }
 @media (max-width: 640px) {
     .marketplace-page { --mp-width: calc(100% - 28px); }
     .marketplace-page .stockmind-nav { top: 4px; }
-    .marketplace-page .customer-ai-launcher { inset-block-start: 15px; inset-inline-end: 70px; }
-    .marketplace-page .customer-ai-launcher-mascot { width: 44px; height: 44px; }
     .mp-shell { padding-block-start: 15px; }
     .mp-hero { padding: 22px 18px; border-radius: 19px; }
     .marketplace-page .mp-hero h1 { font-size: clamp(27px, 8vw, 36px); }

@@ -50,7 +50,6 @@
                     <div class="buy-field-grid buy-order-fields buy-channel">
                         <label>Where will you sell?
                             <select asp-for="Planning.Channel" required data-sales-channel>
-                                <option value="">Choose a sales channel</option>
                                 <option value="InStore">Physical shop</option>
                                 <option value="StockMind">Online on Stock Mind</option>
                             </select>
@@ -63,11 +62,56 @@
                         <label>Expected selling price (JOD) <input asp-for="SellingPrice" type="number" min=".01" max="100000" step=".01" placeholder="0.00" value="@(Model.SellingPrice > 0 ? Model.SellingPrice.ToString("0.00", CultureInfo.InvariantCulture) : "")" required></label>
                         <label>Supplier lead time (days) <input asp-for="SupplierLeadTimeDays" type="number" min="1" max="365" step="1" required></label>
                     </div>
+                    <section class="buy-photo" data-product-photo data-enhance-url="@Url.Content("~/Purchase/EnhancePhoto")" aria-labelledby="buy-photo-title">
+                        <div class="buy-photo__heading">
+                            <div><h3 id="buy-photo-title">Product photo</h3><p>Clean up the background and gently improve the lighting with AI.</p></div>
+                            <span class="buy-photo__ai"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> AI</span>
+                        </div>
+                        <label class="buy-photo__upload"><span>Choose product photo <strong class="buy-photo__required">Required</strong></span><span class="buy-photo__upload-row"><span class="buy-photo__choose">Select photo</span><span data-photo-filename translate="no">No photo selected</span></span><input asp-for="Photo" accept="image/jpeg,image/png,image/webp" data-photo-input required><small>JPG, PNG or WEBP up to 1.5 MB</small></label>
+                        <span asp-validation-for="Photo" class="text-danger"></span>
+                        <div class="buy-photo__selection" data-photo-selection hidden>
+                            <img data-photo-selected alt="Selected product photo" width="72" height="72">
+                            <div><strong>Photo ready for your analysis</strong><small>You can reopen the editor to adjust or enhance it.</small></div>
+                            <button class="sm-btn sm-btn-secondary" type="button" data-photo-open aria-haspopup="dialog" aria-controls="buy-photo-editor">Edit photo</button>
+                        </div>
+                        <dialog class="buy-photo__dialog" id="buy-photo-editor" data-photo-dialog aria-labelledby="buy-photo-editor-title" aria-describedby="buy-photo-editor-description">
+                        <header class="buy-photo__dialog-header">
+                            <div><h3 id="buy-photo-editor-title">Product photo editor</h3><p id="buy-photo-editor-description">Choose the best version of your product photo before using it in the analysis.</p></div>
+                            <button class="buy-photo__close" type="button" data-photo-close aria-label="Close photo editor"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                        </header>
+                        <div class="buy-photo__dialog-body">
+                        <div class="buy-photo__workspace" data-photo-workspace hidden>
+                            <p>Drag a box around the product in the original photo to exclude unwanted people or objects.</p>
+                            <button class="buy-link" type="button" data-photo-reset-crop>Use full photo</button>
+                            <details class="buy-photo__crop-controls"><summary>Adjust product selection precisely</summary><p>Enter percentages from the left and top of the original photo.</p><div class="buy-field-grid"><label>From left (%) <input type="number" min="0" max="95" value="0" data-photo-crop-x></label><label>From top (%) <input type="number" min="0" max="95" value="0" data-photo-crop-y></label><label>Selection width (%) <input type="number" min="5" max="100" value="100" data-photo-crop-width></label><label>Selection height (%) <input type="number" min="5" max="100" value="100" data-photo-crop-height></label></div></details>
+                            <div class="buy-photo__options">
+                                <label>Background
+                                    <select data-photo-background><option value="white">White studio background</option><option value="transparent">Transparent background</option></select>
+                                </label>
+                                <label class="buy-photo__lighting"><input type="checkbox" data-photo-lighting checked> <span>Improve lighting</span></label>
+                                <label class="buy-photo__lighting"><input type="checkbox" data-photo-auto-focus checked> <span>Automatically focus on the product</span></label>
+                                <button class="sm-btn sm-btn-primary" type="button" data-photo-enhance><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i><span>Enhance with AI</span></button>
+                                <button class="sm-btn sm-btn-secondary" type="button" data-photo-cancel hidden>Cancel</button>
+                            </div>
+                            <div class="buy-photo__comparison">
+                                <figure><figcaption>Original photo</figcaption><div class="buy-photo__image buy-photo__crop" data-photo-crop-stage><img data-photo-original alt="Original product photo" draggable="false"><span data-photo-crop-box hidden></span></div><button class="buy-link" type="button" data-photo-restore hidden>Use original photo</button></figure>
+                                <figure data-photo-result hidden><figcaption>Enhanced preview</figcaption><div class="buy-photo__image"><img data-photo-enhanced alt="AI-enhanced product photo"></div><button class="sm-btn sm-btn-primary" type="button" data-photo-apply>Use enhanced photo</button></figure>
+                            </div>
+                            <p class="buy-photo__note">Automatic framing uses the site's AI provider to locate your product. Background removal runs on this server. Review the product edges and details before using the enhanced photo.</p>
+                        </div>
+                        </div>
+                        <footer class="buy-photo__dialog-footer">
+                            <p class="buy-photo__status" role="status" aria-live="polite" data-photo-dialog-status></p>
+                            <button class="sm-btn sm-btn-secondary" type="button" data-photo-done>Done</button>
+                        </footer>
+                        </dialog>
+                        <p class="buy-photo__status" role="status" aria-live="polite" data-photo-status></p>
+                    </section>
                     <fieldset class="buy-demand-inputs">
                         <legend>Costs after the supplier price</legend>
-                        <p>Enter costs per unit in JOD. Use zero for a cost you do not pay.</p>
+                        <p>Enter inbound shipping as one total for the entire shipment. Stock Mind divides it by the planned quantity when estimating a per-unit cost.</p>
                         <div class="buy-field-grid">
-                            <label>Inbound freight and costs <input asp-for="Planning.InboundPerUnit" type="number" min="0" max="100000" step=".01" required></label>
+                            <label>Inbound shipping for the full shipment (JOD) <input asp-for="Planning.InboundTotal" type="number" min="0" max="100000" step=".01" required></label>
                             <label>Expected returns (%) <input asp-for="Planning.ReturnRatePercent" type="number" min="0" max="100" step=".01" required></label>
                         </div>
                         <div class="buy-field-grid" data-online-fields>
@@ -188,7 +232,7 @@
                     <label>Shelf life left at arrival (days) <input asp-for="Planning.ShelfDaysOnArrival" type="number" min="0" max="3650"><small>Leave blank when expiry does not apply or is unknown.</small></label>
                     <label>Store type <input asp-for="StoreType"></label>
                     <label>Target customers <input asp-for="TargetCustomers"></label>
-                    <label>Product photo <input asp-for="Photo" accept="image/jpeg,image/png,image/webp"><small>JPG, PNG or WEBP up to 1.5 MB</small></label>
+
                 </div>
             </div>
         </details>
@@ -220,6 +264,7 @@
             <p>Your reports will appear here after you analyze an order.</p>
         }
     </section>
-    <p class="buy-disclaimer" lang="en">@PurchaseDecisionDetails.Disclaimer <span lang="ar" dir="rtl">هذا تحليل مساعد وليس ضماناً للمبيعات.</span></p>
+    <p class="buy-disclaimer">@PurchaseDecisionDetails.Disclaimer</p>
 </div>
 <script defer src="~/seller/stockmind_seller_center/mvc-analysis.js" asp-append-version="true"></script>
+<script defer src="~/seller/stockmind_seller_center/product-photo.js" asp-append-version="true"></script>

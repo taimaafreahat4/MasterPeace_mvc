@@ -1,0 +1,132 @@
+@model InvoiceDetail
+@inject StockMind.Data.BusinessCalendar Calendar
+@{
+    var summary = Model.Summary;
+    ViewData["Title"] = summary.Number;
+    var paidAt = Calendar.ToLocal(summary.PaidAt);
+    var method = summary.Method switch
+    {
+        "paypal" => "PayPal",
+        "cash_on_delivery" => "Cash on delivery",
+        "manual" => "Manual payment",
+        _ => summary.Method.Replace('_', ' ')
+    };
+    var stores = Model.Lines.Select(line => line.Store).Where(name => !string.IsNullOrWhiteSpace(name)).Distinct().ToArray();
+    string Money(decimal amount) => $"{summary.Currency.Trim()} {amount:N2}";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/invoices.css" asp-append-version="true">
+}
+
+<section class="invoice-page invoice-detail-page">
+    <nav class="invoice-document-actions" aria-label="Invoice actions">
+        <a class="invoice-link" asp-action="Index">
+            <i class="bi bi-arrow-left invoice-directional" aria-hidden="true"></i><span>All invoices</span>
+        </a>
+        @if (Model.OrderId is long orderId)
+        {
+            <a class="invoice-button invoice-button-outline" asp-controller="Orders" asp-action="Details" asp-route-id="@orderId">Order details</a>
+        }
+        <button class="invoice-button" type="button" onclick="window.print()">
+            <i class="bi bi-printer" aria-hidden="true"></i><span>Print / Save PDF</span>
+        </button>
+    </nav>
+
+    <article class="invoice-document" aria-labelledby="invoice-title">
+        <header class="invoice-document-header">
+            <div class="invoice-brand" dir="ltr" translate="no">
+                <img src="/github-assets/components/logo.png" alt="" width="48" height="48">
+                <strong>Stock<span>Mind</span></strong>
+            </div>
+            <div>
+                <h1 id="invoice-title">Payment invoice</h1>
+                <span class="invoice-paid"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> <span>Paid</span></span>
+            </div>
+        </header>
+
+        <dl class="invoice-metadata">
+            <div><dt>Invoice number</dt><dd><bdi>@summary.Number</bdi></dd></div>
+            <div><dt>Paid on</dt><dd><time datetime="@paidAt.ToString("yyyy-MM-dd")">@paidAt.ToString("dd MMM yyyy")</time></dd></div>
+            <div><dt>Payment method</dt><dd>@method</dd></div>
+            @if (summary.OrderNumber is not null)
+            {
+                <div><dt>Order number</dt><dd><bdi>@summary.OrderNumber</bdi></dd></div>
+            }
+            else
+            {
+                <div><dt>Subscription plan</dt><dd><bdi>@summary.PlanName</bdi></dd></div>
+            }
+        </dl>
+
+        <div class="invoice-party-grid">
+            <section class="invoice-party">
+                <h2><i class="bi bi-person" aria-hidden="true"></i> <span>Billed to</span></h2>
+                <strong dir="auto">@Model.BillTo</strong>
+                @if (!string.IsNullOrWhiteSpace(Model.Address))
+                {
+                    <p dir="auto">@Model.Address</p>
+                }
+            </section>
+            <section class="invoice-party">
+                <h2><i class="bi bi-shop" aria-hidden="true"></i> <span>Seller information</span></h2>
+                @if (stores.Length > 0)
+                {
+                    <strong dir="auto">@string.Join(" · ", stores)</strong>
+                    <p>Sold through StockMind Marketplace</p>
+                }
+                else
+                {
+                    <strong translate="no">StockMind</strong>
+                }
+            </section>
+        </div>
+
+        <div class="invoice-lines">
+            <table>
+                <caption class="invoice-sr-only">Invoice items</caption>
+                <thead><tr><th scope="col">Item</th><th scope="col">Quantity</th><th scope="col">Unit price</th><th scope="col">Total</th></tr></thead>
+                <tbody>
+                    @foreach (var item in Model.Lines)
+                    {
+                        <tr>
+                            <th scope="row">
+                                <span dir="auto">@item.Name</span>
+                                @if (item.Store is not null && stores.Length > 1)
+                                {
+                                    <small dir="auto">@item.Store</small>
+                                }
+                            </th>
+                            <td>
+                                <bdi>@item.Quantity.ToString("N0")</bdi>
+                                @if (item.UnitsPerLot is int units)
+                                {
+                                    <small><span>Units per lot</span> <bdi>@units</bdi></small>
+                                }
+                            </td>
+                            <td><bdi>@Money(item.UnitPrice)</bdi></td>
+                            <td><bdi>@Money(item.Total)</bdi></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <dl class="invoice-totals">
+            <div><dt>Subtotal</dt><dd><bdi>@Money(Model.Subtotal)</bdi></dd></div>
+            @if (Model.Shipping != 0)
+            {
+                <div><dt>Shipping</dt><dd><bdi>@Money(Model.Shipping)</bdi></dd></div>
+            }
+            @if (Model.ServiceFee != 0)
+            {
+                <div><dt>Service fee</dt><dd><bdi>@Money(Model.ServiceFee)</bdi></dd></div>
+            }
+            @if (Model.Total != summary.Amount)
+            {
+                <div><dt>Order total</dt><dd><bdi>@Money(Model.Total)</bdi></dd></div>
+            }
+            <div class="invoice-total"><dt>Amount paid</dt><dd><bdi>@Money(summary.Amount)</bdi></dd></div>
+        </dl>
+    </article>
+</section>

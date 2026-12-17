@@ -156,6 +156,8 @@ public sealed class PurchaseController(StockMindDb db, IWebHostEnvironment envir
         if (substitute?.FreeUnits is null && !form.Planning.CurrentStockUnits.HasValue)
             ModelState.AddModelError("Planning.CurrentStockUnits", "Enter your unreserved equivalent stock. Use 0 if you have none.");
         var (photo, type) = await SellerAnalysisPhoto.ReadAsync(form.Photo, cancellationToken);
+        if (form.Photo is null)
+            ModelState.AddModelError(nameof(form.Photo), "Add a product photo before running the analysis.");
         if (form.Photo is not null && type is null)
             ModelState.AddModelError(nameof(form.Photo), "Choose a JPG, PNG or WEBP image up to 1.5 MB.");
         if (!ModelState.IsValid) return await Show(form, sellerId, storeCategory);

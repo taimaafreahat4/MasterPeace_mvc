@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@@1.11.3/font/bootstrap-icons.min.css">
   <link rel="stylesheet" href="@Asset("../components/admin-theme.css", "admin/components/admin-theme.css")">
   <link rel="stylesheet" href="@Asset("financial-overview.css", "admin/dashboard/financial-overview.css")">
-  <script src="@Asset("../components/language.js?v=language-3", "components/language.js?v=language-3")"></script>
+  <script src="@Asset("../components/language.js?v=photo-editor-1", "components/language.js?v=photo-editor-1")"></script>
 </head>
 <body class="admin-dashboard-page admin-theme">
   <div id="sidebar">@if (Model is not null) { @await Html.PartialAsync("~/Views/Shared/_OriginalAdminSidebar.cshtml", "dashboard") }</div>
@@ -80,7 +80,7 @@
     </section>
     <p class="dashboard-note"><span><i class="bi bi-info-circle" aria-hidden="true"></i></span> Revenue totals are read from verified paid order entries and subscription payments. Demo subscription payments are excluded; cash-on-delivery orders count after an administrator confirms receipt.</p>
   </main>
-  
+
 @if (Model is null) {
   <script>fetch("../components/sidebar.html?v=rail-2").then(r=>r.text()).then(html=>{document.getElementById("sidebar").innerHTML=html;document.dispatchEvent(new Event("adminSidebarReady"));}).catch(()=>{});</script>
   <script src="../components/sidebar.js?v=rail-2"></script><script src="../../seller/stockmind_seller_center/seller-data.js?v=approved-demo-1"></script><script src="dashboard.js"></script>

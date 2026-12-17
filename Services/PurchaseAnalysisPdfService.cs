@@ -70,7 +70,8 @@ public sealed class PurchaseAnalysisPdfService
                         Detail(details, "Full order cost", Money(report.Investment));
                         if (report.Details is { } economics)
                         {
-                            Detail(details, "Inbound costs per unit", Money(economics.Inputs.InboundPerUnit));
+                            Detail(details, "Inbound shipping for the full shipment", Money(economics.Economics.InboundShipmentCost));
+                            Detail(details, "Shipping allocated per unit", Money(economics.Economics.InboundPerUnit));
                             Detail(details, $"Platform fee per unit ({economics.Economics.PlatformRatePercent:N0}%)", Money(economics.Economics.PlatformFeePerUnit));
                             Detail(details, "Seller delivery per unit", Money(economics.Economics.DeliveryPerUnit));
                             Detail(details, "Amount set aside for returns per item", Money(economics.Economics.ReturnReservePerUnit));

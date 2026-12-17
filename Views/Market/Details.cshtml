@@ -31,22 +31,14 @@
         <img src="@(image ?? "/github-assets/Images/product-placeholder.svg")" referrerpolicy="no-referrer"
              data-market-image data-fallback="/github-assets/Images/product-placeholder.svg" alt="@product.ProductName" fetchpriority="high">
         <span class="mp-offer-badge @(wholeLot ? "is-lot" : null)">@(wholeLot ? "Whole lot" : "Per unit")</span>
-        @if (User.IsInRole("buyer"))
-        {
-            <form asp-action="Favorite" method="post" data-market-favorite="toggle">
-                <input type="hidden" name="id" value="@Model.ListingId">
-                <input type="hidden" name="returnUrl" value="@returnUrl">
-                <input type="hidden" name="remove" value="@(liked ? "true" : "false")">
-                <button class="mp-favorite @(liked ? "is-saved" : null)" type="submit" aria-pressed="@(liked ? "true" : "false")" aria-label="Save to favorites" title="Save to favorites">
-                    <i class="bi @(liked ? "bi-heart-fill" : "bi-heart")" aria-hidden="true"></i>
-                </button>
-            </form>
-        }
-        else if (User.Identity?.IsAuthenticated != true)
-        {
-            <a class="mp-favorite" asp-controller="Account" asp-action="Login" asp-route-returnUrl="@returnUrl"
-               aria-label="Sign in to save to favorites" title="Sign in to save to favorites"><i class="bi bi-heart"></i></a>
-        }
+        <form asp-action="Favorite" method="post" data-market-favorite="toggle">
+            <input type="hidden" name="id" value="@Model.ListingId">
+            <input type="hidden" name="returnUrl" value="@returnUrl">
+            <input type="hidden" name="remove" value="@(liked ? "true" : "false")">
+            <button class="mp-favorite @(liked ? "is-saved" : null)" type="submit" aria-pressed="@(liked ? "true" : "false")" aria-label="Save to favorites" title="Save to favorites">
+                <i class="bi @(liked ? "bi-heart-fill" : "bi-heart")" aria-hidden="true"></i>
+            </button>
+        </form>
         @if (image?.StartsWith("/catalog/demo/", StringComparison.Ordinal) == true)
         {
             <span class="mp-demo-photo">Sample catalog photo</span>

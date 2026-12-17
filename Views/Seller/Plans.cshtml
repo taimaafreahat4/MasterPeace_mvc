@@ -44,6 +44,10 @@
                 }
                 @if (next is not null) { <p>Your next plan starts @next.StartAt.ToString("MMMM d, yyyy").</p> }
                 @if (pending) { <p>Your subscription request is awaiting confirmation.</p> }
+                @if (pending && ViewBag.PendingCheckoutId is Guid pendingCheckoutId)
+                {
+                    <p><a asp-action="PlanConfirmation" asp-route-id="@pendingCheckoutId" asp-route-productId="@Model.ProductId">Open the pending request and check its payment status</a></p>
+                }
                 @if (active is null && ViewBag.Required == true) { <p>Choose the free option or a Premium plan to continue.</p> }
             </div>
         }
@@ -101,40 +105,6 @@
         }
         </div>
         <ul class="trust"><li>Pricing in JOD</li><li>No automatic renewal</li><li>Access starts after confirmation</li></ul>
-    </section>
-    <section class="faq"><div class="faq__inner">
-        <span class="eyebrow">GOOD TO KNOW</span><h2>Questions before you subscribe</h2>
-        <details class="faq__item" open><summary>How do the free AI runs work?</summary><p>You get two runs shared by purchase analysis, surplus recommendations, and forecast PDF interpretations. They are counted only when the local Ollama model responds and the report is generated successfully. Ollama runs on this computer; forecast data and charts remain available even without an AI run.</p></details>
-        <details class="faq__item"><summary>What do I get with a subscription?</summary><p>Premium gives you unlimited local AI analysis, recommendations, and forecast PDF interpretations during the selected period, using your store profile, inventory, and available sales history.</p></details>
-        <details class="faq__item"><summary>Can I choose a new plan before this one ends?</summary><p>Yes. Your next confirmed plan starts when your current plan ends.</p></details>
-        <details class="faq__item"><summary>What happens when my plan ends?</summary><p>You can still open your saved reports. Choose another Premium plan to keep analyzing after your free runs are used.</p></details>
-    </div></section>
-    <section class="account-records" aria-label="Your AI workspace">
-            <div class="account-records__inner">
-                @if (Model.Reports.Count > 0)
-                {
-                    <div class="records-heading records-heading--reports">
-                        <span class="eyebrow">LOCAL AI REPORTS</span>
-                        <h2>Saved recommendations</h2>
-                        <p>Your saved reports are ready whenever you need to review them.</p>
-                    </div>
-                    <div class="saved-reports">
-                        @foreach (var report in Model.Reports)
-                        {
-                            <a class="saved-report" asp-controller="Surplus" asp-action="Report" asp-route-id="@report.Id">
-                                <span class="saved-report__icon" aria-hidden="true">✧</span>
-                                <span class="saved-report__copy"><span class="record-kicker">SAVED RECOMMENDATION</span><strong>@report.Name</strong><span>Open report details</span></span>
-                                <span class="saved-report__arrow" aria-hidden="true">&#8594;</span>
-                            </a>
-                        }
-                    </div>
-                }
-
-                <div class="records-cta">
-                    <div><strong>Ready to make your next decision?</strong><span>Open your AI workspace for analysis and recommendations.</span></div>
-                    <a asp-action="Tools" asp-route-selected="true" asp-route-productId="@Model.ProductId">Continue to AI tools <span aria-hidden="true">&#8594;</span></a>
-                </div>
-            </div>
     </section>
 </main>
 <partial name="_StockFooter" />

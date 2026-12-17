@@ -12,6 +12,9 @@ public sealed class ThemeHeadTagHelper : TagHelper
             <link rel="stylesheet" href="/github-assets/components/theme.css?v=global-theme-2">
             <link rel="stylesheet" href="/github-assets/components/language-picker.css?v=language-6" data-stockmind-language-style>
             <script src="/github-assets/components/theme.js?v=global-theme-2" defer></script>
+            <script>(function(){try{var l=localStorage.getItem('stockMindLanguage')==='ar'?'ar':'en';document.documentElement.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr'}catch(e){}})();</script>
+            <script src="/github-assets/components/language.js?v=photo-editor-1" defer></script>
+            <script src="/github-assets/customer-ai/customer-ai.js?v=19" defer></script>
             """);
         output.PostContent.AppendHtml("""<link rel="stylesheet" href="/github-assets/components/stockmind-ui.css?v=store-1">""");
     }

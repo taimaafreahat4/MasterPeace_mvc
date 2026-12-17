@@ -11,6 +11,7 @@ namespace StockMind.Controllers;
 
 public sealed class CartController(StockMindDb db, PayPalPaymentService payPal) : StockController
 {
+    internal const int MaximumQuantity = 100000;
     private const string GuestCartSessionKey = "StockMind.GuestCart.Items";
     private const string PendingPayPalCartSessionKey = "StockMind.PayPal.Cart";
     private IQueryable<CartItem> Items => db.CartItems.Where(i => i.Cart.UserId == UserId)
@@ -53,58 +54,70 @@ public sealed class CartController(StockMindDb db, PayPalPaymentService payPal) 
     }
 
     [HttpPost]
-    public async Task<IActionResult> Set(long id, int quantity, bool add = false, bool checkout = false, string? returnUrl = null)
+    public async Task<IActionResult> Set(long id, int quantity, bool add = false, bool checkout = false,
+        string? returnUrl = null, string? operation = null, bool requireExisting = false)
     {
-        if (!ModelState.IsValid || quantity < 0 || quantity > 100000) return BadRequest();
-        var ajaxAdd = add && string.Equals(Request.Headers["X-Requested-With"], "XMLHttpRequest", StringComparison.OrdinalIgnoreCase);
+        var ajax = string.Equals(Request.Headers["X-Requested-With"], "XMLHttpRequest", StringComparison.OrdinalIgnoreCase);
+        if (!ModelState.IsValid || id <= 0 || quantity is < 0 or > MaximumQuantity
+            || operation is not (null or "set" or "increase" or "decrease")
+            || (operation is "increase" or "decrease") && quantity == 0)
+            return ajax ? BadRequest(new { success = false, error = "cartQuantityInvalid" }) : BadRequest();
+        var mode = operation ?? (quantity > 0 && (add || checkout && CanPlaceMarketplaceOrders()) ? "increase" : "set");
+        var listingQuery = Commerce.Available(db).Where(candidate => candidate.ListingId == id);
+        if (User.IsInRole("seller")) listingQuery = listingQuery.Where(candidate => candidate.Product.Seller.UserId != UserId);
 
-        if (!User.IsInRole("buyer") && !User.IsInRole("seller"))
+        IActionResult Failure(string error) => ajax
+            ? Conflict(new { success = false, error })
+            : Notice("quantity-unavailable", "Cart");
+
+        int DesiredQuantity(int? current) => mode switch
+        {
+            "increase" => (current ?? 0) + quantity,
+            "decrease" => (current ?? 0) - quantity,
+            _ => quantity
+        };
+
+        async Task<string?> CheckQuantityAsync(int? current, int desired)
+        {
+            if ((requireExisting || mode == "decrease") && current is null) return "cartItemMissing";
+            if (desired is < 0 or > MaximumQuantity) return "cartQuantityInvalid";
+            if (desired == 0) return null;
+            var listing = await listingQuery.SingleOrDefaultAsync(HttpContext.RequestAborted);
+            if (listing is null) return "cartUnavailable";
+            return await Commerce.CanFulfillAsync(db, listing, desired, HttpContext.RequestAborted) ? null : "cartQuantityUnavailable";
+        }
+
+        if (!CanPlaceMarketplaceOrders())
         {
             var guestLines = ReadGuestCart(HttpContext.Session);
             var existingGuestLine = guestLines.SingleOrDefault(line => line.ListingId == id);
-            if (quantity == 0)
+            var desired = DesiredQuantity(existingGuestLine?.Quantity);
+            if (await CheckQuantityAsync(existingGuestLine?.Quantity, desired) is { } error) return Failure(error);
+            if (desired == 0)
             {
                 guestLines.RemoveAll(line => line.ListingId == id);
             }
             else
             {
-                var listingQuery = Commerce.Available(db).Where(candidate => candidate.ListingId == id);
-                if (User.IsInRole("seller")) listingQuery = listingQuery.Where(candidate => candidate.Product.Seller.UserId != UserId);
-                var listing = await listingQuery.SingleOrDefaultAsync();
-                var desired = quantity + (add ? existingGuestLine?.Quantity ?? 0 : 0);
-                if (listing is null || !await Commerce.CanFulfillAsync(db, listing, desired))
-                {
-                    if (ajaxAdd) return StatusCode(StatusCodes.Status409Conflict, new { success = false, message = "This quantity is no longer available." });
-                    return Notice("quantity-unavailable", "Cart");
-                }
                 if (existingGuestLine is null) guestLines.Add(new GuestCartLine { ListingId = id, Quantity = desired });
                 else existingGuestLine.Quantity = desired;
             }
             WriteGuestCart(HttpContext.Session, guestLines);
-            if (ajaxAdd) return Json(new { success = true, cartCount = guestLines.Count });
+            if (ajax) return Json(new { success = true, cartCount = guestLines.Count, quantity = desired });
             if (add && Url.IsLocalUrl(returnUrl)) return LocalRedirect(returnUrl!);
             return RedirectToAction(nameof(Index));
         }
 
-        if (!CanPlaceMarketplaceOrders()) return RedirectToAction("Denied", "Account");
         await using var transaction = await Commerce.Lock(db);
-        var item = await Items.SingleOrDefaultAsync(i => i.ListingId == id);
-        if (quantity == 0)
+        var item = await db.CartItems.SingleOrDefaultAsync(i => i.Cart.UserId == UserId && i.ListingId == id, HttpContext.RequestAborted);
+        var desiredQuantity = DesiredQuantity(item?.Quantity);
+        if (await CheckQuantityAsync(item?.Quantity, desiredQuantity) is { } updateError) return Failure(updateError);
+        if (desiredQuantity == 0)
         {
             if (item is not null) db.CartItems.Remove(item);
         }
         else
         {
-            var listingQuery = Commerce.Available(db).Where(candidate => candidate.ListingId == id);
-            if (User.IsInRole("seller")) listingQuery = listingQuery.Where(candidate => candidate.Product.Seller.UserId != UserId);
-            var listing = await listingQuery.SingleOrDefaultAsync();
-            var desired = quantity + (add || checkout ? item?.Quantity ?? 0 : 0);
-            if (listing is null || !await Commerce.CanFulfillAsync(db, listing, desired))
-            {
-                if (ajaxAdd) return StatusCode(StatusCodes.Status409Conflict, new { success = false, message = "This quantity is no longer available." });
-                return Notice("quantity-unavailable", "Cart");
-            }
-
             if (item is null)
             {
                 var cart = await db.Carts.SingleOrDefaultAsync(c => c.UserId == UserId);
@@ -113,17 +126,17 @@ public sealed class CartController(StockMindDb db, PayPalPaymentService payPal) 
                     cart = new Cart { UserId = UserId };
                     db.Carts.Add(cart);
                 }
-                db.CartItems.Add(new CartItem { Cart = cart, ListingId = id, Quantity = desired });
+                db.CartItems.Add(new CartItem { Cart = cart, ListingId = id, Quantity = desiredQuantity });
                 cart.UpdatedAt = DateTime.UtcNow;
             }
-            else item.Quantity = desired;
+            else item.Quantity = desiredQuantity;
         }
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
-        if (ajaxAdd)
+        if (ajax)
         {
             var cartCount = await db.CartItems.CountAsync(cartItem => cartItem.Cart.UserId == UserId);
-            return Json(new { success = true, cartCount });
+            return Json(new { success = true, cartCount, quantity = desiredQuantity });
         }
         if (add && Url.IsLocalUrl(returnUrl)) return LocalRedirect(returnUrl!);
         return RedirectToAction(checkout && quantity > 0 ? nameof(Checkout) : nameof(Index));
@@ -274,6 +287,8 @@ public sealed class CartController(StockMindDb db, PayPalPaymentService payPal) 
     [HttpPost]
     public async Task<IActionResult> CapturePayPal(string orderId, CancellationToken cancellationToken)
     {
+        if (!CanPlaceMarketplaceOrders())
+            return Unauthorized(new { error = "Please sign in before confirming PayPal checkout." });
         if (!payPal.IsConfigured || string.IsNullOrWhiteSpace(orderId))
             return BadRequest(new { error = "PayPal checkout is not available." });
 
@@ -403,10 +418,11 @@ public sealed class CartController(StockMindDb db, PayPalPaymentService payPal) 
         if (order.GrandTotal > 9_999_999_999.99m)
             return Notice("order-total-limit", "Cart");
 
-        order.Payments.Add(new Payment { UserId = UserId, Amount = order.GrandTotal,
+        var payment = new Payment { UserId = UserId, Amount = order.GrandTotal,
             Currency = "JOD", PaymentMethod = paymentMethod,
             PaymentStatus = paymentMethod == "paypal" ? "paid" : "pending",
-            ProviderReference = providerReference, PaidAt = paymentMethod == "paypal" ? DateTime.UtcNow : null });
+            ProviderReference = providerReference, PaidAt = paymentMethod == "paypal" ? DateTime.UtcNow : null };
+        order.Payments.Add(payment);
         foreach (var seller in order.OrderItems.Select(i => i.SellerId).Distinct())
             order.Shipments.Add(new Shipment { SellerId = seller, ShipmentStatus = "processing",
                 ShipmentEvents = [new ShipmentEvent { Status = "processing", EventDescription = "Order received" }] });
@@ -421,6 +437,11 @@ public sealed class CartController(StockMindDb db, PayPalPaymentService payPal) 
         db.Orders.Add(order);
         db.CartItems.RemoveRange(items);
         await db.SaveChangesAsync();
+        if (PaymentInvoices.IsIssued(payment))
+        {
+            await PaymentInvoices.QueueNotificationAsync(db, payment, order.BuyerId);
+            await db.SaveChangesAsync();
+        }
         await transaction.CommitAsync();
         return RedirectToAction("Confirmation", "Orders", new { id = order.OrderId });
     }
@@ -459,6 +480,9 @@ public sealed class CartController(StockMindDb db, PayPalPaymentService payPal) 
     }
 
     public static int GuestCartCount(ISession session) => ReadGuestCart(session).Count;
+
+    internal static long[] GuestCartListingIds(ISession session) =>
+        ReadGuestCart(session).Select(line => line.ListingId).ToArray();
 
     private bool CanPlaceMarketplaceOrders() => User.IsInRole("buyer") || User.IsInRole("seller");
 

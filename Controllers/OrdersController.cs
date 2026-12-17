@@ -61,6 +61,10 @@ public sealed class OrdersController(StockMindDb db, BusinessCalendar calendar) 
             .SingleOrDefaultAsync(o => id > 0 ? o.OrderId == id : o.OrderNumber == orderNumber, cancellationToken);
         if (order is null) return NotFound();
         ViewData["EstimatedDeliveryLocal"] = order.EstimatedDeliveryAt is DateTime eta ? calendar.ToLocal(eta) : null;
+        if (!shipmentOnly && (User.IsInRole("buyer") || User.IsInRole("seller")))
+            ViewData["PaidOrderInvoiceId"] = await PaymentInvoices.ForAccount(db, UserId).Where(p => p.OrderId == order.OrderId)
+                .OrderByDescending(p => p.PaidAt).ThenByDescending(p => p.PaymentId)
+                .Select(p => (long?)p.PaymentId).FirstOrDefaultAsync(cancellationToken);
         if (order.OrderStatus == "delivered" && order.BuyerId == UserId && !User.IsInRole("admin"))
         {
             ViewData["CanLeaveOrderFeedback"] = true;

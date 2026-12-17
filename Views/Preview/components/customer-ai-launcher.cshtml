@@ -1,8 +1,6 @@
-@if (!User.IsInRole("seller") && !User.IsInRole("admin"))
-{
-    <link rel="stylesheet" href="/github-assets/customer-ai/customer-ai.css?v=10">
+<link rel="stylesheet" href="/github-assets/customer-ai/customer-ai.css?v=17">
     <div id="stockmind-ai-app" data-customer-ai>
-        <button class="customer-ai-launcher" type="button" aria-label="Open StockMind AI" data-ai-label="open" aria-controls="customer-ai-panel" aria-expanded="false">
+        <button class="customer-ai-launcher" type="button" aria-label="Open StockMind AI" data-ai-label="open" popovertarget="customer-ai-panel">
             <span class="customer-ai-launcher-caption"><i class="bi bi-chat-dots" aria-hidden="true"></i><span data-ai-copy="launcher">Ask StockMind</span></span>
             <span class="customer-ai-launcher-mascot" aria-hidden="true">
                 <img src="/images/customer-ai/stockmind-chatbot.png" alt="">
@@ -10,7 +8,7 @@
                 <span class="customer-ai-pupil customer-ai-pupil--right"></span>
             </span>
         </button>
-        <section id="customer-ai-panel" class="customer-ai-panel" role="dialog" aria-modal="false" aria-labelledby="customer-ai-title" hidden>
+        <section id="customer-ai-panel" class="customer-ai-panel" role="dialog" aria-modal="false" aria-labelledby="customer-ai-title" popover="manual">
             <header class="customer-ai-header">
                 <span class="customer-ai-avatar"><img src="/images/customer-ai/stockmind-chatbot.png" alt=""></span>
                 <div class="customer-ai-header-copy">
@@ -20,7 +18,7 @@
                 <div class="customer-ai-header-actions">
                     <button type="button" data-ai-new data-ai-label="new" aria-label="New conversation"><i class="bi bi-pencil-square" aria-hidden="true"></i></button>
                     <button type="button" data-ai-history data-ai-label="history" aria-label="Conversation history" aria-controls="customer-ai-history" aria-expanded="false"><i class="bi bi-clock-history" aria-hidden="true"></i></button>
-                    <button type="button" data-ai-close data-ai-label="close" aria-label="Close assistant"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+                        <button type="button" data-ai-close data-ai-label="close" aria-label="Close assistant" popovertarget="customer-ai-panel" popovertargetaction="hide"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
                 </div>
             </header>
 
@@ -32,12 +30,13 @@
             <div class="customer-ai-body" data-ai-body>
                 <div class="customer-ai-welcome" data-ai-welcome>
                     <h2 data-ai-copy="welcome">What can I help you find?</h2>
-                    <p data-ai-copy="intro">Ask about products, upload a photo, or start with your voice.</p>
+                    <p data-ai-copy="intro">Ask about StockMind products or help using the site.</p>
                     <div class="customer-ai-suggestions">
                         <button type="button" data-ai-suggestion="shop"><i class="bi bi-bag" aria-hidden="true"></i><span data-ai-copy="shop">Find products</span></button>
                         <button type="button" data-ai-upload-action><i class="bi bi-image" aria-hidden="true"></i><span data-ai-copy="photo">Search with a photo</span></button>
                         <button type="button" data-ai-suggestion="compare"><i class="bi bi-arrow-left-right" aria-hidden="true"></i><span data-ai-copy="compare">Compare options</span></button>
                         <button type="button" data-ai-suggestion="orders"><i class="bi bi-box-seam" aria-hidden="true"></i><span data-ai-copy="orders">Track my order</span></button>
+                        <button type="button" data-ai-suggestion="listings" hidden><i class="bi bi-shop" aria-hidden="true"></i><span data-ai-copy="listings">My listings</span></button>
                         <button type="button" data-ai-mode="generate" hidden><i class="bi bi-stars" aria-hidden="true"></i><span data-ai-copy="generate">Create an image</span></button>
                     </div>
                 </div>
@@ -79,5 +78,3 @@
             </div>
         </section>
     </div>
-    <script src="/github-assets/customer-ai/customer-ai.js?v=10" defer></script>
-}

@@ -71,6 +71,11 @@ public static class PurchaseReportCopy
             "Net margin" => With(factor, "Your profit", (profit < 0 ? $"You could lose {Money(-profit)} per item after costs."
                 : $"You could make {Money(profit)} per item after costs.") +
                 $" That is {Percent(details.Economics.MarginPercent)} of the selling price. The minimum is {PurchaseDecisionEngine.MinimumMargin}%."),
+            "Selling speed" when details.UncommittedUnits is int remaining && report.Quantity is int planned && remaining < planned =>
+                With(factor, "How fast it sells", $"Customer requests you entered cover {planned - remaining:N0} of {planned:N0} planned units."
+                    + (remaining == 0 ? " No additional sales are needed if those requests become completed purchases. Verify the requests and delivery dates."
+                        : details.PlannedSaleDays is decimal restDays ? $" At the comparison sales pace, the remaining {remaining:N0} units could take about {restDays:N0} days to sell."
+                        : $" There is not enough sales data to estimate how long the remaining {remaining:N0} units would take to sell.")),
             "Selling speed" => With(factor, "How fast it sells", details.PlannedSaleDays is decimal days
                 ? $"At about {Items(details.DailyPace.GetValueOrDefault())} a day, the full order could take {days:N0} {(days == 1 ? "day" : "days")} to sell."
                 : (remainingRequests > 0 ? $"Customers have asked for {remainingRequests:N0} items you still need to supply. " : "")

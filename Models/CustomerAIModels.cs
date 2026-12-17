@@ -15,6 +15,12 @@ public static class CustomerAIIntents
     public const string OutfitRecommendation = "OUTFIT_RECOMMENDATION";
     public const string ImageGeneration = "IMAGE_GENERATION";
     public const string CustomerOrderStatus = "CUSTOMER_ORDER_STATUS";
+    public const string SellerWorkspace = "SELLER_WORKSPACE";
+    public const string OutsideStockMind = "OUTSIDE_STOCKMIND";
+    public const string AddToCart = "ADD_TO_CART";
+    public const string AddToFavorites = "ADD_TO_FAVORITES";
+    public const string AddToCartAndFavorites = "ADD_TO_CART_AND_FAVORITES";
+    public const string UpdateCartQuantity = "UPDATE_CART_QUANTITY";
     public const string FollowUp = "FOLLOW_UP";
 }
 
@@ -75,6 +81,7 @@ public sealed class CustomerChatRequest
     public string? UiLanguage { get; set; }
     public bool VoiceTurn { get; set; }
     public long? PageListingId { get; set; }
+    public long? ReferencedListingId { get; set; }
 }
 
 public sealed class CustomerImageGenerateRequest
@@ -100,11 +107,13 @@ public sealed record CustomerUploadedImage(string Url);
 public sealed record CustomerCatalogCategory(int Id, string Name, string Url);
 public sealed record CustomerChatLink(string Label, string Url);
 
+public sealed record CustomerCartCommand(string Operation, int? Quantity, bool RequireExisting);
+
 public sealed record CustomerChatResponse(long ConversationId, long MessageId, string Intent, string Message,
     IReadOnlyList<CustomerProductCard> Products, IReadOnlyList<CustomerGeneratedImage> GeneratedImages,
     IReadOnlyList<string> SuggestedActions, string Status, string? Notice = null,
     CustomerUploadedImage? UploadedImage = null, IReadOnlyList<CustomerCatalogCategory>? Categories = null,
-    IReadOnlyList<CustomerChatLink>? Links = null);
+    IReadOnlyList<CustomerChatLink>? Links = null, long? AutoApplyListingId = null, CustomerCartCommand? CartCommand = null);
 
 public sealed record CustomerConversationSummary(long ConversationId, string Title, DateTime UpdatedAt);
 public sealed record CustomerConversationMessage(long MessageId, string Role, string Content, string? Intent, DateTime CreatedAt,

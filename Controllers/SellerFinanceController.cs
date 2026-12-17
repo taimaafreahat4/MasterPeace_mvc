@@ -17,7 +17,7 @@ public sealed class SellerFinanceController(StockMindDb db, BusinessCalendar cal
         var currentMonth = calendar.MonthStart(DateTime.UtcNow);
         var current = await db.MarketplaceCommissionEntries.AsNoTracking().Where(x => x.SellerId == seller.SellerId
             && x.SettlementMonth == currentMonth).ToListAsync();
-        var model = new SellerStatementsPage(seller, statements,
+        var model = new SellerStatementsPage(seller, statements, currentMonth,
             current.Sum(x => x.NetProductSales), current.Sum(x => x.CommissionAmount), current.Sum(x => x.SellerEarnings),
             statements.Where(x => x.StatementMonth <= currentMonth).Sum(x => x.OutstandingAmount));
         return View(model);

@@ -21,7 +21,6 @@
 </head>
 <body data-seller-page="dashboard">
     <div id="navbar-container"></div>
-    <div id="seller-tabs-mount">@if (Model is not null && !sellerPending) { @await Html.PartialAsync("~/Views/Shared/_SellerTabs.cshtml") }</div>
     <main class="sm-page seller-overview-page">
         <header class="sm-heading">
             <div>
@@ -100,7 +99,7 @@
     </main>
     <div id="footer-container"></div>
     @if (Model is not null) { @await Html.PartialAsync("~/Views/Shared/_GitHubSession.cshtml") }
-<script src="@Asset("../../components/navbar.js?v=nav-language-2", "components/navbar.js?v=nav-language-2")"></script>
+<script src="@Asset("../../components/navbar.js?v=invoice-notices-1", "components/navbar.js?v=invoice-notices-1")"></script>
     <script src="@Asset("../../components/load-navbar.js", "components/load-navbar.js")"></script>
     <script>if(typeof loadStockMindNavbar==="function")loadStockMindNavbar("navbar-container","../../components/");</script>
     @if (Model is null) {

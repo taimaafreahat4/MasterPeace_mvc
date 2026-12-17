@@ -147,9 +147,20 @@ Open `http://localhost:5299`. Update the server, database, and authentication se
 
 ### Password reset email configuration
 
-The Forgot password flow sends single-use reset links through SMTP. Configure the site's mail sender once from **Admin → Settings → Password reset email**. Enter the SMTP server, port, sender address, and provider credentials; the password is protected with ASP.NET Data Protection before it is saved. Every account can then request its own reset link from the Forgot password page.
+The Forgot password flow sends single-use reset links through SMTP. Configure one sender account with User Secrets for local development or a protected environment variable/secret manager for deployment; the account does not need administrator access to request a password reset. Existing saved mail settings remain a fallback for older installations.
 
-For deployments that manage configuration outside the application, the same values can be supplied as environment variables or User Secrets instead:
+For local development, set these User Secrets on the Stock Mind project:
+
+```powershell
+dotnet user-secrets set "Smtp:Host" "smtp.gmail.com" --project .\StockMind.csproj
+dotnet user-secrets set "Smtp:Port" "587" --project .\StockMind.csproj
+dotnet user-secrets set "Smtp:EnableSsl" "true" --project .\StockMind.csproj
+dotnet user-secrets set "Smtp:Username" "sender@gmail.com" --project .\StockMind.csproj
+dotnet user-secrets set "Smtp:Password" "GOOGLE_APP_PASSWORD" --project .\StockMind.csproj
+dotnet user-secrets set "Smtp:From" "sender@gmail.com" --project .\StockMind.csproj
+```
+
+Replace `GOOGLE_APP_PASSWORD` in the terminal with the sender account's App Password. Never paste it into chat or commit it. In deployed environments, the corresponding keys are:
 
 - `Smtp__Host`
 - `Smtp__Port` (commonly `587`)
@@ -158,9 +169,17 @@ For deployments that manage configuration outside the application, the same valu
 - `Smtp__From`
 - `Smtp__EnableSsl` (`true`)
 
-Set `PasswordRecovery__PublicOrigin` to the site's HTTPS origin, such as `https://stock.example.com`, so recipients can open the links from their email. During local development a loopback origin such as `http://localhost:5299` comes from the request. Open those local links on the same computer as the running app.
+Set `PasswordRecovery__PublicOrigin` to the site's HTTPS origin, such as `https://stock.example.com`, so recipients can open the links from their email. Production requires this explicit HTTPS origin; the app does not trust a request `Host` header. The standard local Development profiles use fixed loopback origins (`http://localhost:5299` and `https://localhost:7186`); configure the origin explicitly if you use another port. Open local links on the same computer as the running app.
 
-Reset links expire after 30 minutes and become invalid after the password changes. Sending real email still requires a mailbox or transactional email provider authorized to send through the configured SMTP server.
+Reset links expire after 30 minutes, previous unused links are invalidated when a new one is issued, and only a SHA-256 digest is stored in the database. The public response is the same for registered and unregistered addresses. When SMTP is unavailable, the server logs the delivery/configuration reason and never prints the reset link or token.
+
+Run `dotnet run --project .\StockMind.csproj --launch-profile "Database (SQL Server)" -- check-email` to verify SMTP connection/authentication without sending mail. Run the same command with `send-test-email` to send a separate test message to the configured sender address; it contains no reset link or token.
+
+The isolated flow tests use a new LocalDB database per run:
+
+```powershell
+dotnet test .\Tests\StockMind.PasswordRecovery.Tests\StockMind.PasswordRecovery.Tests.csproj
+```
 
 ### Sign in with Google
 
@@ -256,3 +275,20 @@ Protected routes may require authentication and a specific role.
 ## Repository
 
 GitHub: [taimaafreahat4/MasterPeace_mvc](https://github.com/taimaafreahat4/MasterPeace_mvc) · default branch: `main`.
+
+## Product photos and Arabic interface
+
+Before You Buy requires a JPG, PNG, or WEBP product photo up to 1.5 MB. This is checked on the server as well as in the form. The upload is immediately below the selling-price inputs.
+
+The enhancement preview first uses Gemini 3.1 Flash Lite to frame the named product when automatic framing is selected and `CustomerAI:Gemini:ApiKey` is configured in User Secrets or environment settings. The photo is sent to the configured Google AI service for this optional step. Manual framing (drag selection or percentage inputs) works without that key. Background removal uses U2Net locally through ONNX Runtime, followed by a white or transparent studio canvas and optional gentle lighting adjustment. It preserves existing product pixels rather than generating a replacement product. The first run downloads the fixed, SHA-256-verified U2Net model (approximately 176 MB) into ignored `App_Data/ai-models/`; the app needs outbound HTTPS and write access there for initial setup. Subsequent background removal works locally.
+
+Enhancement requires an authenticated seller, an antiforgery token, and the product-photo rate limit. Images larger than 20 megapixels or animated images are rejected. Photos are only attached to the normal analysis when the seller chooses the preview or original and submits the form. An uncertain or unavailable automatic framing result falls back to a clearly labelled manual selection workflow.
+
+Arabic is applied through the shared language controller, including purchase-report explanations, live monetary amounts, inline chart labels, validation messages and RTL layout. The selected language also reaches seller AI requests through a language preference cookie, so new generated explanations use Arabic. Product names and submitted numeric/enum values remain unchanged.
+
+Relevant checks:
+
+```powershell
+node Tests/Frontend/language.test.cjs
+dotnet test Tests/StockMind.PasswordRecovery.Tests/StockMind.PasswordRecovery.Tests.csproj --filter FullyQualifiedName~ProductPhotoFocusTests
+```

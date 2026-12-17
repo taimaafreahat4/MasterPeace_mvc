@@ -18,7 +18,7 @@ var NAVBAR_DEFAULT_AVATAR = NAVBAR_ROOT + "components/logo.png";
 (function ensureStockMindLanguageScript() {
     if (window.stockMindLanguage || document.querySelector('script[data-stockmind-language]')) return;
     const script = document.createElement("script");
-    script.src = new URL("language.js?v=language-3", NAVBAR_SRC || location.href).href;
+    script.src = new URL("language.js?v=photo-editor-1", NAVBAR_SRC || location.href).href;
     script.dataset.stockmindLanguage = "true";
     document.head.appendChild(script);
 })();
@@ -99,6 +99,10 @@ function initStockMindNavbar() {
     if (cartLink) {
         cartLink.href = NAVBAR_IS_MVC_ASSET ? "/Cart" : NAVBAR_LINK_ROOT + "cart/cart.html";
     }
+    const favoriteLink = document.querySelector(".favorite-icon a");
+    if (favoriteLink) {
+        favoriteLink.href = NAVBAR_IS_MVC_ASSET ? "/Market/Favorites" : NAVBAR_LINK_ROOT + "favorite/favorite.html";
+    }
     updateNavbarCartCount();
     updateNavbarFavoriteCount();
     setupNavbarNotifications();
@@ -164,6 +168,7 @@ function setupRoleLinks(role) {
     const storeProfile = document.getElementById("sellerStoreProfileLink");
     const edit = document.getElementById("editProfileLink");
     const sellerMessages = document.getElementById("sellerMessagesLink");
+    const sellerEarnings = document.getElementById("sellerEarningsLink");
     const settings = menu.querySelector('a[href*="settings.html"]');
 
     const setLabel = (link, text) => {
@@ -211,6 +216,11 @@ function setupRoleLinks(role) {
         const isSeller = normalizedRole.includes("seller");
         sellerMessages.hidden = !isSeller;
         if (isSeller) sellerMessages.href = NAVBAR_LINK_ROOT + "SellerCommunication";
+    }
+    if (sellerEarnings) {
+        const isSeller = normalizedRole.includes("seller");
+        sellerEarnings.hidden = !isSeller;
+        if (isSeller) sellerEarnings.href = NAVBAR_LINK_ROOT + "SellerFinance";
     }
 
     // Always use absolute project-root URLs
@@ -343,7 +353,7 @@ function updateNavbarFavoriteCount() {
     if (!badge) return;
 
     const databaseHome = window.stockMindDatabaseHome;
-    const databaseCount = databaseHome?.user?.role === "buyer" ? Number(databaseHome.favoritesCount) : NaN;
+    const databaseCount = Number(databaseHome?.favoritesCount);
     const count = Number.isFinite(databaseCount) ? Math.max(0, databaseCount) : Array.isArray(favorites) ? favorites.length : 0;
     badge.textContent = String(count);
     badge.hidden = count === 0;
@@ -395,7 +405,7 @@ const surfacedNotificationIds = new Set(getStockMindNotifications().map(item => 
 let navbarNotificationFilter = "all";
 let navbarInbox = null;
 const inboxIcons = {
-    shipping: "bi-truck", delivered: "bi-check2-circle", subscription: "bi-stars",
+    shipping: "bi-truck", delivered: "bi-check2-circle", subscription: "bi-stars", invoice: "bi-receipt",
     "seller-listing": "bi-box-seam", "feedback-review": "bi-chat-left-text"
 };
 
@@ -453,7 +463,11 @@ function renderNavbarNotifications() {
         if (databaseInbox && item.href) {
             const action = document.createElement("span");
             action.className = "notification-item__action";
-            action.textContent = "Track order →";
+            action.textContent = item.kind === "invoice" ? "View invoice" : "Track order";
+            const arrow = document.createElement("i");
+            arrow.className = "bi bi-arrow-right notification-item__arrow";
+            arrow.setAttribute("aria-hidden", "true");
+            action.append(arrow);
             copy.append(action);
         }
         link.append(icon, copy); list.append(link);
@@ -717,7 +731,7 @@ function updateNavbarCurrentLink() {
     const current = new URL(location.href);
     document.querySelectorAll("[data-nav-route]").forEach(link => {
         const target = new URL(link.href);
-        const isCurrent = target.pathname === current.pathname && target.hash === current.hash;
+        const isCurrent = target.pathname === current.pathname && (!target.hash || target.hash === current.hash);
         if (isCurrent) link.setAttribute("aria-current", target.hash ? "location" : "page");
         else link.removeAttribute("aria-current");
     });

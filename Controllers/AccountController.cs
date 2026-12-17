@@ -67,7 +67,12 @@ public sealed class AccountController(StockMindDb db, IPasswordHasher<User> hash
         }
 
         if (accountRole is "buyer" or "seller")
+        {
             await CartController.ImportGuestCartAsync(db, HttpContext.Session, member.UserId, accountRole == "seller");
+            await ImportGuestCustomerAIHistoryAsync(member.UserId, cancellationToken);
+            if (accountRole == "buyer")
+                await MarketController.ImportGuestFavoritesAsync(db, HttpContext.Session, member.UserId, cancellationToken);
+        }
         await SignIn(member);
         return Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl) : RedirectToAction("Index",
             accountRole switch { "admin" => "Admin", "seller" => "Seller", _ => "Buyer" });
@@ -134,12 +139,31 @@ public sealed class AccountController(StockMindDb db, IPasswordHasher<User> hash
             return RegistrationView(form);
         }
         await CartController.ImportGuestCartAsync(db, HttpContext.Session, member.UserId, form.Seller);
+        await ImportGuestCustomerAIHistoryAsync(member.UserId, cancellationToken);
+        if (!form.Seller)
+            await MarketController.ImportGuestFavoritesAsync(db, HttpContext.Session, member.UserId, cancellationToken);
         await SignIn(member);
         if (Url.IsLocalUrl(returnUrl)) return LocalRedirect(returnUrl);
         return RedirectToAction("Index", form.Seller ? "Seller" : "Buyer");
     }
 
     private ViewResult LoginView(AccountForm model) => View("~/Views/Preview/login/login.cshtml", model);
+
+    private async Task ImportGuestCustomerAIHistoryAsync(long userId, CancellationToken cancellationToken)
+    {
+        var guestSessionId = HttpContext.Session.Id;
+        var conversations = await db.CustomerAIConversations
+            .Where(conversation => conversation.UserId == null && conversation.GuestSessionId == guestSessionId)
+            .ToListAsync(cancellationToken);
+        if (conversations.Count == 0) return;
+
+        foreach (var conversation in conversations)
+        {
+            conversation.UserId = userId;
+            conversation.GuestSessionId = null;
+        }
+        await db.SaveChangesAsync(cancellationToken);
+    }
 
     private ViewResult RegistrationView(RegisterForm model) => View("~/Views/Preview/login/signup.cshtml", model);
 
@@ -222,26 +246,24 @@ public sealed class AccountController(StockMindDb db, IPasswordHasher<User> hash
     private Uri? PasswordRecoveryOrigin()
     {
         var configured = configuration["PasswordRecovery:PublicOrigin"];
-        var candidate = string.IsNullOrWhiteSpace(configured) ? $"{Request.Scheme}://{Request.Host}" : configured.Trim();
+        if (string.IsNullOrWhiteSpace(configured))
+        {
+            // Never derive a reset link from the request Host header. The fixed
+            // loopback origins support the two local Visual Studio profiles only.
+            if (!environment.IsDevelopment()) return null;
+            return new Uri(Request.IsHttps ? "https://localhost:7186" : "http://localhost:5299");
+        }
+
+        var candidate = configured.Trim();
         if (!Uri.TryCreate(candidate, UriKind.Absolute, out var origin)
             || origin.AbsolutePath != "/" || origin.Query.Length > 0 || origin.Fragment.Length > 0
             || origin.UserInfo.Length > 0)
             return null;
-        if (string.IsNullOrWhiteSpace(configured))
-        {
-            // Use the public HTTPS host that received the request in production.
-            // Local HTTP and LAN URLs are allowed only for development/testing.
-            if (origin.Scheme == "https" && !origin.IsLoopback) return origin;
-            if (origin.IsLoopback && origin.Scheme is "https" or "http") return origin;
-            if (environment.IsDevelopment() && origin.Scheme == "http") return origin;
-            return null;
-        }
         return origin.Scheme == "https"
-            || environment.IsDevelopment() && origin.Scheme == "http"
-            || origin.IsLoopback && origin.Scheme == "http" ? origin : null;
+            || environment.IsDevelopment() && origin.IsLoopback && origin.Scheme == "http" ? origin : null;
     }
 
-    [HttpGet]
+    [HttpGet, EnableRateLimiting("account")]
     public async Task<IActionResult> ResetPassword(string? email, string? token, CancellationToken cancellationToken)
     {
         SetPasswordRecoveryHeaders(Response);
@@ -331,6 +353,8 @@ public sealed class AccountController(StockMindDb db, IPasswordHasher<User> hash
     internal static async Task<string> CreateResetTokenAsync(StockMindDb db, User member,
         DateTime now, TimeSpan lifetime, CancellationToken cancellationToken)
     {
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable,
+            cancellationToken);
         await db.PasswordResetTokens.Where(token => token.UserId == member.UserId && token.UsedAt == null)
             .ExecuteUpdateAsync(update => update.SetProperty(token => token.UsedAt, now), cancellationToken);
         var raw = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
@@ -342,6 +366,7 @@ public sealed class AccountController(StockMindDb db, IPasswordHasher<User> hash
             ExpiresAt = now.Add(lifetime)
         });
         await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         return raw;
     }
 

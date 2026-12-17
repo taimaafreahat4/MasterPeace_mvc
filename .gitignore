@@ -13,4 +13,5 @@ appsettings.Local.json
 wwwroot/lib/
 artifacts/
 App_Data/customer-ai/
+App_Data/ai-models/
 tmp/

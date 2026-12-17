@@ -1,0 +1,109 @@
+@model InvoiceList
+@inject StockMind.Data.BusinessCalendar Calendar
+@{
+    ViewData["Title"] = "Invoices";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/invoices.css" asp-append-version="true">
+}
+
+<section class="invoice-page">
+    <header class="invoice-library-hero">
+        <div>
+            <span class="invoice-hero-icon"><i class="bi bi-receipt-cutoff" aria-hidden="true"></i></span>
+            <h1>Invoices</h1>
+            <p>Find, view, and print invoices for your confirmed payments.</p>
+        </div>
+        <form class="invoice-search" asp-action="Index" method="get" role="search">
+            <label class="invoice-sr-only" for="invoice-search">Search invoices</label>
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <input id="invoice-search" name="q" type="search" value="@Model.Query" maxlength="100"
+                   placeholder="Invoice number, order, or plan">
+            <button type="submit">Search</button>
+        </form>
+    </header>
+
+    <section class="invoice-library" aria-labelledby="invoice-history-heading">
+        <header class="invoice-library-heading">
+            <div>
+                <h2 id="invoice-history-heading">Payment history</h2>
+                <span class="invoice-count">@Model.Total.ToString("N0")</span>
+            </div>
+            @if (Model.Query.Length > 0)
+            {
+                <a class="invoice-link" asp-action="Index">Clear search</a>
+            }
+        </header>
+
+        @if (Model.Items.Count == 0)
+        {
+            <div class="invoice-empty">
+                <span class="invoice-hero-icon"><i class="bi bi-receipt" aria-hidden="true"></i></span>
+                @if (Model.Query.Length > 0)
+                {
+                    <h3>No matching invoices</h3>
+                    <p>Try a different invoice number, order, or plan name.</p>
+                    <a class="invoice-button" asp-action="Index">All invoices</a>
+                }
+                else
+                {
+                    <h3>No invoices yet</h3>
+                    <p>Your invoice will appear here after payment is confirmed.</p>
+                    <a class="invoice-button" asp-controller="Market" asp-action="Index">Browse marketplace</a>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="invoice-list">
+                @foreach (var row in Model.Items)
+                {
+                    var paidAt = Calendar.ToLocal(row.PaidAt);
+                    <article class="invoice-list-row">
+                        <div class="invoice-list-main">
+                            <span class="invoice-list-icon"><i class="bi bi-file-earmark-text" aria-hidden="true"></i></span>
+                            <div>
+                                <h3><a asp-action="Details" asp-route-id="@row.PaymentId"><bdi>@row.Number</bdi></a></h3>
+                                @if (row.OrderNumber is not null)
+                                {
+                                    <span class="invoice-order-ref"><span>Order number</span> <bdi>@row.OrderNumber</bdi></span>
+                                }
+                                else
+                                {
+                                    <span class="invoice-order-ref"><bdi>@row.PlanName</bdi></span>
+                                }
+                            </div>
+                        </div>
+                        <div class="invoice-list-date">
+                            <span>Paid on</span>
+                            <time datetime="@paidAt.ToString("yyyy-MM-dd")">@paidAt.ToString("dd MMM yyyy")</time>
+                        </div>
+                        <div class="invoice-list-amount">
+                            <strong><bdi>@row.Currency.Trim() @row.Amount.ToString("N2")</bdi></strong>
+                            <span class="invoice-paid"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> <span>Paid</span></span>
+                        </div>
+                        <a class="invoice-button invoice-button-outline" asp-action="Details" asp-route-id="@row.PaymentId">
+                            <span>View invoice</span><i class="bi bi-arrow-right invoice-directional" aria-hidden="true"></i>
+                        </a>
+                    </article>
+                }
+            </div>
+
+            @if (Model.PageCount > 1)
+            {
+                <nav class="invoice-pagination" aria-label="Invoice pages">
+                    @if (Model.Page > 1)
+                    {
+                        <a class="invoice-button invoice-button-outline" asp-action="Index" asp-route-q="@Model.Query" asp-route-page="@(Model.Page - 1)">Previous</a>
+                    }
+                    <span><bdi>@Model.Page / @Model.PageCount</bdi></span>
+                    @if (Model.Page < Model.PageCount)
+                    {
+                        <a class="invoice-button invoice-button-outline" asp-action="Index" asp-route-q="@Model.Query" asp-route-page="@(Model.Page + 1)">Next</a>
+                    }
+                </nav>
+            }
+        }
+    </section>
+</section>

@@ -18,15 +18,19 @@ public static class PurchaseDecisionEngine
     {
         var inputs = quote.Planning;
         var online = inputs.Channel == PurchaseChannel.StockMind;
-        var landed = quote.UnitCost + Money(inputs.InboundPerUnit.GetValueOrDefault());
+        var inboundShipment = Money(inputs.InboundTotal.GetValueOrDefault());
+        var inboundPerUnit = quote.Quantity > 0 ? inboundShipment / quote.Quantity : inboundShipment;
+        var landed = Money(quote.UnitCost + inboundPerUnit);
+        var upfrontOrderCost = Money(quote.UnitCost * quote.Quantity + inboundShipment);
         var feeRate = online ? CommissionAccountingService.MarketplaceRate : 0;
         var fee = Money(quote.SellingPrice * feeRate);
         var returns = Money(quote.SellingPrice * inputs.ReturnRatePercent.GetValueOrDefault() / 100);
         var outbound = online ? Money(inputs.DeliveryPerUnit.GetValueOrDefault()) : 0;
         var proceeds = quote.SellingPrice - fee - returns - outbound;
         var margin = Money((proceeds - landed) / quote.SellingPrice * 100);
-        decimal? share = inputs.BuyingBudget is > 0 ? landed * quote.Quantity / inputs.BuyingBudget * 100 : null;
-        var economics = new PurchaseEconomics(landed, feeRate * 100, fee, returns, outbound, proceeds,
+        decimal? share = inputs.BuyingBudget is > 0 ? upfrontOrderCost / inputs.BuyingBudget * 100 : null;
+        var economics = new PurchaseEconomics(landed, inboundShipment, inboundPerUnit, upfrontOrderCost,
+            feeRate * 100, fee, returns, outbound, proceeds,
             proceeds - landed, margin, share);
 
         var baseAssessment = FirstPurchaseAssessment.Evaluate(quote, today, location, substitute, point, address);
@@ -37,7 +41,8 @@ public static class PurchaseDecisionEngine
         var covered = quote.CustomerAcceptsSubstitute && confirmed > 0 ? Math.Min(stock, confirmed) : 0;
         var remainingConfirmed = Math.Max(0, confirmed - covered);
         var (pace, trend, source, orders, confidence) = Demand(quote, evidence, online);
-        var plannedDays = Days(quote.Quantity, pace);
+        var uncommittedUnits = Math.Max(0, quote.Quantity - remainingConfirmed);
+        var plannedDays = uncommittedUnits == 0 ? 0m : Days(uncommittedUnits, pace);
         var stockDays = Days(stock, pace);
         var priceReference = online ? evidence.Market.MedianPrice : inputs.LocalComparablePrice ?? evidence.Market.LocalMedianPrice;
         var priceSource = online ? "matching Stock Mind listings" : inputs.LocalComparablePrice.HasValue
@@ -47,11 +52,14 @@ public static class PurchaseDecisionEngine
         var reliablePrice = online ? evidence.Market.Sellers >= 2 : inputs.LocalComparablePrice.HasValue || evidence.Market.LocalSellers >= 2;
         var heavyCompetition = pricePremium > 10 || lowerPriceSellers >= 5;
         var supplierRisk = inputs.SupplierRating < 3 || inputs.SupplierOnTimePercent < 80;
-        var expiresAtArrival = inputs.ShelfDaysOnArrival == 0;
-        var lateSeason = fit.Factors[2].Level == PurchaseFitLevel.Unfavorable || fit.Factors[3].Level == PurchaseFitLevel.Unfavorable;
+        var expiresAtArrival = inputs.ShelfDaysOnArrival == 0
+            || (online && inputs.ShelfDaysOnArrival is int expiryDays && expiryDays <= inputs.DeliveryDays.GetValueOrDefault());
+        var customerArrival = fit.ArrivesOn.AddDays(online ? inputs.DeliveryDays.GetValueOrDefault() : 0);
+        var lateSeason = fit.Factors[2].Level == PurchaseFitLevel.Unfavorable || fit.Factors[3].Level == PurchaseFitLevel.Unfavorable
+            || (fit.NeededBy is DateOnly needed && customerArrival > needed);
         var cannotConfirmLongLead = quote.NeededBy is null && quote.SupplierLeadTimeDays > 30 && remainingConfirmed > 0;
         var hasStockCoverage = pace is > 0 && stock >= pace.Value * SufficientStockDays
-            && (confirmed == 0 || quote.CustomerAcceptsSubstitute);
+            && remainingConfirmed == 0 && (confirmed == 0 || quote.CustomerAcceptsSubstitute);
 
         var hasEnoughTiming = fit.TargetSeason.HasValue && !lateSeason && !cannotConfirmLongLead;
         var maxWindow = Math.Min(TargetSellingDays,
@@ -65,7 +73,8 @@ public static class PurchaseDecisionEngine
             : remainingConfirmed;
         var expiresBeforeLikelySale = inputs.ShelfDaysOnArrival is int shelfLife && shelfLife < TargetSellingDays
             && pace is > 0 && decimal.Floor(pace.Value * shelfLife) <= stockAtArrival;
-        var capitalCap = inputs.BuyingBudget is decimal budget ? decimal.Floor(budget * MaximumCapitalShare / landed) : quote.Quantity;
+        var capitalCap = inputs.BuyingBudget is decimal budget
+            ? decimal.Floor(budget * MaximumCapitalShare / (landed > 0 ? landed : 1)) : quote.Quantity;
         var views = online ? inputs.DailyProductViews : quote.VisitorsPerDay;
         var conversionPace = views is int visits && inputs.ConversionPercent is decimal conversion ? visits * conversion / 100 : (decimal?)null;
         var channelTraffic = conversionPace is decimal trafficPace
@@ -73,8 +82,11 @@ public static class PurchaseDecisionEngine
             : !online && views is int traffic ? $" {traffic:N0} daily visitors from your entry." : "";
         if (conversionPace.HasValue)
             demandCap = Math.Min(demandCap, Math.Max(remainingConfirmed, decimal.Floor(conversionPace.Value * maxWindow) - stockAtArrival));
+        // Explicit requests are a separate, self-reported demand floor; historical averages cannot erase them.
+        demandCap = Math.Max(demandCap, remainingConfirmed);
         var limitedByEvidence = confidence == PurchaseConfidence.Low || !reliablePrice || heavyCompetition
-            || evidence.Market.CheaperLot is not null || inputs.BuyingBudget is null || supplierRisk || trend is null or < 10 || !hasEnoughTiming;
+            || evidence.Market.CheaperLot is not null || inputs.BuyingBudget is null || supplierRisk || trend is null or < 0 || !hasEnoughTiming
+            || evidence.Equivalent is not { Orders90: >= MinimumOrders, Units30: > 0 };
         var candidate = (int)Math.Clamp(Math.Min(demandCap, capitalCap), 0, quote.Quantity);
 
         (FirstPurchaseOutcome Outcome, int? Units, string Reason) Decide()
@@ -87,7 +99,7 @@ public static class PurchaseDecisionEngine
                     : $"{covered:N0} units of the accepted alternative cover the {confirmed:N0} customer commitments.");
             if (lateSeason || cannotConfirmLongLead)
                 return (FirstPurchaseOutcome.HoldTiming, 0, lateSeason
-                    ? $"Arrival on {fit.ArrivesOn:dd MMM yyyy} misses the selling window or customer deadline."
+                    ? $"Arrival on {customerArrival:dd MMM yyyy} misses the selling window or customer deadline."
                     : $"The supplier needs {quote.SupplierLeadTimeDays} days. Confirm how long the customers who requested {confirmed:N0} units can wait.");
             if (expiresAtArrival || expiresBeforeLikelySale)
                 return (FirstPurchaseOutcome.AvoidRisk, 0, $"With {inputs.ShelfDaysOnArrival} selling days before expiry, demand at the selected pace does not support ordering a unit.");
@@ -95,12 +107,15 @@ public static class PurchaseDecisionEngine
                 return (FirstPurchaseOutcome.HoldCapital, 0, $"Even one landed unit at {Currency(landed)} would exceed 25% of the entered {Currency(inputs.BuyingBudget!.Value)} buying budget.");
             if (candidate == 0)
                 return (FirstPurchaseOutcome.ValidateDemand, null, "The available demand evidence supports waiting. Confirm more local demand before committing to stock.");
+            if (candidate == quote.Quantity && remainingConfirmed >= quote.Quantity && inputs.BuyingBudget.HasValue
+                && !supplierRisk && !heavyCompetition && evidence.Market.CheaperLot is null)
+                return (FirstPurchaseOutcome.Proceed, candidate,
+                    $"The customer requests you entered cover all {candidate:N0} planned units. The order fits the buying-budget limit and passes the entered cost and timing checks. Verify those requests before paying.");
             if (candidate == quote.Quantity && !limitedByEvidence && plannedDays <= TargetSellingDays)
                 return (FirstPurchaseOutcome.Proceed, candidate, $"The proposed {candidate:N0} units are within the {TargetSellingDays}-day selling window and the {MaximumCapitalShare:P0} buying-budget limit.");
 
             var pilotCap = confidence == PurchaseConfidence.Low ? 10 : Math.Max(1, quote.Quantity / 2);
             var suggested = limitedByEvidence ? Math.Min(candidate, pilotCap) : candidate;
-            suggested = Math.Min(suggested, quote.Quantity - 1);
             if (suggested == 0)
                 return (FirstPurchaseOutcome.ValidateDemand, null, $"The current evidence does not support the planned {quote.Quantity:N0}-unit order. Confirm demand and costs before buying.");
             var message = plannedDays > TargetSellingDays
@@ -127,7 +142,7 @@ public static class PurchaseDecisionEngine
                     : stockDays is null && stock > 0 ? PurchaseFitLevel.Unknown : stockDays >= 30 ? PurchaseFitLevel.Review : PurchaseFitLevel.Favorable,
                 StockText()),
             new("Trend and season", lateSeason ? PurchaseFitLevel.Unfavorable : trend is null ? PurchaseFitLevel.Unknown
-                    : trend < 10 || !fit.TargetSeason.HasValue ? PurchaseFitLevel.Review : PurchaseFitLevel.Favorable,
+                    : trend < 0 || !fit.TargetSeason.HasValue ? PurchaseFitLevel.Review : PurchaseFitLevel.Favorable,
                 (trend.HasValue ? $"{trend.Value:+0.0;-0.0;0.0}% daily pace versus the preceding 60 days. " : "30/90-day trend unavailable. ")
                     + fit.Factors[3].Detail),
             new("Competition", pricePremium is null ? PurchaseFitLevel.Unknown : heavyCompetition ? PurchaseFitLevel.Unfavorable
@@ -143,7 +158,7 @@ public static class PurchaseDecisionEngine
                         : views is null ? "Daily store traffic unavailable." : "") + channelTraffic),
             new("Cash exposure", inputs.BuyingBudget is null ? PurchaseFitLevel.Unknown
                     : inputs.BuyingBudget == 0 || share > 25 ? PurchaseFitLevel.Unfavorable : PurchaseFitLevel.Favorable,
-                $"{Currency(landed * quote.Quantity)} upfront · "
+                $"{Currency(upfrontOrderCost)} upfront · "
                     + (share is decimal ratio ? $"{Percent(ratio)} of entered buying budget." : inputs.BuyingBudget == 0 ? "No available buying budget." : "Buying budget unavailable.")
                     + (inputs.CashInSlowStock is decimal tied ? $" {Currency(tied)} already in slow stock (your entry)."
                         : evidence.SlowInventory is { } slow ? $" {Currency(slow.KnownValue)} in older stock at recorded cost."
@@ -156,9 +171,10 @@ public static class PurchaseDecisionEngine
                     + (inputs.SupplierRating is int rating ? $" · supplier {rating}/5" : "")
                     + (inputs.SupplierOnTimePercent is decimal onTime ? $" · {Percent(onTime)} on-time deliveries" : "") + ".")
         };
+        var suggestedUncommitted = decision.Units is int units ? Math.Max(0, units - remainingConfirmed) : (int?)null;
         var details = new PurchaseDecisionDetails(inputs, evidence, economics, confidence, source, orders, pace,
-            plannedDays, Days(decision.Units, pace), stock, recordedStock.HasValue, stockDays, trend,
-            priceReference, priceSource, reasons);
+            plannedDays, suggestedUncommitted == 0 ? 0m : Days(suggestedUncommitted, pace), stock, recordedStock.HasValue, stockDays, trend,
+            priceReference, priceSource, reasons) { UncommittedUnits = uncommittedUnits };
         return baseAssessment with
         {
             Outcome = decision.Outcome,

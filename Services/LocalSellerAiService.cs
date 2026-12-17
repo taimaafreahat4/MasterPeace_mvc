@@ -111,7 +111,7 @@ public sealed class SellerAiContextService(StockMindDb db)
         ? null : value.Trim()[..Math.Min(value.Trim().Length, length)];
 }
 
-public sealed class LocalSellerAiService(HttpClient http, IOptions<OllamaOptions> options)
+public sealed class LocalSellerAiService(HttpClient http, IOptions<OllamaOptions> options, IHttpContextAccessor context)
 {
     private const string SystemPrompt = """
         You are Stock Mind, an inventory planning adviser for a small merchant. Give a decision, the evidence
@@ -147,9 +147,10 @@ public sealed class LocalSellerAiService(HttpClient http, IOptions<OllamaOptions
     private sealed record PurchaseStepOrder(IReadOnlyList<string?>? OrderedIds);
 
     public async Task<SurplusAiResult> AnalyzeSurplusAsync(
-        SellerStoreContext store, SurplusAiRequest request, CancellationToken cancellationToken)
+        SellerStoreContext store, SurplusAiRequest request, CancellationToken cancellationToken, string responseLanguage = "English")
     {
-        var result = await AskAsync<SurplusAiResult>("""
+        var language = responseLanguage.Equals("Arabic", StringComparison.OrdinalIgnoreCase) ? "Arabic" : "English";
+        var result = await AskAsync<SurplusAiResult>($"""
             Choose the most practical next action for this stock the merchant already owns.
             Compare AvailableUnits with the supplied planning range for ForecastHorizonDays. When stock is above
             the high scenario, suggest a limited surplus test and a review before expanding it. When stock is inside
@@ -159,6 +160,8 @@ public sealed class LocalSellerAiService(HttpClient http, IOptions<OllamaOptions
             Offer qualitative pricing guidance around reviewing the current price, costs, and a possible small price
             test. Use null for pricingGuidance if there is no grounded pricing action. Do not invent a price, fee,
             transfer destination, or compatible product. Explain what to check before acting.
+            Write recommendation, reasoning and pricingGuidance in natural {language}. Keep the risk field exactly one of
+            the required English enum values. Avoid mixing languages in narrative fields except product names and brands.
             Return these fields: recommendation and reasoning as nonempty strings; risk as Low, Moderate, High,
             or Insufficient data; confidence as an evidence-coverage integer from 0 to 100 or null; pricingGuidance
             as a string or null. Use Insufficient data and null confidence if no planning range was supplied.
@@ -224,7 +227,9 @@ public sealed class LocalSellerAiService(HttpClient http, IOptions<OllamaOptions
                 : new Dictionary<string, object> { ["temperature"] = 0.2, ["num_predict"] = maxOutput },
             messages = new[]
             {
-                new { role = "system", content = SystemPrompt },
+                new { role = "system", content = SystemPrompt + (context.HttpContext?.Request.Cookies["stockMindLanguage"] == "ar"
+                    ? " Write all human-readable recommendations, explanations and risk descriptions in clear professional Arabic. Keep JSON property names, step IDs, enum values, product names and numerical data unchanged."
+                    : " Write human-readable explanations in English.") },
                 new { role = "user", content = $"Task: {task}\nMerchant data (JSON):\n{JsonSerializer.Serialize(data)}" }
             }
         }, cancellationToken);

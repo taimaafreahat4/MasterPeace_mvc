@@ -36,5 +36,5 @@ public sealed record StatementDetail(MonthlyFinancialStatement Statement,
     IReadOnlyList<MarketplaceCommissionEntry> Entries, IReadOnlyList<SettlementReceipt> Settlements);
 
 public sealed record SellerStatementsPage(SellerProfile Seller, IReadOnlyList<MonthlyFinancialStatement> Statements,
-    decimal CurrentMonthSales, decimal CurrentMonthCommission, decimal CurrentMonthEarnings,
+    DateTime CurrentMonth, decimal CurrentMonthSales, decimal CurrentMonthCommission, decimal CurrentMonthEarnings,
     decimal CurrentMonthCommissionDue);

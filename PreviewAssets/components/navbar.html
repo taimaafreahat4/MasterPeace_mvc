@@ -254,6 +254,10 @@
     display: none !important;
 }
 
+.profile-menu a[hidden] {
+    display: none !important;
+}
+
 .dropdown-user {
     display: flex;
     flex-direction: column;
@@ -303,6 +307,22 @@
     width: 20px;
     text-align: center;
     font-size: 16px;
+}
+
+.profile-menu .menu-currency {
+    margin-left: auto;
+    padding: 4px 7px;
+    border-radius: 7px;
+    background: #f0eaff;
+    color: #7135e8;
+    font-size: 9px;
+    font-weight: 850;
+    letter-spacing: .4px;
+}
+
+html[dir="rtl"] .profile-menu .menu-currency {
+    margin-right: auto;
+    margin-left: 0;
 }
 
 .profile-menu #logoutBtn {
@@ -522,7 +542,7 @@
         <nav class="nav-links" id="navLinks">
             <a href="/home/index.html"><span data-i18n="Home">Home</span></a>
             <a href="/category/category.html"><span data-i18n="Categories">Categories</span></a>
-<a href="/home/index.html#about"><span data-i18n="About">About</span></a>
+<a href="/home/about.html" data-nav-route="home/about.html"><span data-i18n="About">About</span></a>
 <a href="/home/index.html#contact"><span data-i18n="Contact us">Contact us</span></a></nav>
         <!-- RIGHT ACTIONS -->
         <div class="nav-actions" id="navActions">
@@ -613,6 +633,12 @@
                     <a href="/SellerCommunication" id="sellerMessagesLink" data-i18n="Messages" hidden>
                         <span class="menu-icon" aria-hidden="true">✉</span>
                         <span>Messages</span>
+                    </a>
+
+                    <a href="/SellerFinance" id="sellerEarningsLink" hidden>
+                        <span class="menu-icon" aria-hidden="true">◉</span>
+                        <span data-i18n="Earnings">Earnings</span>
+                        <span class="menu-currency" aria-label="Jordanian dinar">JOD</span>
                     </a>
 
                     <a href="../settings/settings.html">

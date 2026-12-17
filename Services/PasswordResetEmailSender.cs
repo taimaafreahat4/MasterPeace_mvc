@@ -219,8 +219,15 @@ public sealed class SmtpPasswordResetEmailSender(
             "email.smtp.host", "email.smtp.port", "email.smtp.from", "email.smtp.username",
             "email.smtp.password.protected", "email.smtp.ssl"
         };
-        var values = await db.SiteSettings.AsNoTracking().Where(setting => keys.Contains(setting.SettingKey))
-            .ToDictionaryAsync(setting => setting.SettingKey, setting => setting.SettingValue, cancellationToken);
+        var hasCompleteDeploymentSettings = new[]
+        {
+            configuration["Smtp:Host"], configuration["Smtp:Port"], configuration["Smtp:From"],
+            configuration["Smtp:Username"], configuration["Smtp:Password"], configuration["Smtp:EnableSsl"]
+        }.All(value => !string.IsNullOrWhiteSpace(value));
+        var values = hasCompleteDeploymentSettings
+            ? new Dictionary<string, string?>()
+            : await db.SiteSettings.AsNoTracking().Where(setting => keys.Contains(setting.SettingKey))
+                .ToDictionaryAsync(setting => setting.SettingKey, setting => setting.SettingValue, cancellationToken);
 
         // Environment variables and User Secrets are deployment-owned settings.
         // Prefer them so password recovery does not depend on an administrator
@@ -285,8 +292,14 @@ public sealed class SmtpPasswordResetEmailSender(
             password = string.Concat(password.Where(c => !char.IsWhiteSpace(c)));
         if (string.IsNullOrWhiteSpace(password))
             return (null, isGmail ? "Enter the Google app password for the SMTP account." : "Enter the SMTP password for the sending account.");
+        if (isGmail && IsExampleGmailPassword(password))
+            return (null, "Replace the example Gmail SMTP password with the real Google App Password in User Secrets or the deployment secret store.");
         return (new(host.Trim(), port, fromAddress, enableSsl, new NetworkCredential(username.Trim(), password)), null);
     }
+
+    private static bool IsExampleGmailPassword(string password) =>
+        new[] { "google app password", "app password here", "replace", "placeholder", "your-password", "هنا", "كلمة المرور" }
+            .Any(marker => password.Contains(marker, StringComparison.OrdinalIgnoreCase));
 
     private sealed record DeliverySettings(string Host, int Port, MailAddress From, bool EnableSsl, NetworkCredential? Credentials);
 }

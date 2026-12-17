@@ -14,10 +14,10 @@
         : CartController.GuestCartCount(Context.Session);
     var favoritesCount = role == "buyer" && userId > 0
         ? await Db.Favorites.CountAsync(item => item.UserId == userId)
-        : 0;
+        : MarketController.GuestFavoritesCount(Context.Session);
 }
 <script>
-    var NAVBAR_SRC = new URL("/github-assets/components/navbar.js?v=nav-language-2", location.origin).href;
+    var NAVBAR_SRC = new URL("/github-assets/components/navbar.js?v=nav-favorites-guest-3", location.origin).href;
     window.stockMindDatabaseHome = { user: @Json.Serialize(user), cartCount: @Json.Serialize(cartCount), favoritesCount: @Json.Serialize(favoritesCount) };
 </script>
 @if (signedIn)

@@ -986,7 +986,8 @@ public sealed class SurplusController(StockMindDb db, IWebHostEnvironment enviro
             recommendation = await ai.AnalyzeSurplusAsync(store, new SurplusAiRequest(
                 form.Name.Trim(), form.Quantity, form.Price > 0 ? form.Price : null, form.RecentSales,
                 form.HorizonDays, form.AgeDays, form.Condition, selectedProduct is not null,
-                low, midpoint, high), cancellationToken);
+                low, midpoint, high), cancellationToken,
+                Request.Cookies["stockMindLanguage"]?.Equals("ar", StringComparison.OrdinalIgnoreCase) == true ? "Arabic" : "English");
         }
         catch (InvalidOperationException ex)
         {
@@ -1008,7 +1009,7 @@ public sealed class SurplusController(StockMindDb db, IWebHostEnvironment enviro
         {
             "High" => "High", "Moderate" => "Moderate", "Low" => "Low", _ => "Insufficient data"
         };
-        var action = Limit(recommendation.Recommendation, 240);
+        var action = Limit(recommendation.Recommendation, 100);
         var confidence = midpoint is not null && recommendation.Confidence is int rating
             ? Math.Clamp(rating, 0, 100) : (int?)null;
         var forecast = new SurplusForecast(form.RecentSales, form.HorizonDays, midpoint, low, high, risk,
@@ -1021,7 +1022,10 @@ public sealed class SurplusController(StockMindDb db, IWebHostEnvironment enviro
         {
             SellerId = seller, InventoryProductId = selectedProduct?.ProductId, ProductName = form.Name.Trim(),
             QuantityOnHand = form.Quantity, SalesPerWeek = form.RecentSales * 7m / 30m,
-            SuggestedAction = action, Photo = photo, PhotoType = type, ForecastJson = JsonSerializer.Serialize(forecast),
+            SuggestedAction = action, Photo = photo, PhotoType = type,
+            ProductImageUrl = photo is null && selectedProduct is not null
+                ? Url.Action("ProductPhoto", "Market", new { id = selectedProduct.ProductId }) : null,
+            ForecastJson = JsonSerializer.Serialize(forecast),
             AnalysisJson = JsonSerializer.Serialize(new { form.CategoryId, form.Price, form.Condition, form.AgeDays,
                 SalesAreFromOrderHistory = selectedProduct is not null })
         };
@@ -1065,6 +1069,9 @@ public sealed class SurplusController(StockMindDb db, IWebHostEnvironment enviro
     private async Task<IActionResult> Show(SurplusForm form, long? productId)
     {
         ViewBag.ProductId = productId;
+        ViewBag.ProductPhotoUrl = productId is long selectedProductId
+            && await Products.AnyAsync(product => product.ProductId == selectedProductId)
+                ? Url.Action("ProductPhoto", "Market", new { id = selectedProductId }) : null;
         var seller = await SellerSubscriptions.SellerId(db, UserId);
         ViewBag.FreeTrialsRemaining = await SellerSubscriptions.FreeTrialsRemaining(db, seller);
         ViewBag.PremiumActive = await SellerSubscriptions.HasPremium(db, seller, DateTime.UtcNow, environment.IsDevelopment());

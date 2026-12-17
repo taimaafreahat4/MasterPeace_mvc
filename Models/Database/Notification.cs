@@ -21,6 +21,17 @@ public partial class Notification
 
     public virtual User User { get; set; } = null!;
 
+    public long? GetInvoicePaymentId()
+    {
+        const string prefix = "Invoice ";
+        const string suffix = " is ready.";
+        if (NotificationType != "invoice" || !Body.StartsWith(prefix, StringComparison.Ordinal)
+            || !Body.EndsWith(suffix, StringComparison.Ordinal) || Body.Length <= prefix.Length + suffix.Length)
+            return null;
+        return StockMind.Models.InvoiceNumber.TryParse(Body[prefix.Length..^suffix.Length], out var paymentId)
+            ? paymentId : null;
+    }
+
     public string? GetTrackedOrderNumber()
     {
         const string prefix = "Order ";

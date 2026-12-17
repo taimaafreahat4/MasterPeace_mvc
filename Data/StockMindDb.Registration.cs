@@ -44,6 +44,9 @@ public partial class StockMindDb
         resetToken.Property(token => token.UsedAt).HasColumnType("datetime2");
         resetToken.HasIndex(token => token.TokenHash).IsUnique();
         resetToken.HasIndex(token => new { token.UserId, token.ExpiresAt });
+        resetToken.HasIndex(token => token.UserId).IsUnique()
+            .HasDatabaseName("IX_PasswordResetTokens_UserId_Unused")
+            .HasFilter("[UsedAt] IS NULL");
         resetToken.HasOne(token => token.User).WithMany().HasForeignKey(token => token.UserId)
             .OnDelete(DeleteBehavior.Cascade);
 

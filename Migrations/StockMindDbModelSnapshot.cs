@@ -1255,6 +1255,11 @@ namespace StockMind.Migrations
 
                     b.HasIndex("UserId", "ExpiresAt");
 
+                    b.HasIndex("UserId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_PasswordResetTokens_UserId_Unused")
+                        .HasFilter("[UsedAt] IS NULL");
+
                     b.ToTable("PasswordResetTokens", "dbo");
                 });
 

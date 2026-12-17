@@ -3,7 +3,7 @@
 @{
     Layout = null;
     var orderState = Model?.OrderStatus;
-    var paymentConfirmed = string.Equals(Context.Request.Query["payment"], "confirmed", StringComparison.OrdinalIgnoreCase);
+    var invoiceId = ViewData["PaidOrderInvoiceId"] as long?;
     string Asset(string relative, string path) => Model is null ? relative : Url.Content("~/github-assets/" + path);
 }
 <!DOCTYPE html>
@@ -36,11 +36,11 @@
         </a>
 
         <div data-order-refresh="@(Model is null || orderState is "delivered" or "cancelled" ? null : Url.Action("Track", "Orders", new { id = Model.OrderId, shipmentOnly = true }))">
-            @if (paymentConfirmed && Model is not null)
+            @if (invoiceId is long paymentId)
             {
                 <div class="tracking-payment-success" role="status">
                     <span class="tracking-payment-success-icon"><i class="bi bi-check2" aria-hidden="true"></i></span>
-                    <div><strong>Payment confirmed</strong><span>Your order is now being prepared. We’ll update this timeline as it moves.</span></div>
+                    <div><strong>Payment confirmed</strong><a href="@Url.Action("Details", "Invoices", new { id = paymentId })">View invoice</a></div>
                 </div>
             }
             @await Html.PartialAsync("~/Views/Preview/checkout/tracking/_ShipmentTracking.cshtml", Model)
@@ -95,7 +95,7 @@
     </main>
     <div id="footer-container">@await Html.PartialAsync("~/Views/Shared/_StockFooter.cshtml")</div>
     @if (Model is not null) { @await Html.PartialAsync("~/Views/Shared/_GitHubSession.cshtml") }
-<script src="@Asset("../../components/navbar.js?v=nav-language-2", "components/navbar.js?v=nav-language-2")"></script>
+<script src="@Asset("../../components/navbar.js?v=invoice-notices-1", "components/navbar.js?v=invoice-notices-1")"></script>
     @if (Model is null)
     {
         <script src="@Asset("../../components/load-navbar.js", "components/load-navbar.js")"></script>

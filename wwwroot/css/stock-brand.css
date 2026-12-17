@@ -29,6 +29,21 @@
 @media(max-width:680px){.stock-nav{padding:7px 0}.stock-nav-inner{width:96%;min-height:60px;border-radius:20px;flex-wrap:wrap;padding:8px 12px;row-gap:5px}.stock-logo{font-size:17px}.stock-nav-links{order:3;flex:1 0 100%;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;padding:0 0 2px}.stock-nav-links::-webkit-scrollbar{display:none}.stock-nav-links a{padding:8px 11px;font-size:13px}.stock-nav-actions{margin-left:auto}.stock-account-menu summary{padding:3px 4px}.stock-account-menu summary img{width:32px;height:32px}.stock-account-menu summary span{max-width:78px;overflow:hidden;text-overflow:ellipsis}.stock-nav .stock-auth{min-height:34px;padding-inline:10px;font-size:12px}}
 @media(max-width:390px){.stock-logo{font-size:15px}.stock-logo img{width:30px;height:30px}.stock-nav-actions{gap:2px}.stock-icon{width:32px;height:32px;font-size:16px}.stock-nav .stock-auth{padding-inline:8px}}
 
+/* A clearer, more polished account menu for the seller and buyer workspaces. */
+.stock-account-panel{width:min(292px,calc(100vw - 24px));padding:10px;border-color:#e4deef;border-radius:19px;box-shadow:0 22px 55px #07173330,0 3px 12px #0717330b;animation:stock-account-enter .16s ease-out}
+.stock-account-panel header{gap:5px;padding:13px 13px 15px;margin:0 0 7px;border-bottom:1px solid #eeeaf5}
+.stock-account-panel header strong{color:#102143;font-size:14px;letter-spacing:-.01em}
+.stock-account-panel header small{font-size:12px;line-height:1.5}
+.stock-nav .stock-account-panel a,.stock-account-panel button{min-height:43px;padding:10px 12px;border-radius:11px;gap:12px;font-size:13px;font-weight:600;transition:background .16s ease,color .16s ease,transform .16s ease}
+.stock-nav .stock-account-panel a i{width:19px;flex:0 0 19px;color:#667391;text-align:center;font-size:15px;transition:color .16s ease}
+.stock-nav .stock-account-panel a:hover,.stock-account-panel button:hover{background:linear-gradient(100deg,#f5efff,#faf8ff);color:#602bd2;transform:translateX(2px)}
+.stock-nav .stock-account-panel a:hover i{color:#7135e8}
+.stock-account-panel form{margin-top:7px;padding-top:7px;border-top:1px solid #eeeaf5}
+.stock-account-panel form button{color:#c9334a}
+.stock-account-panel form button i{width:19px;flex:0 0 19px;text-align:center}
+html[dir="rtl"] .stock-nav .stock-account-panel a:hover,html[dir="rtl"] .stock-account-panel button:hover{transform:translateX(-2px)}
+@keyframes stock-account-enter{from{opacity:0;transform:translateY(-5px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+
 
 /* Database-backed product image placeholder */
 .product-photo-placeholder{display:grid;place-items:center;align-content:center;gap:10px;width:100%;height:100%;min-height:150px;margin:0!important;padding:18px;border:1px dashed #d9d3e9;border-radius:12px;background:linear-gradient(145deg,#faf9fd,#f0edf7);color:#8892a8;text-align:center}
@@ -38,3 +53,4 @@
 .favorite-photo-link{display:block;overflow:hidden;border-radius:20px}
 .favorite-photo-link .photo{margin:0}
 .favorite-photo-link .product-photo-placeholder{height:260px}
+.stock-account-panel .stock-account-earnings small{margin-left:auto;padding:4px 7px;border-radius:7px;background:#f0eaff;color:#7135e8;font-size:9px;font-weight:850;letter-spacing:.4px}.stock-account-panel .stock-account-earnings:hover small{background:#e5d8ff;color:#5620bf}html[dir="rtl"] .stock-account-panel .stock-account-earnings small{margin-right:auto;margin-left:0}

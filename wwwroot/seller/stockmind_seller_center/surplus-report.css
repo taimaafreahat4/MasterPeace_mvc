@@ -13,6 +13,7 @@
 .surplus-product-price{display:grid;gap:5px;min-width:160px;padding-left:20px;border-left:1px solid #e8eaf2}
 .surplus-product-price span{color:#73809a;font-size:12px}
 .surplus-product-price strong{color:#15284b;font-size:20px}
+.surplus-product-placeholder{display:grid;place-items:center;width:94px;height:94px;border:1px solid #e8e1f4;border-radius:15px;background:linear-gradient(145deg,#f8f5ff,#eef3fb);color:#8b6bd0;font-size:27px}
 .surplus-action-banner{display:grid;grid-template-columns:50px minmax(0,1fr);align-items:start;gap:16px;padding:20px 22px;border:1px solid #cfc0ff;border-radius:17px;background:linear-gradient(110deg,#f2edff,#fbfaff 72%,#f0f6ff)}
 .surplus-action-icon{display:grid;place-items:center;width:48px;height:48px;border-radius:15px;background:#7139e8;color:#fff;font-size:25px;box-shadow:0 8px 18px #7139e833}
 .surplus-action-banner .sm-eyebrow{margin:0 0 5px}

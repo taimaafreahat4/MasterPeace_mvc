@@ -7,6 +7,8 @@
     var usesSalesRunRate = forecast?.UsesSalesRunRate == true;
     var inputs = (SurplusAnalysisContext?)ViewBag.AnalysisInputs;
     var categoryName = ViewBag.CategoryName as string;
+    var productPhotoUrl = Model.Photo is not null
+        ? Url.Action("Photo", new { id = Model.RecommendationId }) : Model.ProductImageUrl;
     var stock = Model.QuantityOnHand ?? 0;
     var recentSales = forecast?.RecentSales;
     var salesPerWeek = Model.SalesPerWeek;
@@ -47,7 +49,8 @@
 
     <div class="surplus-report-body">
         <section class="surplus-product-card" aria-label="Product and recommendation">
-            @if (Model.Photo is not null) { <img alt="Product photo" src="@Url.Action("Photo", new { id = Model.RecommendationId })"> }
+            @if (!string.IsNullOrWhiteSpace(productPhotoUrl)) { <img alt="Product photo" src="@productPhotoUrl"> }
+            else { <div class="surplus-product-placeholder" aria-hidden="true"><i class="fa-solid fa-box-open"></i></div> }
             <div class="surplus-product-copy">
                 <p class="sm-eyebrow">ANALYZED PRODUCT</p>
                 <h2>@Model.ProductName</h2>

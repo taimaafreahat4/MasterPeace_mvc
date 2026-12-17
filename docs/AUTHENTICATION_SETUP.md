@@ -52,27 +52,59 @@ Smtp__Password=the-16-character-app-password
 Smtp__From=sender@gmail.com
 ```
 
-Set `PasswordRecovery__PublicOrigin` to the exact HTTPS origin users open. The
-forgot-password response is intentionally identical for existing and unknown
-emails. Reset links expire after 30 minutes, older links are invalidated when a
-new one is issued, and the database stores only a SHA-256 token digest.
+For local development, set these values on the Stock Mind project with
+`dotnet user-secrets set "Smtp:Key" "value" --project .\StockMind.csproj`.
+Use the keys `Smtp:Host`, `Smtp:Port`, `Smtp:EnableSsl`, `Smtp:Username`,
+`Smtp:Password`, and `Smtp:From`; replace the password placeholder in the
+terminal with the real App Password. Never put it in source control or send it
+in chat. One sender account serves reset emails for every account. No admin
+login or per-user mail configuration is required.
 
-In Development, if SMTP is not configured, set
-`PasswordRecovery__AllowConsoleFallback=true` (already enabled in
-`appsettings.Development.json`). The reset URL is written to the server console
-for local testing only; it is never shown in the browser. Disable this fallback
-in production.
+Set `PasswordRecovery__PublicOrigin` to the exact HTTPS origin users open. The
+application never derives a reset-link host from the request's `Host` header.
+Local Development uses the fixed loopback origins for the standard Visual
+Studio profiles (`http://localhost:5299` and `https://localhost:7186`); set the
+explicit origin if you use another local port. Production requires an explicit
+HTTPS origin.
+
+The forgot-password response is intentionally the same for existing and
+unknown addresses. Reset links expire after 30 minutes, previous unused links
+are invalidated when a new one is issued, and the database stores only a
+SHA-256 token digest. If delivery settings are missing or the SMTP check fails,
+the application records a configuration/delivery reason in its server logs;
+it does not print or return a reset link or token.
+
+Check SMTP authentication without sending a message:
+
+```powershell
+dotnet run --project .\StockMind.csproj --launch-profile "Database (SQL Server)" -- check-email
+```
+
+Send a separate test message to the configured sender address (this does not
+send a reset link):
+
+```powershell
+dotnet run --project .\StockMind.csproj --launch-profile "Database (SQL Server)" -- send-test-email
+```
 
 ## Database migration
 
-Apply the new password-reset token table before using the flow:
+The migrations add the password-reset-token table and an index that permits at
+most one unused token per account. Apply migrations only after checking that
+`ConnectionStrings:StockMind` points to the intended local/test database. Do
+not use a production connection for a test run.
+
+For the local SQL Server database profile:
 
 ```powershell
 dotnet ef database update
 ```
 
 The `PasswordResetTokens` table contains a user foreign key, a unique binary
-`TokenHash`, expiry/creation timestamps, and a nullable `UsedAt` marker.
+`TokenHash`, expiry/creation timestamps, and a nullable `UsedAt` marker. The
+test project creates a unique LocalDB database for each test and drops it after
+the run; it does not run migrations against the application's configured
+database.
 
 ## Routes and behaviour
 
@@ -84,8 +116,14 @@ The `PasswordResetTokens` table contains a user foreign key, a unique binary
 | `GET/POST /Account/ResetPassword` | Validates and consumes a single-use reset token |
 | `POST /Account/Login` | Password login; legacy plaintext demo passwords are upgraded on first successful login |
 
-All state-changing MVC actions use the global antiforgery filter. Account and
-OAuth endpoints use the `account` fixed-window rate-limit policy (20 requests
-per minute per client IP). Session cookies are HttpOnly and SameSite=Lax; a
-password update changes the password fingerprint, which rejects all existing
-Stock Mind login cookies.
+All state-changing MVC actions use the global antiforgery filter. Password
+reset request, link verification, and submission use the `account` fixed-window
+rate-limit policy (20 requests per minute per client IP). Session cookies are
+HttpOnly and SameSite=Lax; a password update changes the password fingerprint,
+which rejects all existing Stock Mind login cookies.
+
+Run the isolated request/reset-flow tests with:
+
+```powershell
+dotnet test .\Tests\StockMind.PasswordRecovery.Tests\StockMind.PasswordRecovery.Tests.csproj
+```

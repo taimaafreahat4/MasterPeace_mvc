@@ -188,9 +188,11 @@ public sealed class ProfileController(StockMindDb db) : StockController
                 kind = item.NotificationType,
                 item.IsRead,
                 createdAt = DateTime.SpecifyKind(item.CreatedAt, DateTimeKind.Utc),
-                href = item.GetTrackedOrderNumber() is string orderNumber
-                    ? Url.Action("Track", "Orders", new { orderNumber })
-                    : null
+                href = item.GetInvoicePaymentId() is long paymentId
+                    ? Url.Action("Details", "Invoices", new { id = paymentId })
+                    : item.GetTrackedOrderNumber() is string orderNumber
+                        ? Url.Action("Track", "Orders", new { orderNumber })
+                        : null
             })
         });
     }

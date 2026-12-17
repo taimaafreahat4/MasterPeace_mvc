@@ -1,111 +1,179 @@
 @{
     Layout = null;
     var database = ViewData["DatabasePage"] is true;
-    string Asset(string relative, string path) => database ? Url.Content("~/github-assets/" + path) : relative;
+    var seller = User.IsInRole("seller");
+    var buyer = User.IsInRole("buyer");
+    string Asset(string path) => database ? Url.Content("~/github-assets/" + path) : Url.Content("~/" + path);
+    var marketUrl = database ? "/Market" : "/category/category.html";
+    var sellerUrl = seller ? "/Seller/Tools" : "/login/login.html?role=seller";
+    var assistantImage = database ? Url.Content("~/images/customer-ai/stockmind-chatbot.png") : Asset("components/logo.png");
 }
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#071735">
-  <meta name="description" content="Learn how Stock Mind helps merchants make clearer inventory decisions and connect surplus stock with new opportunities.">
-  <title>About Stock Mind | Smarter inventory decisions</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-  <link rel="stylesheet" href="@Asset("../components/navbar.css?v=mobile-menu-2", "components/navbar.css?v=mobile-menu-2")">
-  <link rel="stylesheet" href="@Asset("../components/footer.css", "components/footer.css")">
-  <link rel="stylesheet" href="@Asset("about.css?v=about-layout-2", "home/about.css?v=about-layout-2")">
-    <link rel="stylesheet" href="@Asset("../responsive.css?v=stockmind-design-1", "responsive.css?v=stockmind-design-1")">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Learn how to buy and sell surplus stock, plan inventory and shop with StockMind AI.">
+    <title data-language-ignore data-about-ar="عن StockMind | السوق وأدوات المخزون">About StockMind | Marketplace and inventory tools</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="@Asset("design-system.css?v=stockmind-design-1")">
+    <link rel="stylesheet" href="@Asset("components/navbar.css?v=mobile-menu-2")">
+    <link rel="stylesheet" href="@Asset("components/footer.css")">
+    <link rel="stylesheet" href="@Asset("home/about.css?v=about-services-1")">
+    <script src="@Asset("home/about.js?v=about-services-1")" defer></script>
 </head>
-<body>
-  <div id="navbar-container"></div>
-
-  <main class="about-page" id="main-content">
-    <section class="about-hero" aria-labelledby="about-title">
-      <div class="about-shell about-hero__layout">
-        <div>
-          <p class="about-eyebrow">About Stock Mind</p>
-          <h1 id="about-title">Know your stock. <em>Put surplus to work.</em></h1>
-          <p class="about-lead">Stock Mind helps merchants see what is in stock, plan what to buy next, and find buyers for surplus inventory.</p>
-          <div class="about-actions">
-            <a class="about-button about-button--primary" href="#how-it-works">See how it works <i class="fa-solid fa-arrow-down" aria-hidden="true"></i></a>
-            <a class="about-button" href="../category/category.html">Explore marketplace <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
-          </div>
-        </div>
-        <figure class="about-hero__image">
-          <img src="@Asset("intelligence/warehouse-cinematic.jpg", "home/intelligence/warehouse-cinematic.jpg")" alt="A warehouse aisle with shelves of boxed inventory" fetchpriority="high" width="1672" height="941">
-        </figure>
-      </div>
-    </section>
-
-    <div class="about-jump">
-      <nav class="about-shell" aria-label="On this page">
-        <a href="#our-idea">Why Stock Mind</a>
-        <a href="#how-it-works">How it works</a>
-        <a href="#business-model">For sellers and buyers</a>
-      </nav>
+<body class="about-site">
+    <div id="navbar-container">
+        @if (database) { @await Html.PartialAsync("~/Views/Preview/components/navbar.cshtml") }
     </div>
 
-    <section class="about-section" id="our-idea" aria-labelledby="idea-title">
-      <div class="about-shell about-intro">
-        <h2 id="idea-title">See what’s moving and what’s sitting.</h2>
-        <div>
-          <p>When stock levels, costs, and sales live in different places, it can be hard to know which products to reorder or which ones are tying up cash.</p>
-          <p>Stock Mind brings those details together. You can review inventory, use sales data to evaluate demand, and list products you have available to sell.</p>
-        </div>
-      </div>
-    </section>
+    <main class="about-page" id="main-content" data-language-ignore>
+        <section class="about-hero" aria-labelledby="about-title">
+            <div class="about-hero__image" aria-hidden="true">
+                <img src="@Asset("home/intelligence/warehouse-cinematic.jpg")" alt="" fetchpriority="high" width="1672" height="941">
+            </div>
+            <div class="about-hero__content">
+                <p class="about-kicker"><i class="bi bi-box-seam" aria-hidden="true"></i><span data-about-ar="عن StockMind">About StockMind</span></p>
+                <h1 id="about-title"><span data-about-ar="للمخزون الفائض">A second market</span> <em data-about-ar="سوق جديد.">for good stock.</em></h1>
+                <p class="about-hero__lead" data-about-ar="StockMind يربط المتاجر التي لديها مخزون فائض بمشترين يبحثون عنه. اشترِ بالقطعة أو بالدفعة الكاملة، أو استخدم أدوات البائع لتخطيط مشترياتك وعرض بضاعتك.">StockMind connects businesses with surplus inventory to buyers looking for it. Shop by unit or lot, or use seller tools to plan purchases and list your stock.</p>
+                <div class="about-actions">
+                    <a class="about-button about-button--primary" href="@marketUrl"><span data-about-ar="تصفّح السوق">Explore the marketplace</span><i class="bi bi-arrow-right about-arrow" aria-hidden="true"></i></a>
+                    <a class="about-button about-button--glass" href="#how-it-works"><span data-about-ar="كيف يعمل الموقع؟">How it works</span><i class="bi bi-arrow-down" aria-hidden="true"></i></a>
+                </div>
+            </div>
+        </section>
 
-    <section class="about-section about-workflow" id="how-it-works" aria-labelledby="workflow-title">
-      <div class="about-shell about-workflow__layout">
-        <header class="about-section-heading">
-          <h2 id="workflow-title">How Stock Mind works</h2>
-          <p>Start with your inventory and decide what to do with each product.</p>
-          <p class="about-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Demand estimates depend on the inventory and sales information you provide.</p>
-        </header>
-        <ol class="about-steps" role="list">
-          <li><span class="about-step-icon"><i class="fa-solid fa-boxes-stacked" aria-hidden="true"></i></span><h3>Review your stock</h3><p>Bring product quantities, costs, and sales into one seller workspace.</p></li>
-          <li><span class="about-step-icon"><i class="fa-solid fa-magnifying-glass-chart" aria-hidden="true"></i></span><h3>Spot slow-moving items</h3><p>Check which products need attention and review demand estimates when you have recent sales data.</p></li>
-          <li><span class="about-step-icon"><i class="fa-solid fa-lightbulb" aria-hidden="true"></i></span><h3>Choose your next step</h3><p>Use the available information to evaluate a purchase, review a price, or keep monitoring an item.</p></li>
-          <li><span class="about-step-icon"><i class="fa-solid fa-arrows-left-right" aria-hidden="true"></i></span><h3>List surplus stock</h3><p>Offer extra inventory by quantity or as a whole lot so buyers can choose what fits their needs.</p></li>
-        </ol>
-      </div>
-    </section>
+        <nav class="about-jump" aria-label="On this page" data-about-ar-label="أقسام هذه الصفحة">
+            <a href="#our-idea"><i class="bi bi-grid" aria-hidden="true"></i><span data-about-ar="فكرة الموقع">Overview</span></a>
+            <a href="#how-it-works"><i class="bi bi-bag" aria-hidden="true"></i><span data-about-ar="السوق والخدمات">Marketplace services</span></a>
+            <a href="#stockmind-ai"><i class="bi bi-stars" aria-hidden="true"></i><span>StockMind AI</span></a>
+            <a href="#about-faq"><i class="bi bi-question-circle" aria-hidden="true"></i><span data-about-ar="الأسئلة الشائعة">Common questions</span></a>
+        </nav>
 
-    <section class="about-section" id="business-model" aria-labelledby="audience-title">
-      <div class="about-shell">
-        <header class="about-section-heading"><h2 id="audience-title">Use Stock Mind as a seller or buyer</h2></header>
-        <div class="about-paths">
-          <article class="about-path about-path--seller">
-            <i class="fa-solid fa-store" aria-hidden="true"></i>
-            <h3>For sellers</h3>
-            <p>Track your stock, evaluate purchases with seller analytics, and publish surplus listings.</p>
-            <a class="about-button about-button--primary" href="../login/login.html?role=seller">Open seller tools <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
-          </article>
-          <article class="about-path">
-            <i class="fa-solid fa-basket-shopping" aria-hidden="true"></i>
-            <h3>For buyers</h3>
-            <p>Browse surplus from other businesses and buy the available quantity or the full lot.</p>
-            <a class="about-button" href="../category/category.html">Browse products <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
-          </article>
-        </div>
-        <p class="about-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Premium seller analytics are available through subscription plans.</p>
-      </div>
-    </section>
-  </main>
+        <section class="about-section about-overview" id="our-idea" aria-labelledby="idea-title">
+            <h2 id="idea-title" data-about-ar="فائض عند متجر، وفرصة شراء عند غيره.">One store’s surplus is another buyer’s opportunity.</h2>
+            <div class="about-section-copy">
+                <p data-about-ar="ممكن يبقى عند التاجر مخزون بعد نهاية الموسم أو لأن الطلب كان أقل من المتوقع. في StockMind يقدر يعرض هالبضاعة ويحدد السعر والكمية وطريقة البيع، والمشتري يقدر يقارن العروض قبل الطلب.">Stock can sit on a shelf after a season ends or when demand comes in lower than expected. On StockMind, sellers can list those products with a price, quantity and selling method. Buyers can compare the offers before ordering.</p>
+                <p data-about-ar="تجمع المنصّة السوق وأدوات التخطيط بنفس المكان. التاجر يقدر يراجع تقديرات الطلب قبل إعادة الشراء، أو يعرض الكميات الزائدة لما يقرر يبيعها.">The marketplace sits alongside tools that help sellers evaluate demand before reordering and publish extra stock when they’re ready to sell.</p>
+            </div>
+        </section>
 
-  <div id="footer-container"></div>
-  @if (database) { @await Html.PartialAsync("~/Views/Shared/_GitHubSession.cshtml") }
-<script src="@Asset("../components/navbar.js?v=nav-language-2", "components/navbar.js?v=nav-language-2")"></script>
-  <script src="@Asset("../components/load-navbar.js", "components/load-navbar.js")"></script>
-  <script>loadStockMindNavbar("navbar-container", "../components/");</script>
-  <script>
-    fetch("../components/footer.html").then(response => response.ok ? response.text() : "")
-      .then(html => { if (html) document.getElementById("footer-container").innerHTML = html; })
-      .catch(error => console.warn("Footer unavailable:", error));
-  </script>
+        <section class="about-section" id="how-it-works" aria-labelledby="services-title">
+            <header class="about-section-heading">
+                <h2 id="services-title" data-about-ar="كيف تستخدم StockMind؟">How to use StockMind</h2>
+            </header>
+            <div class="about-services" id="business-model">
+                <article class="about-service">
+                    <span class="about-icon"><i class="bi bi-bag-check" aria-hidden="true"></i></span>
+                    <h3 data-about-ar="للمشترين">For buyers</h3>
+                    <p data-about-ar="تصفّح حسب التصنيف، وقارن السعر والكمية المتاحة والحد الأدنى للطلب قبل ما تضيف العرض للسلة.">Browse by category and compare prices, available stock and minimum order quantities before adding an offer to your cart.</p>
+                    <ul>
+                        <li><i class="bi bi-check2" aria-hidden="true"></i><span data-about-ar="اشترِ بالقطعة أو اختر دفعة كاملة حسب العرض.">Buy by the unit or choose a whole lot, depending on the listing.</span></li>
+                        <li><i class="bi bi-check2" aria-hidden="true"></i><span data-about-ar="احفظ المفضلة وجهّز السلة قبل تسجيل الدخول.">Save favorites and build your cart before signing in.</span></li>
+                        <li><i class="bi bi-check2" aria-hidden="true"></i><span data-about-ar="تابع حالة طلباتك وارجع لفواتيرك بعد تأكيد الدفع.">Track your orders and access your invoices after payment is confirmed.</span></li>
+                    </ul>
+                    <div class="about-actions">
+                        <a class="about-link" href="@marketUrl"><span data-about-ar="تصفّح العروض">Browse listings</span><i class="bi bi-arrow-right about-arrow" aria-hidden="true"></i></a>
+                        @if (buyer)
+                        {
+                            <a class="about-link" href="/Invoices"><span data-about-ar="فواتيري">My invoices</span><i class="bi bi-arrow-right about-arrow" aria-hidden="true"></i></a>
+                        }
+                    </div>
+                </article>
+                <article class="about-service about-service--seller">
+                    <span class="about-icon"><i class="bi bi-shop-window" aria-hidden="true"></i></span>
+                    <h3 data-about-ar="للبائعين">For sellers</h3>
+                    <p data-about-ar="اعرض مخزونك الزائد بالقطعة أو كدفعة كاملة، وتابع العروض والطلبات والأرباح من مساحة البائع.">List extra stock by unit or as a whole lot. Manage your listings, orders and earnings in the seller workspace.</p>
+                    <ul>
+                        <li><i class="bi bi-check2" aria-hidden="true"></i><span data-about-ar="حدّد السعر والكمية والحد الأدنى للطلب لكل عرض.">Set the price, available quantity and minimum order for each listing.</span></li>
+                        <li><i class="bi bi-check2" aria-hidden="true"></i><span data-about-ar="راجع تقديرات الطلب بناءً على بيانات المبيعات المتوفّرة.">Review demand estimates using the sales data available to you.</span></li>
+                        <li><i class="bi bi-check2" aria-hidden="true"></i><span data-about-ar="استخدم أدوات تحليل الشراء لمراجعة التكلفة والمخاطر قبل الالتزام بدفعة.">Use purchase analysis to review costs and risks before committing to a lot.</span></li>
+                    </ul>
+                    <div class="about-actions">
+                        <a class="about-link" href="@sellerUrl"><span data-about-ar="أدوات البائع">Seller tools</span><i class="bi bi-arrow-right about-arrow" aria-hidden="true"></i></a>
+                        @if (seller)
+                        {
+                            <a class="about-link" href="/Seller/Listings"><span data-about-ar="عروضي">My listings</span><i class="bi bi-arrow-right about-arrow" aria-hidden="true"></i></a>
+                        }
+                    </div>
+                </article>
+            </div>
+        </section>
+
+        <section class="about-assistant" id="stockmind-ai" aria-labelledby="assistant-title">
+            <div class="about-assistant__copy">
+                <p class="about-kicker"><i class="bi bi-stars" aria-hidden="true"></i><span>StockMind AI</span></p>
+                <h2 id="assistant-title" data-about-ar="مساعد تسوّق يفهم طلبك.">A shopping assistant that takes requests.</h2>
+                <ul class="about-ai-features">
+                    <li><i class="bi bi-search" aria-hidden="true"></i><div><strong data-about-ar="ابحث بالكلام أو بالصورة">Search by name or photo</strong><p data-about-ar="اسأل بالعربي أو بالإنجليزي، أو ارفع صورة للبحث عن منتجات مشابهة في السوق.">Ask in Arabic or English, or upload a photo to look for similar listings.</p></div></li>
+                    <li><i class="bi bi-cart-plus" aria-hidden="true"></i><div><strong data-about-ar="جهّز سلتك من المحادثة">Manage your cart in chat</strong><p data-about-ar="اطلب إضافة منتج، تعديل الكمية أو حفظ عرض بالمفضلة. المساعد يتحقق من الكمية قبل تأكيد تغيير السلة.">Ask to add a product, change a quantity or save a listing to favorites. Cart changes are checked against stock before confirmation.</p></div></li>
+                    <li><i class="bi bi-mic" aria-hidden="true"></i><div><strong data-about-ar="احكِ بصوتك وتابع طلبك">Use voice or check an order</strong><p data-about-ar="تقدر تحكي وتسمع الرد في المتصفحات المدعومة. بعد تسجيل الدخول، اسأل عن حالة طلب تابع لحسابك.">Speak and hear replies in supported browsers. Once signed in, ask about an order on your account.</p></div></li>
+                </ul>
+                @if (database)
+                {
+                    <button class="about-button about-button--primary" type="button" data-about-chat aria-controls="customer-ai-panel">
+                        <i class="bi bi-chat-dots" aria-hidden="true"></i><span data-about-ar="افتح StockMind AI">Open StockMind AI</span>
+                    </button>
+                }
+            </div>
+            <figure class="about-chat">
+                <figcaption><i class="bi bi-chat-square-text" aria-hidden="true"></i><span data-about-ar="مثال من المحادثة">Example conversation</span></figcaption>
+                <div class="about-chat__sample">
+                    <div class="about-chat__header">
+                        <img src="@assistantImage" alt="" loading="lazy" width="50" height="50">
+                        <strong>StockMind AI</strong>
+                    </div>
+                    <p class="about-chat__user" data-about-ar="ضيف قطعتين من الماوس اللاسلكي على السلة.">Add two wireless mice to my cart.</p>
+                    <p class="about-chat__answer" data-about-ar="لقيت Wireless Mouse. الكمية بالسلة صارت قطعتين.">I found Wireless Mouse. Your cart quantity is now two.</p>
+                    <div class="about-chat__receipt">
+                        <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+                        <div><strong>Wireless Mouse</strong><span data-about-ar="قطعتان في السلة">2 items in cart</span></div>
+                    </div>
+                </div>
+            </figure>
+        </section>
+
+        <section class="about-section about-faq" id="about-faq" aria-labelledby="faq-title">
+            <h2 id="faq-title" data-about-ar="الأسئلة الشائعة">Common questions</h2>
+            <div class="about-faq__items">
+                <details>
+                    <summary><span data-about-ar="هل أحتاج حساب حتى أتصفّح أو أضيف للسلة؟">Do I need an account to browse or build a cart?</span><i class="bi bi-plus" aria-hidden="true"></i></summary>
+                    <p data-about-ar="تقدر تتصفّح وتضيف للسلة والمفضلة كزائر. تحتاج تسجّل الدخول لإتمام الطلب، ثم تتابعه من حسابك.">You can browse, add to cart and save favorites as a guest. Sign in when you’re ready to check out and track your order from your account.</p>
+                </details>
+                <details>
+                    <summary><span data-about-ar="وين ألاقي الفاتورة؟">Where can I find my invoice?</span><i class="bi bi-plus" aria-hidden="true"></i></summary>
+                    <p data-about-ar="بعد تأكيد الدفع، الفاتورة بتظهر ضمن إشعارات حسابك وفي صفحة الفواتير، وتقدر تفتحها وتطبعها.">After payment is confirmed, you can open and print the invoice from your account notifications or the Invoices page.</p>
+                </details>
+                <details>
+                    <summary><span data-about-ar="على أي بيانات تعتمد توقعات الطلب؟">What are demand forecasts based on?</span><i class="bi bi-plus" aria-hidden="true"></i></summary>
+                    <p data-about-ar="تعتمد التوقعات على بيانات المبيعات المتوفّرة. فائدتها مساعدة البائع في تخطيط المخزون، والقرار النهائي يعتمد على وضع متجره.">Forecasts use the sales data available to the seller. They provide guidance for planning inventory and purchasing decisions.</p>
+                </details>
+                <details>
+                    <summary><span data-about-ar="شو المعلومات اللي يقدر المساعد يشوفها؟">What information can the assistant access?</span><i class="bi bi-plus" aria-hidden="true"></i></summary>
+                    <p data-about-ar="المساعد يستخدم عروض السوق ومعلومات StockMind. تفاصيل حسابك، مثل حالة طلبك، تظهر حسب صلاحيات تسجيل الدخول. الدفع يتم من صفحة الدفع.">The assistant uses marketplace listings and StockMind information. Account details such as order status are scoped to your signed-in account. Checkout and payment take place on the checkout page.</p>
+                </details>
+            </div>
+        </section>
+    </main>
+
+    @if (database)
+    {
+        @await Html.PartialAsync("~/Views/Shared/_StockFooter.cshtml")
+        @await Html.PartialAsync("~/Views/Shared/_GitHubSession.cshtml")
+        <script src="@Asset("components/navbar.js?v=about-nav-1")"></script>
+        <script>initStockMindNavbar();</script>
+    }
+    else
+    {
+        <div id="footer-container"></div>
+        <script src="@Asset("components/navbar.js?v=about-nav-1")"></script>
+        <script src="@Asset("components/load-navbar.js")"></script>
+        <script>
+            loadStockMindNavbar("navbar-container", "../components/");
+            fetch("../components/footer.html").then(response => response.ok ? response.text() : "")
+                .then(html => { document.getElementById("footer-container").innerHTML = html; })
+                .catch(() => {});
+        </script>
+    }
 </body>
 </html>

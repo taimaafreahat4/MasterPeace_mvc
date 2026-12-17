@@ -8,7 +8,11 @@
     <article class="panel">
         <h3>@item.Title @if (!item.IsRead) { <span class="pill">New</span> }</h3>
         <p>@item.Body</p>
-        @if (orderNumber is not null)
+        @if (item.GetInvoicePaymentId() is long paymentId)
+        {
+            <p><a class="button quiet" asp-controller="Invoices" asp-action="Details" asp-route-id="@paymentId">View invoice</a></p>
+        }
+        else if (orderNumber is not null)
         {
             <p><a class="button quiet" asp-controller="Orders" asp-action="Track" asp-route-orderNumber="@orderNumber">Track this order</a></p>
         }

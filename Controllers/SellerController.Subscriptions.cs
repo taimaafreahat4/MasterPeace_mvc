@@ -37,6 +37,11 @@ public sealed partial class SellerController
         if (abandonedSandboxPayments.Count > 0) await db.SaveChangesAsync();
 
         var history = await PlanHistory(seller).ToListAsync();
+        ViewBag.PendingCheckoutId = await db.Set<SubscriptionCheckout>().AsNoTracking()
+            .Where(c => c.Subscription.SellerId == seller && c.Subscription.Status == "scheduled")
+            .OrderByDescending(c => c.SubscriptionId)
+            .Select(c => (Guid?)c.CheckoutId)
+            .FirstOrDefaultAsync();
         var reports = await db.RecommendationAnalyses.AsNoTracking().Where(r => r.SellerId == seller)
             .OrderByDescending(r => r.RecommendationId)
             .Select(r => new SellerAnalysisSummary(r.RecommendationId, r.ProductName, r.SuggestedAction)).Take(20).ToListAsync();
@@ -219,12 +224,20 @@ public sealed partial class SellerController
                 return BadRequest(new { error = "PayPal did not confirm the expected amount. Premium was not activated." });
             }
 
+            await using var transaction = await Commerce.Lock(db);
+            await db.Entry(payment).ReloadAsync(cancellationToken);
+            if (payment.PaymentStatus == "paid")
+                return Json(new { redirectUrl = Url.Action(nameof(PlanConfirmation), new { id = checkout.CheckoutId, productId }) });
+            if (payment.PaymentStatus != "pending")
+                return Conflict(new { error = "This payment is no longer awaiting confirmation." });
             payment.PaymentStatus = "paid";
             payment.PaidAt = DateTime.UtcNow;
             payment.ProviderReference = $"paypal:{orderId}:{result.CaptureId}";
             payment.Subscription.Status = "active";
             payment.Subscription.PricePaid = payment.Amount;
+            await PaymentInvoices.QueueNotificationAsync(db, payment, UserId, cancellationToken);
             await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
             return Json(new { redirectUrl = Url.Action(nameof(PlanConfirmation), new { id = checkout.CheckoutId, productId }) });
         }
         catch (HttpRequestException)

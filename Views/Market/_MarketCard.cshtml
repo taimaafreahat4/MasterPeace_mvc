@@ -1,9 +1,7 @@
 @model (MarketCard Card, bool Saved, bool InFavorites)
 @{
     var card = Model.Card;
-    var buyer = User.IsInRole("buyer");
     var returnUrl = $"{Context.Request.Path}{Context.Request.QueryString}";
-    var loginUrl = Url.Action("Login", "Account", new { returnUrl });
     var cartReturnUrl = Model.InFavorites ? returnUrl : returnUrl + "#marketplace-results";
     string Money(decimal value) => $"JOD {value.ToString("N2", System.Globalization.CultureInfo.InvariantCulture)}";
     var listing = card.Listing;
@@ -31,21 +29,14 @@
             <img src="@(image ?? placeholder)" data-market-image data-fallback="@placeholder" alt="@product.ProductName" loading="lazy" decoding="async">
         </a>
         <span class="mp-offer-badge @(wholeLot ? "is-lot" : null)">@(wholeLot ? "Whole lot" : "Per unit")</span>
-        @if (buyer)
-        {
-            <form asp-action="Favorite" method="post" data-market-favorite="@(Model.InFavorites ? null : "toggle")">
-                <input type="hidden" name="id" value="@listing.ListingId">
-                <input type="hidden" name="returnUrl" value="@cartReturnUrl">
-                <input type="hidden" name="remove" value="@(liked ? "true" : "false")">
-                <button class="mp-favorite @(liked ? "is-saved" : null)" type="submit" aria-label="@(Model.InFavorites ? "Remove from favorites" : "Save to favorites")" title="@(Model.InFavorites ? "Remove from favorites" : "Save to favorites")" aria-pressed="@(liked ? "true" : "false")">
-                    <i class="bi @(liked ? "bi-heart-fill" : "bi-heart")" aria-hidden="true"></i>
-                </button>
-            </form>
-        }
-        else if (User.Identity?.IsAuthenticated != true)
-        {
-            <a class="mp-favorite" href="@loginUrl" aria-label="Sign in to save to favorites" title="Sign in to save to favorites"><i class="bi bi-heart" aria-hidden="true"></i></a>
-        }
+        <form asp-action="Favorite" method="post" data-market-favorite="@(Model.InFavorites ? null : "toggle")">
+            <input type="hidden" name="id" value="@listing.ListingId">
+            <input type="hidden" name="returnUrl" value="@cartReturnUrl">
+            <input type="hidden" name="remove" value="@(liked ? "true" : "false")">
+            <button class="mp-favorite @(liked ? "is-saved" : null)" type="submit" aria-label="@(Model.InFavorites ? "Remove from favorites" : "Save to favorites")" title="@(Model.InFavorites ? "Remove from favorites" : "Save to favorites")" aria-pressed="@(liked ? "true" : "false")">
+                <i class="bi @(liked ? "bi-heart-fill" : "bi-heart")" aria-hidden="true"></i>
+            </button>
+        </form>
         @if (demoPhoto) { <span class="mp-demo-photo">Sample catalog photo</span> }
     </div>
     <div class="mp-product-body">

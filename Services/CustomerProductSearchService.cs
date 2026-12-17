@@ -104,10 +104,25 @@ public sealed class CustomerProductSearchService(StockMindDb db, CustomerChatCli
     internal sealed record ShoppingGroup(string Label, IReadOnlyList<string> Terms, IReadOnlyList<string> Attributes);
     internal sealed record ShoppingResults(IReadOnlyList<CustomerProductCard> Products, IReadOnlyList<string> Missing);
 
-    internal async Task<ShoppingResults> FindProductsAsync(IReadOnlyList<ShoppingGroup> groups, decimal? budget, int limit,
-        CancellationToken cancellationToken)
+    internal async Task<IReadOnlyList<CustomerProductCard>> FindNamedOffersAsync(string query, decimal? budget, int limit,
+        CancellationToken cancellationToken, long[]? listingIds = null)
     {
         var listings = Purchasable(db);
+        if (listingIds is not null) listings = listings.Where(x => listingIds.Contains(x.ListingId));
+        if (budget is decimal max)
+            listings = listings.Where(x => x.SellingMethod == "whole_lot" ? x.LotPrice <= max : x.UnitPrice <= max);
+        var name = Normalize(query);
+        var catalog = await CatalogRows(listings).ToListAsync(cancellationToken);
+        return catalog.Where(item => Normalize(item.Name) == name || Normalize(item.Sku) == name)
+            .OrderBy(item => item.Price).ThenBy(item => item.ListingId).Take(limit)
+            .Select(item => ToCard(item, null)).ToArray();
+    }
+
+    internal async Task<ShoppingResults> FindProductsAsync(IReadOnlyList<ShoppingGroup> groups, decimal? budget, int limit,
+        CancellationToken cancellationToken, long[]? listingIds = null, bool forAction = false)
+    {
+        var listings = Purchasable(db);
+        if (listingIds is not null) listings = listings.Where(x => listingIds.Contains(x.ListingId));
         if (budget is decimal max)
             listings = listings.Where(x => x.SellingMethod == "whole_lot" ? x.LotPrice <= max : x.UnitPrice <= max);
         var catalog = (await CatalogRows(listings).ToListAsync(cancellationToken))
@@ -122,16 +137,16 @@ public sealed class CustomerProductSearchService(StockMindDb db, CustomerChatCli
             var attributes = group.Attributes.Select(a => a.Split('|').Select(Normalize).Where(t => t.Length >= 2).ToArray())
                 .Where(a => a.Length > 0).Take(5).ToArray();
             var hits = catalog.Select(row => (row.item, score: terms
-                .Select(term => PhraseIn(row.title, term) || row.sku == term ? 12 : PhraseIn(row.description, term) ? 5 : 0)
+                .Select(term => PhraseIn(row.title, term) || row.sku == term ? 12 : !forAction && PhraseIn(row.description, term) ? 5 : 0)
                 .DefaultIfEmpty().Max(), extras: attributes.Count(a => a.Any(term => PhraseIn(row.title, term) || PhraseIn(row.description, term)))))
                 .Where(row => row.score > 0 && row.extras == attributes.Length)
                 .OrderByDescending(row => row.score).ThenBy(row => row.item.Price).ThenBy(row => row.item.ListingId)
-                .DistinctBy(row => row.item.ProductId).Take(limit).Select(row => ToCard(row.item, null)).ToArray();
+                .DistinctBy(row => forAction ? row.item.ListingId : row.item.ProductId).Take(limit).Select(row => ToCard(row.item, null)).ToArray();
             if (hits.Length == 0) missing.Add(group.Label);
             else rankedGroups.Add(hits);
         }
         var results = Enumerable.Range(0, limit).SelectMany(rank => rankedGroups.Where(group => group.Length > rank).Select(group => group[rank]))
-            .DistinctBy(card => card.ProductId).Take(limit).ToArray();
+            .DistinctBy(card => forAction ? card.ListingId : card.ProductId).Take(limit).ToArray();
         return new ShoppingResults(results, missing);
     }
 
@@ -145,6 +160,14 @@ public sealed class CustomerProductSearchService(StockMindDb db, CustomerChatCli
             .DistinctBy(item => item.ProductId).ToDictionary(item => item.ProductId);
         return (pageListingId.HasValue ? cards.Values : productIds.Where(cards.ContainsKey).Select(id => cards[id]))
             .Select(item => ToCard(item, null)).ToArray();
+    }
+
+    internal async Task<IReadOnlyList<CustomerProductCard>> CartOffersAsync(long[] listingIds, int limit, CancellationToken cancellationToken)
+    {
+        if (listingIds.Length == 0) return [];
+        var listings = Purchasable(db).Where(x => listingIds.Contains(x.ListingId)).OrderBy(x => x.ListingId).Take(limit);
+        var items = await CatalogRows(listings).ToListAsync(cancellationToken);
+        return items.Select(item => ToCard(item, null)).ToArray();
     }
 
     public async Task<IReadOnlyList<CustomerProductCard>> SearchAsync(string query, CustomerVisualQuery? visual,

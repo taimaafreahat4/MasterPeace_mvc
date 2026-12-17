@@ -1,33 +1,125 @@
 @model SurplusForm
 @{ Layout = "_SellerWorkspace"; ViewData["Title"] = "AI Recommendations"; }
-<section class="analysis-hero"><div><p class="sm-eyebrow">SURPLUS LISTING INTELLIGENCE</p><h1>Make the next move <em>count.</em></h1><p>Review your surplus quantity, recent sales and the next step for that lot.</p><a asp-controller="Seller" asp-action="Listings" class="sm-btn sm-btn-secondary">View surplus listings ↗</a></div><div class="analysis-emblem" aria-hidden="true">✧</div></section>
-<section class="analysis-frame">
-<header><div><p class="sm-eyebrow">PRODUCT ANALYSIS · LOCAL OLLAMA</p><h2>Analyze a surplus product</h2><p>Your local AI combines your store profile, inventory, category sales, and this product's delivered sales when available. @(ViewBag.PremiumActive == true ? "Premium includes unlimited AI runs." : $"You have {ViewBag.FreeTrialsRemaining} of 2 free runs left across both tools.") Unsuccessful Ollama calls do not use a run.</p></div></header>
-<div class="analysis-single">
-@if (((IEnumerable<SellerAnalysisSummary>)ViewBag.Listings).Any())
-{
-    <form asp-action="Index" method="get" class="analysis-listing-select">
-    <label>Your listings <select name="productId"><option value="">Choose a product</option>
-    @foreach (var item in (IEnumerable<SellerAnalysisSummary>)ViewBag.Listings) { <option value="@item.Id" selected="@(ViewBag.ProductId == item.Id)">@item.Name</option> }
-    </select></label><button class="sm-btn sm-btn-secondary">Use listing</button></form>
+@section Styles {
+    <link rel="stylesheet" href="~/seller/stockmind_seller_center/purchase-analysis.css" asp-append-version="true">
 }
-<form class="analysis-card" asp-action="Index" method="post" enctype="multipart/form-data">
-<input type="hidden" name="productId" value="@ViewBag.ProductId">
-<div asp-validation-summary="All"></div>
-<div class="analysis-fields">
-<label>Product name <input asp-for="Name" placeholder="Example: Wireless headphones"></label>
-<label>Category <select asp-for="CategoryId"><option value="">Choose category</option>
-@foreach (var category in (IEnumerable<Category>)ViewBag.Categories) { <option value="@category.CategoryId">@category.CategoryName</option> }
-</select></label>
-<label>Total surplus quantity <input asp-for="Quantity" type="number" min="1"></label>
-<label>Target price per unit (JOD) <input asp-for="Price" type="number" min=".01" step=".01"></label>
-<label>Units sold in the last 30 days <input asp-for="RecentSales" type="number" min="0"><small>Leave blank if you have no records. Enter 0 if you recorded no sales.</small></label>
-<label>How long has this been surplus? (days) <input asp-for="AgeDays" type="number" min="0"></label>
-<label>Condition <select asp-for="Condition"><option>New</option><option>Good</option><option>Fair</option></select></label>
-<label>Product photo <input asp-for="Photo" accept="image/jpeg,image/png,image/webp"><small>Optional · JPG, PNG or WEBP, up to 1.5 MB</small></label>
-<label>Forecast period <select asp-for="HorizonDays"><option value="7">7 days</option><option value="30">30 days</option><option value="60">60 days</option><option value="90">90 days</option></select></label>
-</div>
-<button class="sm-btn sm-btn-primary">Get local AI recommendation →</button>
-</form></div>
+
+<section class="analysis-hero surplus-analysis-hero">
+    <div>
+        <p class="sm-eyebrow" data-i18n="SURPLUS LISTING INTELLIGENCE">SURPLUS LISTING INTELLIGENCE</p>
+        <h1 data-i18n="Make the next move count.">Make the next move count.</h1>
+        <p data-i18n="Review your surplus quantity, recent sales and the next step for that lot.">Review your surplus quantity, recent sales and the next step for that lot.</p>
+        <a asp-controller="Seller" asp-action="Listings" class="sm-btn sm-btn-secondary" data-i18n="View surplus listings">View surplus listings ↗</a>
+    </div>
+    <div class="analysis-emblem" aria-hidden="true">✧</div>
 </section>
+
+<section class="analysis-frame surplus-analysis-frame">
+    <header>
+        <div>
+            <p class="sm-eyebrow" data-i18n="PRODUCT ANALYSIS · LOCAL OLLAMA">PRODUCT ANALYSIS · LOCAL OLLAMA</p>
+            <h2 data-i18n="Analyze a surplus product">Analyze a surplus product</h2>
+            <p><span data-i18n="Your local AI combines your store profile, inventory, category sales, and this product's delivered sales when available.">Your local AI combines your store profile, inventory, category sales, and this product's delivered sales when available.</span>
+                @if (ViewBag.PremiumActive == true) { <span data-i18n="Premium includes unlimited AI runs.">Premium includes unlimited AI runs.</span> }
+                else { <span data-i18n="You have {0} of 2 free runs left across both tools." data-i18n-format="@ViewBag.FreeTrialsRemaining">You have @ViewBag.FreeTrialsRemaining of 2 free runs left across both tools.</span> }
+                <span data-i18n="Unsuccessful Ollama calls do not use a run.">Unsuccessful Ollama calls do not use a run.</span>
+            </p>
+        </div>
+    </header>
+    <div class="analysis-single">
+        @if (((IEnumerable<SellerAnalysisSummary>)ViewBag.Listings).Any())
+        {
+            <form asp-action="Index" method="get" class="analysis-listing-select surplus-listing-picker">
+                <label><span data-i18n="Your listings">Your listings</span>
+                    <select name="productId">
+                        <option value="" data-i18n="Choose a product">Choose a product</option>
+                        @foreach (var item in (IEnumerable<SellerAnalysisSummary>)ViewBag.Listings)
+                        {
+                            <option value="@item.Id" selected="@(ViewBag.ProductId == item.Id)">@item.Name</option>
+                        }
+                    </select>
+                </label>
+                <button class="sm-btn sm-btn-secondary" data-i18n="Use listing">Use listing</button>
+            </form>
+        }
+
+        <form class="analysis-card surplus-analysis-form" asp-action="Index" method="post" enctype="multipart/form-data">
+            <input type="hidden" name="productId" value="@ViewBag.ProductId">
+            <div asp-validation-summary="All" class="surplus-form-errors" role="alert"></div>
+            <div class="surplus-form-intro">
+                <span class="surplus-form-step">01</span>
+                <div><h3 data-i18n="Analysis inputs">Analysis inputs</h3><p data-i18n="Use the listing's saved photo and sales records. You only need to add a photo if you want to replace or improve it.">Use the listing's saved photo and sales records. You only need to add a photo if you want to replace or improve it.</p></div>
+            </div>
+            <div class="analysis-fields surplus-form-fields">
+                <label><span data-i18n="Product name">Product name</span><input asp-for="Name" placeholder="Example: Wireless headphones"></label>
+                <label><span data-i18n="Store category">Store category</span>
+                    <select asp-for="CategoryId"><option value="" data-i18n="Choose category">Choose category</option>
+                    @foreach (var category in (IEnumerable<Category>)ViewBag.Categories) { <option value="@category.CategoryId">@category.CategoryName</option> }
+                    </select>
+                </label>
+                <label><span data-i18n="Total surplus quantity">Total surplus quantity</span><input asp-for="Quantity" type="number" min="1"></label>
+                <label><span data-i18n="Target price per unit (JOD)">Target price per unit (JOD)</span><input asp-for="Price" type="number" min=".01" step=".01"></label>
+                <label><span data-i18n="Units sold in the last 30 days">Units sold in the last 30 days</span><input asp-for="RecentSales" type="number" min="0"><small data-i18n="Leave blank if you have no records. Enter 0 if you recorded no sales.">Leave blank if you have no records. Enter 0 if you recorded no sales.</small></label>
+                <label><span data-i18n="How long has this been surplus? (days)">How long has this been surplus? (days)</span><input asp-for="AgeDays" type="number" min="0"></label>
+                <label><span data-i18n="Condition">Condition</span><select asp-for="Condition"><option value="New" data-i18n="New">New</option><option value="Good" data-i18n="Good">Good</option><option value="Fair" data-i18n="Fair">Fair</option></select></label>
+                <label><span data-i18n="Forecast period">Forecast period</span><select asp-for="HorizonDays"><option value="7" data-i18n="7 days">7 days</option><option value="30" data-i18n="30 days">30 days</option><option value="60" data-i18n="60 days">60 days</option><option value="90" data-i18n="90 days">90 days</option></select></label>
+            </div>
+
+            <section class="buy-photo surplus-photo" data-product-photo data-default-photo="@ViewBag.ProductPhotoUrl" data-enhance-url="@Url.Content("~/Purchase/EnhancePhoto")" aria-labelledby="surplus-photo-title">
+                <div class="buy-photo__heading">
+                    <div><h3 id="surplus-photo-title" data-i18n="Product photo">Product photo</h3>
+                        <p data-i18n="A listing photo is used automatically. Upload another only if you want to replace it or improve it with AI.">A listing photo is used automatically. Upload another only if you want to replace it or improve it with AI.</p>
+                    </div>
+                    <span class="buy-photo__ai"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> AI</span>
+                </div>
+                @if (ViewBag.ProductPhotoUrl is string productPhotoUrl)
+                {
+                    <div class="surplus-photo-default" data-photo-default-card>
+                        <img src="@productPhotoUrl" alt="@Model.Name" width="150" height="120">
+                        <div><strong data-i18n="Using the photo from your listing">Using the photo from your listing</strong><small data-i18n="No separate photo is needed to analyze this product.">No separate photo is needed to analyze this product.</small></div>
+                        <button class="sm-btn sm-btn-secondary" type="button" data-photo-open data-i18n="Improve photo with AI">Improve photo with AI</button>
+                    </div>
+                }
+                <label class="buy-photo__upload surplus-photo-upload">
+                    <span data-i18n="Optional: upload a replacement photo">Optional: upload a replacement photo</span>
+                    <span class="buy-photo__upload-row"><span class="buy-photo__choose" data-i18n="Select photo">Select photo</span><span data-photo-filename translate="no">No photo selected</span></span>
+                    <input asp-for="Photo" accept="image/jpeg,image/png,image/webp" data-photo-input>
+                    <small data-i18n="JPG, PNG or WEBP up to 1.5 MB">JPG, PNG or WEBP up to 1.5 MB</small>
+                </label>
+                <div class="buy-photo__selection" data-photo-selection hidden>
+                    <img data-photo-selected alt="Selected product photo" width="72" height="72">
+                    <div><strong data-i18n="Photo ready for your analysis">Photo ready for your analysis</strong><small data-i18n="You can reopen the editor to adjust or enhance it.">You can reopen the editor to adjust or enhance it.</small></div>
+                    <button class="sm-btn sm-btn-secondary" type="button" data-photo-open data-i18n="Edit photo">Edit photo</button>
+                </div>
+                <dialog class="buy-photo__dialog" id="surplus-photo-editor" data-photo-dialog aria-labelledby="surplus-photo-editor-title" aria-describedby="surplus-photo-editor-description">
+                    <header class="buy-photo__dialog-header">
+                        <div><h3 id="surplus-photo-editor-title" data-i18n="Product photo editor">Product photo editor</h3><p id="surplus-photo-editor-description" data-i18n="Choose the best version of your product photo before using it in the analysis.">Choose the best version of your product photo before using it in the analysis.</p></div>
+                        <button class="buy-photo__close" type="button" data-photo-close aria-label="Close photo editor"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                    </header>
+                    <div class="buy-photo__dialog-body">
+                        <div class="buy-photo__workspace" data-photo-workspace hidden>
+                            <p data-i18n="Drag a box around the product in the original photo to exclude unwanted people or objects.">Drag a box around the product in the original photo to exclude unwanted people or objects.</p>
+                            <button class="buy-link" type="button" data-photo-reset-crop data-i18n="Use full photo">Use full photo</button>
+                            <details class="buy-photo__crop-controls"><summary data-i18n="Adjust product selection precisely">Adjust product selection precisely</summary><p data-i18n="Enter percentages from the left and top of the original photo.">Enter percentages from the left and top of the original photo.</p><div class="buy-field-grid"><label><span data-i18n="From left (%)">From left (%)</span> <input type="number" min="0" max="95" value="0" data-photo-crop-x></label><label><span data-i18n="From top (%)">From top (%)</span> <input type="number" min="0" max="95" value="0" data-photo-crop-y></label><label><span data-i18n="Selection width (%)">Selection width (%)</span> <input type="number" min="5" max="100" value="100" data-photo-crop-width></label><label><span data-i18n="Selection height (%)">Selection height (%)</span> <input type="number" min="5" max="100" value="100" data-photo-crop-height></label></div></details>
+                            <div class="buy-photo__options"><label><span data-i18n="Background">Background</span><select data-photo-background><option value="white" data-i18n="White studio background">White studio background</option><option value="transparent" data-i18n="Transparent background">Transparent background</option></select></label>
+                                <label class="buy-photo__lighting"><input type="checkbox" data-photo-lighting checked> <span data-i18n="Improve lighting">Improve lighting</span></label>
+                                <label class="buy-photo__lighting"><input type="checkbox" data-photo-auto-focus checked> <span data-i18n="Automatically focus on the product">Automatically focus on the product</span></label>
+                                <button class="sm-btn sm-btn-primary" type="button" data-photo-enhance><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i><span data-i18n="Enhance with AI">Enhance with AI</span></button>
+                                <button class="sm-btn sm-btn-secondary" type="button" data-photo-cancel hidden data-i18n="Cancel">Cancel</button>
+                            </div>
+                            <div class="buy-photo__comparison"><figure><figcaption data-i18n="Original photo">Original photo</figcaption><div class="buy-photo__image buy-photo__crop" data-photo-crop-stage><img data-photo-original alt="Original product photo" draggable="false"><span data-photo-crop-box hidden></span></div><button class="buy-link" type="button" data-photo-restore hidden data-i18n="Use original photo">Use original photo</button></figure>
+                                <figure data-photo-result hidden><figcaption data-i18n="Enhanced preview">Enhanced preview</figcaption><div class="buy-photo__image"><img data-photo-enhanced alt="AI-enhanced product photo"></div><button class="sm-btn sm-btn-primary" type="button" data-photo-apply data-i18n="Use enhanced photo">Use enhanced photo</button></figure></div>
+                            <p class="buy-photo__note" data-i18n="Review the product edges and details before using the enhanced photo.">Review the product edges and details before using the enhanced photo.</p>
+                        </div>
+                    </div>
+                    <footer class="buy-photo__dialog-footer"><p class="buy-photo__status" role="status" aria-live="polite" data-photo-dialog-status></p><button class="sm-btn sm-btn-secondary" type="button" data-photo-done data-i18n="Done">Done</button></footer>
+                </dialog>
+                <p class="buy-photo__status" role="status" aria-live="polite" data-photo-status></p>
+            </section>
+            <div class="surplus-analysis-submit"><button class="sm-btn sm-btn-primary" type="submit"><span data-i18n="Get local AI recommendation">Get local AI recommendation</span><span aria-hidden="true">→</span></button><small data-i18n="Analysis uses recorded product sales when you select one of your listings.">Analysis uses recorded product sales when you select one of your listings.</small></div>
+        </form>
+    </div>
+</section>
+
 <partial name="_AnalysisHistory" model="@((IEnumerable<SellerAnalysisSummary>)ViewBag.History)" />
+<script defer src="~/seller/stockmind_seller_center/product-photo.js" asp-append-version="true"></script>

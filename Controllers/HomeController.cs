@@ -51,7 +51,9 @@ public sealed class HomeController(StockMindDb db) : StockController
     }
 
     [HttpGet("/Home/About"), HttpGet("/home/about.html")]
-    public IActionResult About() => PublicPage("about");
+    public IActionResult About() => Request.Path.Equals("/home/about.html")
+        ? PublicPage("about")
+        : LocalRedirect(Url.Content("~/home/about.html"));
 
     [HttpGet("/Home/Policies"), HttpGet("/home/policies.html")]
     public IActionResult Policies() => PublicPage("policies");

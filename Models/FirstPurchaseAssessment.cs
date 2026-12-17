@@ -34,8 +34,13 @@ public sealed record FirstPurchaseAssessment(FirstPurchaseOutcome Outcome, int? 
     public string Decision => Details is not null ? Outcome switch
     {
         FirstPurchaseOutcome.Proceed => "Buy the planned quantity",
-        FirstPurchaseOutcome.Pilot => "Buy a smaller quantity",
+        FirstPurchaseOutcome.Pilot => "Start with a trial order",
         FirstPurchaseOutcome.ValidateDemand => "Wait for more evidence",
+        FirstPurchaseOutcome.AvoidOrder => "Do not buy at this price",
+        FirstPurchaseOutcome.HoldTiming => "Wait or change the delivery date",
+        FirstPurchaseOutcome.UseExistingStock => "Use existing stock first",
+        FirstPurchaseOutcome.HoldCapital => "Buying budget is insufficient",
+        FirstPurchaseOutcome.AvoidRisk => "Check expiry before ordering",
         _ => "Do not buy now"
     } : Outcome switch
     {

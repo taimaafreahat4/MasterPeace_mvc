@@ -18,12 +18,13 @@ public sealed class PurchaseAnalysisReport(AdvisorAnalysis analysis, PurchaseSce
     public decimal? Price => Analysis.ExpectedSellingPrice;
     public decimal? LandedUnitCost => Details?.Economics.LandedUnitCost ?? Cost;
     public decimal? ProceedsPerSale => Details?.Economics.ProceedsPerSale ?? Price;
-    public decimal? Investment => Quantity * LandedUnitCost;
+    public decimal? Investment => Details?.Economics.UpfrontOrderCost ?? Quantity * LandedUnitCost;
     public decimal? Revenue => Quantity * Price;
     public decimal? ProfitPerUnit => ProceedsPerSale - LandedUnitCost;
     public decimal? FullProfit => Quantity * ProfitPerUnit;
     public decimal? Margin => Price is > 0 ? ProfitPerUnit / Price * 100 : null;
     public decimal? BreakEven => ProceedsPerSale is > 0 && Investment is decimal amount ? Math.Ceiling(amount / ProceedsPerSale.Value) : null;
+    public bool CanRecoverOrderCost => Quantity is > 0 && BreakEven is decimal needed && needed <= Quantity.Value;
     public DemandForecastReport? Forecast => Scenario?.Forecast;
     public bool UsesSimulatedSales => Forecast?.Sku?.StartsWith(RecommendationDemo.SkuPrefix, StringComparison.Ordinal) == true;
     public int? MonthlySales => Forecast?.HasSalesEvidence == true ? Forecast.SalesLast30Days : null;

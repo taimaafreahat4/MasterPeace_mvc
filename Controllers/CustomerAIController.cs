@@ -19,14 +19,14 @@ public sealed class CustomerAIController(CustomerAIService ai, CustomerAIStorage
     private readonly CustomerAIOptions settings = options.Value;
 
     [HttpGet("status")]
-    public IActionResult Status() => Json(new { enabled = settings.Enabled, chatConfigured = ai.IsAvailable,
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public IActionResult Status() => Json(new { enabled = settings.Enabled, chatConfigured = ai.IsAvailable, role = ViewerRole,
         imageGenerationConfigured = ai.FluxConfigured, voiceConfigured = settings.Enabled && chat.VoiceConfigured,
         chatModel = ai.ChatModel, imageModel = ai.FluxModel });
 
     [HttpPost("messages/{id:long}/voice"), EnableRateLimiting("customer-ai-voice")]
     public async Task<IActionResult> Voice(long id, CancellationToken cancellationToken)
     {
-        if (!CustomerAllowed()) return Forbid();
         if (!settings.Enabled || !chat.VoiceConfigured) return StatusCode(503);
         var userId = SignedInUserId();
         var guestId = GuestSessionId();
@@ -51,8 +51,14 @@ public sealed class CustomerAIController(CustomerAIService ai, CustomerAIStorage
     [HttpPost("chat"), RequestSizeLimit(12_000_000)]
     public async Task<IActionResult> Chat([FromForm] CustomerChatRequest request, CancellationToken cancellationToken)
     {
-        if (!CustomerAllowed()) return Forbid();
-        try { return Ok(await ai.ChatAsync(request, SignedInUserId(), GuestSessionId(), cancellationToken)); }
+        if (!ModelState.IsValid) return BadRequest();
+        try
+        {
+            var userId = SignedInUserId();
+            var role = ViewerRole;
+            var guestCart = userId.HasValue && role is "buyer" or "seller" ? [] : CartController.GuestCartListingIds(HttpContext.Session);
+            return Ok(await ai.ChatAsync(request, userId, role, GuestSessionId(), guestCart, cancellationToken));
+        }
         catch (InvalidOperationException ex) { return BadRequest(new { status = "error", message = ex.Message }); }
         catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.TooManyRequests)
         {
@@ -68,7 +74,6 @@ public sealed class CustomerAIController(CustomerAIService ai, CustomerAIStorage
     [HttpPost("images/generate")]
     public async Task<IActionResult> Generate([FromBody] CustomerImageGenerateRequest request, CancellationToken cancellationToken)
     {
-        if (!CustomerAllowed()) return Forbid();
         try
         {
             long? id = long.TryParse(request.ConversationId, out var value) ? value : null;
@@ -79,24 +84,43 @@ public sealed class CustomerAIController(CustomerAIService ai, CustomerAIStorage
 
     [HttpGet("conversations")]
     public async Task<IActionResult> Conversations(CancellationToken cancellationToken)
-        => CustomerAllowed() ? Ok(await ai.ConversationsAsync(SignedInUserId(), GuestSessionId(), cancellationToken)) : Forbid();
+    {
+        var userId = SignedInUserId();
+        var guestSessionId = GuestSessionId();
+        if (userId is long id)
+            await ImportGuestCustomerAIHistoryAsync(id, guestSessionId, cancellationToken);
+        return Ok(await ai.ConversationsAsync(userId, guestSessionId, cancellationToken));
+    }
+
+    private async Task ImportGuestCustomerAIHistoryAsync(long userId, string guestSessionId, CancellationToken cancellationToken)
+    {
+        var conversations = await db.CustomerAIConversations
+            .Where(conversation => conversation.UserId == null && conversation.GuestSessionId == guestSessionId)
+            .ToListAsync(cancellationToken);
+        if (conversations.Count == 0) return;
+
+        foreach (var conversation in conversations)
+        {
+            conversation.UserId = userId;
+            conversation.GuestSessionId = null;
+        }
+        await db.SaveChangesAsync(cancellationToken);
+    }
 
     [HttpGet("conversations/{id:long}")]
     public async Task<IActionResult> Conversation(long id, CancellationToken cancellationToken)
     {
-        if (!CustomerAllowed()) return Forbid();
         var conversation = await ai.ConversationAsync(id, SignedInUserId(), GuestSessionId(), cancellationToken);
         return conversation is null ? NotFound() : Ok(conversation);
     }
 
     [HttpDelete("conversations/{id:long}")]
     public async Task<IActionResult> DeleteConversation(long id, CancellationToken cancellationToken)
-        => CustomerAllowed() && await ai.DeleteConversationAsync(id, SignedInUserId(), GuestSessionId(), cancellationToken) ? NoContent() : NotFound();
+        => await ai.DeleteConversationAsync(id, SignedInUserId(), GuestSessionId(), cancellationToken) ? NoContent() : NotFound();
 
     [HttpPost("messages/feedback")]
     public async Task<IActionResult> Feedback([FromBody] CustomerAIFeedbackRequest request, CancellationToken cancellationToken)
     {
-        if (!CustomerAllowed()) return Forbid();
         try { await ai.SubmitFeedbackAsync(request, SignedInUserId(), GuestSessionId(), cancellationToken); return Ok(new { status = "saved" }); }
         catch (InvalidOperationException ex) { return BadRequest(new { status = "error", message = ex.Message }); }
     }
@@ -104,7 +128,7 @@ public sealed class CustomerAIController(CustomerAIService ai, CustomerAIStorage
     [HttpGet("images/{*key}")]
     public async Task<IActionResult> Image(string key, CancellationToken cancellationToken)
     {
-        if (!CustomerAllowed() || string.IsNullOrWhiteSpace(key) || key.Contains("..", StringComparison.Ordinal)) return NotFound();
+        if (string.IsNullOrWhiteSpace(key) || key.Contains("..", StringComparison.Ordinal)) return NotFound();
         var signedInUserId = SignedInUserId();
         var sessionId = GuestSessionId();
         var generated = await db.CustomerAIGeneratedImages.Include(x => x.Message).ThenInclude(x => x.Conversation)
@@ -123,7 +147,8 @@ public sealed class CustomerAIController(CustomerAIService ai, CustomerAIStorage
         return PhysicalFile(path, mime);
     }
 
-    private bool CustomerAllowed() => !User.IsInRole("seller") && !User.IsInRole("admin");
+    // The authentication cookie is validated against the current account before role claims are assigned.
+    private string ViewerRole => User.FindFirstValue(ClaimTypes.Role) ?? "guest";
     private long? SignedInUserId() => User.Identity?.IsAuthenticated == true && long.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : null;
     private string GuestSessionId()
     {

@@ -364,6 +364,7 @@ public sealed class AdminController(
             payment.PaymentStatus = "paid";
             payment.PaidAt = DateTime.UtcNow;
         }
+        await PaymentInvoices.QueueNotificationAsync(db, payment, payment.Order!.BuyerId);
         await db.SaveChangesAsync();
         await accounting.RecordPaidOrderInCurrentTransactionAsync(payment.OrderId!.Value);
         await transaction.CommitAsync();
@@ -392,6 +393,7 @@ public sealed class AdminController(
         subscription.Status = "active";
         payment.PaymentStatus = "paid";
         payment.PaidAt = now;
+        await PaymentInvoices.QueueNotificationAsync(db, payment, payment.UserId);
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
         return RedirectToAction(nameof(Subscriptions));

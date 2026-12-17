@@ -16,24 +16,27 @@ if (summary) {
         const cost = read("UnitCost");
         const price = read("SellingPrice");
         const quantity = read("Quantity");
-        const inbound = read("Planning.InboundPerUnit");
+        const inboundTotal = read("Planning.InboundTotal");
         const returns = read("Planning.ReturnRatePercent");
         const online = channel?.value === "StockMind";
         const delivery = online ? read("Planning.DeliveryPerUnit") : 0;
-        const hasOrder = quantity > 0 && cost > 0 && inbound >= 0;
+        const hasOrder = quantity > 0 && cost > 0 && inboundTotal >= 0;
         const allCostsKnown = hasOrder && price > 0 && returns >= 0 && delivery >= 0 && !!channel?.value;
-        const upfront = cents(cost) + cents(inbound);
+        const inboundPerUnit = quantity > 0 ? Math.round(cents(inboundTotal) / quantity) : 0;
+        const upfrontPerUnit = cents(cost) + inboundPerUnit;
+        const orderInvestment = quantity * cents(cost) + cents(inboundTotal);
         const gross = cents(price);
         const fee = online ? Math.round(gross * Number(summary.dataset.platformRate)) : 0;
         const reserves = Math.round(gross * returns / 100);
         const proceeds = gross - fee - reserves - cents(delivery);
-        const difference = proceeds - upfront;
-        const unitsToRecover = allCostsKnown && proceeds > 0 ? Math.ceil(quantity * upfront / proceeds) : null;
+        const difference = proceeds - upfrontPerUnit;
+        const orderProfit = quantity * proceeds - orderInvestment;
+        const unitsToRecover = allCostsKnown && proceeds > 0 ? Math.ceil(orderInvestment / proceeds) : null;
         const values = {
-            investment: hasOrder ? "JOD " + format.format(quantity * upfront / 100) : "—",
+            investment: hasOrder ? "JOD " + format.format(orderInvestment / 100) : "—",
             breakeven: unitsToRecover === null ? "—" : unitsToRecover.toLocaleString("en-JO") + " units",
-            profit: allCostsKnown ? "JOD " + format.format(quantity * difference / 100) : "—",
-            margin: allCostsKnown ? (difference / gross * 100).toFixed(1) + "%" : "—"
+            profit: allCostsKnown ? "JOD " + format.format(orderProfit / 100) : "—",
+            margin: allCostsKnown ? (orderProfit / (quantity * gross) * 100).toFixed(1) + "%" : "—"
         };
         for (const field of fields) field.textContent = values[field.dataset.summary];
     }

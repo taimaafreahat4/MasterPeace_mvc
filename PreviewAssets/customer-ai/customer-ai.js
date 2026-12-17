@@ -1,6 +1,10 @@
 (() => {
-  const app = document.querySelector('[data-customer-ai]');
+function mountAssistant() {
+  const apps = [...document.querySelectorAll('[data-customer-ai]')];
+  const app = apps.find(element => element.dataset.aiInitialized) || apps[0];
   if (!app) return;
+  apps.filter(element => element !== app).forEach(element => element.remove());
+  if (app.dataset.aiInitialized) return;
 
   const find = key => app.querySelector('[data-ai-' + key + ']');
   const panel = app.querySelector('.customer-ai-panel');
@@ -12,12 +16,17 @@
   const SpeechInput = window.SpeechRecognition || window.webkitSpeechRecognition;
   const speech = window.speechSynthesis;
   const launcherMascot = app.querySelector('.customer-ai-launcher-mascot');
+  if (!panel || !launcher || !form || !input) return;
+  app.dataset.aiInitialized = 'true';
+  if (app.parentElement !== document.body) document.body.append(app);
+  const nativePopover = typeof panel.showPopover === 'function';
+  const isOpen = () => nativePopover ? panel.matches(':popover-open') : panel.hasAttribute('data-ai-open');
   const copy = {
     en: {
       open:'Open StockMind AI', launcher:'Ask StockMind', close:'Close assistant', back:'Back to chat', new:'New conversation', history:'Conversation history',
       ready:'Ready to chat', offline:'Chat is unavailable', connecting:'Connecting…', welcome:'What can I help you find?',
-      intro:'Ask about products, upload a photo, or start with your voice.', shop:'Find products', photo:'Search with a photo',
-      compare:'Compare options', orders:'Track my order', ordersPrompt:'Where is my order?', generate:'Create an image', message:'Message', placeholder:'Ask a product or store question…', attach:'Attach image',
+      intro:'Ask about StockMind products or help using the site.', shop:'Find products', photo:'Search with a photo',
+      compare:'Compare options', orders:'Track my order', ordersPrompt:'Where is my order?', listings:'My listings', listingsPrompt:'Show my listings', generate:'Create a product image', message:'Message', placeholder:'Ask a product or store question…', attach:'Attach image',
       remove:'Remove image', mic:'Start microphone', stopMic:'Stop listening', send:'Send message', micLanguage:'Mic language',
       startVoice:'Start voice conversation', endVoice:'End voice conversation', listen:'Listen', speaking:'Reading the reply…',
       thinking:'Working on your reply…', listening:'Listening… tap the microphone to finish.',
@@ -27,19 +36,30 @@
       micDenied:'Allow microphone access in your browser to speak.', noMic:'Voice input is unavailable here. You can type your message.',
       voiceError:'Audio is unavailable for this reply.', audioReady:'Press Play to hear the reply.', audioLoading:'Preparing audio…',
       badFile:'Choose a JPG, PNG or WEBP image up to 10 MB.', imageSearch:'Find this product or a close match in StockMind.',
-      generationPrompt:'Create an image of ', shopPrompt:'Help me find ', comparePrompt:'Help me compare ', historyEmpty:'No conversations yet.',
+      generationPrompt:'Create an image of ', shopPrompt:'Help me find ', comparePrompt:'Help me compare ', historyEmpty:'No conversations yet. Start a chat and it will appear here.',
       historyError:'Could not load conversations. Try again.', chatError:'Could not send your message. Your draft is ready to retry.',
       timeout:'The AI took too long to reply. You can send your draft again.', limit:'Too many requests. Try again in a moment.',
       generationOff:'Image generation is unavailable right now. You can still upload an image for analysis.',
-      download:'Download image', product:'View product', thanks:'Feedback saved', helpful:'Helpful reply', unhelpful:'Unhelpful reply',
+      download:'Download image', product:'View product', addCart:'Add to cart', addingCart:'Adding…', addedCart:'Added to cart',
+      viewCart:'View cart', cartError:'Could not confirm the change. Check your cart before trying again.', cartUnavailable:'This listing is no longer available.',
+      cartItemMissing:'This listing is no longer in your cart.', cartQuantityInvalid:'Enter a valid quantity.',
+      cartQuantityUnavailable:'That quantity is outside the available stock or order limits.',
+      cartRemoved:'Removed from your cart.', cartUpdating:'Updating cart…',
+      cartQuantity:quantity => 'Cart quantity is now ' + quantity + '.',
+      cartAdd:quantity => 'Add ' + quantity + ' to cart', cartSet:quantity => 'Set quantity to ' + quantity,
+      cartIncrease:quantity => 'Increase by ' + quantity, cartDecrease:quantity => 'Decrease by ' + quantity,
+      cartRemove:'Remove from cart', cartResults:'Cart listings',
+      addFavorite:'Add to favorites', addingFavorite:'Saving…', addedFavorite:'Saved to favorites', viewFavorites:'View favorites',
+      favoriteError:'Could not save this listing to favorites. Try again.', favoriteUnavailable:'This listing is no longer available.',
+      thanks:'Feedback saved', helpful:'Helpful reply', unhelpful:'Unhelpful reply',
       uploadedPhoto:'Attached photo', same_photo:'Same catalog photo', similar_photo:'Visually similar',
       catalog_details:'Similar catalog details', results:'Available listings', categories:'Browse categories', nextSteps:'Useful links'
     },
     ar: {
       open:'افتح مساعد StockMind', launcher:'اسأل StockMind', close:'إغلاق المساعد', back:'العودة للمحادثة', new:'محادثة جديدة', history:'المحادثات السابقة',
       ready:'جاهز للمحادثة', offline:'المحادثة غير متاحة', connecting:'جارٍ الاتصال…', welcome:'كيف بقدر أساعدك؟',
-      intro:'اسأل عن المنتجات، ارفع صورة أو احكي بالميكروفون.', shop:'ابحث عن منتجات', photo:'ابحث بصورة',
-      compare:'قارن الخيارات', orders:'تتبّع طلبي', ordersPrompt:'وين طلبي؟', generate:'أنشئ صورة', message:'الرسالة', placeholder:'اسأل عن منتج أو عن الموقع…', attach:'إرفاق صورة',
+      intro:'اسأل عن منتجات StockMind أو عن استخدام الموقع.', shop:'ابحث عن منتجات', photo:'ابحث بصورة',
+      compare:'قارن الخيارات', orders:'تتبّع طلبي', ordersPrompt:'وين طلبي؟', listings:'عروضي', listingsPrompt:'ورجيني عروضي', generate:'أنشئ صورة منتج', message:'الرسالة', placeholder:'اسأل عن منتج أو عن الموقع…', attach:'إرفاق صورة',
       remove:'إزالة الصورة', mic:'تشغيل الميكروفون', stopMic:'إيقاف الاستماع', send:'إرسال الرسالة', micLanguage:'لغة الميكروفون',
       startVoice:'ابدأ محادثة صوتية', endVoice:'إنهاء المحادثة الصوتية', listen:'استمع', speaking:'عم أقرأ الرد…',
       thinking:'جارٍ تجهيز الرد…', listening:'عم بسمعك… اضغط الميكروفون لما تخلص.',
@@ -49,16 +69,122 @@
       micDenied:'اسمح للمتصفح باستخدام الميكروفون حتى تقدر تحكي.', noMic:'الإدخال الصوتي غير متاح هون. بتقدر تكتب رسالتك.',
       voiceError:'الصوت غير متاح لهذا الرد.', audioReady:'اضغط تشغيل لتسمع الرد.', audioLoading:'جارٍ تجهيز الصوت…',
       badFile:'اختَر صورة JPG أو PNG أو WEBP بحجم 10 ميغابايت أو أقل.', imageSearch:'دوّر على المنتج بالصورة أو أقرب بديل في StockMind.',
-      generationPrompt:'أنشئ صورة ', shopPrompt:'ساعدني ألاقي ', comparePrompt:'ساعدني أقارن بين ', historyEmpty:'ما في محادثات سابقة.',
+      generationPrompt:'أنشئ صورة ', shopPrompt:'ساعدني ألاقي ', comparePrompt:'ساعدني أقارن بين ', historyEmpty:'ما في محادثات سابقة. ابدأ محادثة جديدة وراح تظهر هون.',
       historyError:'تعذّر تحميل المحادثات. جرّب مرة ثانية.', chatError:'تعذّر إرسال الرسالة. المسودة جاهزة لإعادة المحاولة.',
       timeout:'الرد تأخر. بتقدر تبعث المسودة مرة ثانية.', limit:'وصلت لحد الطلبات. جرّب بعد شوي.',
       generationOff:'إنشاء الصور غير متاح حاليًا. بتقدر ترفع صورة لتحليلها.',
-      download:'تنزيل الصورة', product:'عرض المنتج', thanks:'تم حفظ التقييم', helpful:'رد مفيد', unhelpful:'رد غير مفيد',
+      download:'تنزيل الصورة', product:'عرض المنتج', addCart:'أضف للسلة', addingCart:'عم نضيف…', addedCart:'انضاف للسلة',
+      viewCart:'عرض السلة', cartError:'ما قدرنا نتأكد من التعديل. راجع السلة قبل ما تجرّب مرة ثانية.', cartUnavailable:'هذا العرض ما عاد متاح.',
+      cartItemMissing:'هذا العرض ما عاد موجود في سلتك.', cartQuantityInvalid:'أدخل كمية صحيحة.',
+      cartQuantityUnavailable:'الكمية المطلوبة خارج حدود الطلب أو المخزون المتاح.',
+      cartRemoved:'انشال من السلة.', cartUpdating:'عم نعدّل السلة…',
+      cartQuantity:quantity => 'الكمية بالسلة صارت ' + quantity + '.',
+      cartAdd:quantity => 'أضف ' + quantity + ' للسلة', cartSet:quantity => 'خلّي الكمية ' + quantity,
+      cartIncrease:quantity => 'زيد الكمية ' + quantity, cartDecrease:quantity => 'انقص الكمية ' + quantity,
+      cartRemove:'إزالة من السلة', cartResults:'العروض في السلة',
+      addFavorite:'أضف للمفضلة', addingFavorite:'عم نحفظ…', addedFavorite:'انحفظ بالمفضلة', viewFavorites:'عرض المفضلة',
+      favoriteError:'ما قدرنا نحفظ العرض بالمفضلة. جرّب مرة ثانية.', favoriteUnavailable:'هذا العرض ما عاد متاح.',
+      thanks:'تم حفظ التقييم', helpful:'رد مفيد', unhelpful:'رد غير مفيد',
       uploadedPhoto:'الصورة المرفقة', same_photo:'نفس صورة الكتالوج', similar_photo:'تشابه بالصورة',
       catalog_details:'تشابه بمواصفات الكتالوج', results:'العروض المتاحة', categories:'تصفّح التصنيفات', nextSteps:'روابط مفيدة'
     }
   };
+  const listingActions = {
+    cart: {
+      endpoint:'/Cart/Set', href:'/Cart', count:'cartCount', event:'cartUpdated', icon:'cart-plus',
+      label:'addCart', pending:'addingCart', done:'addedCart', view:'viewCart',
+      error:'cartError', unavailable:'cartUnavailable'
+    },
+    favorites: {
+      endpoint:'/Market/Favorite', href:'/Market/Favorites', count:'favoritesCount', event:'favoritesUpdated', icon:'heart',
+      label:'addFavorite', pending:'addingFavorite', done:'addedFavorite', view:'viewFavorites',
+      error:'favoriteError', unavailable:'favoriteUnavailable'
+    }
+  };
+  const automaticActions = {
+    ADD_TO_CART:['cart'],
+    UPDATE_CART_QUANTITY:['cart'],
+    ADD_TO_FAVORITES:['favorites'],
+    ADD_TO_CART_AND_FAVORITES:['cart','favorites']
+  };
+  // Both guest lists use the same server session. Wait for one update to finish before starting the other.
+  let listingUpdate = Promise.resolve();
+  function listingActionLabel(action, command) {
+    if (!command || command.quantity == null) return t(action.label);
+    if (!command.requireExisting) return t('cartAdd')(command.quantity);
+    if (command.operation === 'increase') return t('cartIncrease')(command.quantity);
+    if (command.operation === 'decrease') return t('cartDecrease')(command.quantity);
+    return command.quantity === 0 ? t('cartRemove') : t('cartSet')(command.quantity);
+  }
+  async function refreshCartPage() {
+    const current = document.querySelector('[data-shopping-cart]');
+    if (!current) return;
+    try {
+      const response = await fetch('/Cart', { cache:'no-store', signal:AbortSignal.timeout(5000) });
+      if (!response.ok) return;
+      const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+      const updated = page.querySelector('[data-shopping-cart]');
+      if (updated) current.replaceWith(updated);
+    } catch { /* The cart link is available if the page needs to be reopened. */ }
+  }
+  function addListing(destination, product, button, status, command) {
+    if (button.disabled) return listingUpdate;
+    const action = listingActions[destination];
+    button.disabled = true;
+    button.textContent = t(command?.requireExisting ? 'cartUpdating' : action.pending);
+    status.textContent = '';
+    listingUpdate = listingUpdate.then(async () => {
+      let failure = action.error;
+      try {
+        const data = new FormData();
+        data.set('__RequestVerificationToken', token());
+        data.set('id', String(product.listingId));
+        if (destination === 'cart') {
+          const minimum = product.wholeLot ? 1 : Math.max(1, Number(product.minimumQuantity) || 1);
+          data.set('quantity', String(command?.quantity ?? minimum));
+          data.set('operation', command?.operation ?? 'increase');
+          data.set('requireExisting', String(command?.requireExisting ?? false));
+        } else {
+          data.set('remove', 'false');
+        }
+        const response = await fetch(action.endpoint, {
+          method:'POST', credentials:'same-origin', signal:AbortSignal.timeout(15000),
+          headers:{ 'X-Requested-With':'XMLHttpRequest', 'Accept':'application/json' },
+          body:data
+        });
+        if (response.status === 404 || response.status === 409) failure = action.unavailable;
+        const result = await response.json().catch(() => ({}));
+        if (destination === 'cart' && ['cartUnavailable', 'cartItemMissing', 'cartQuantityInvalid', 'cartQuantityUnavailable'].includes(result.error))
+          failure = result.error;
+        if (!response.ok || result.success !== true || !Number.isInteger(result[action.count])
+            || (destination === 'cart' && !Number.isInteger(result.quantity))
+            || (destination === 'favorites' && result.isFavorite !== true)) throw new Error();
+        window.stockMindDatabaseHome ||= {};
+        window.stockMindDatabaseHome[action.count] = result[action.count];
+        window.dispatchEvent(new Event(action.event));
+        const restoreFocus = document.activeElement === button;
+        button.hidden = true;
+        const link = document.createElement('a');
+        link.href = action.href;
+        link.textContent = t(action.view);
+        const confirmation = destination === 'cart'
+          ? result.quantity === 0 ? t('cartRemoved') : t('cartQuantity')(result.quantity)
+          : t(action.done);
+        status.replaceChildren(document.createTextNode(confirmation + ' '), link);
+        if (restoreFocus) link.focus();
+        if (destination === 'cart') await refreshCartPage();
+        return confirmation;
+      } catch {
+        button.replaceChildren(icon(action.icon), document.createTextNode(listingActionLabel(action, command)));
+        button.disabled = false;
+        status.textContent = t(failure);
+        return t(failure);
+      }
+    });
+    return listingUpdate;
+  }
   let language = 'en', status = null, conversation = null, busy = false, selectedFile = null;
+  let referencedListing = null;
   let photoPreviewUrl = null, recognition = null, recognitionTimer = null, speaking = null, voiceMode = false;
   let activeRequest = null, noticeKey = null, canRetry = false;
 
@@ -110,6 +236,8 @@
     find('status-label').textContent = t(status === null ? 'connecting' : ready ? 'ready' : 'offline');
     panel.dataset.connection = status === null ? 'pending' : ready ? 'ready' : 'offline';
     find('mode').hidden = !status?.imageGenerationConfigured;
+    const sellerShortcut = app.querySelector('[data-ai-suggestion="listings"]');
+    if (sellerShortcut) sellerShortcut.hidden = status?.role !== 'seller';
     voice.hidden = !(SpeechInput && (speech || status?.voiceConfigured));
   };
   const syncLanguage = () => {
@@ -178,7 +306,7 @@
       if (speaking !== job) return;
       stopVoice();
       report();
-      if (resume && voiceMode && !document.hidden && !panel.hidden && history.hidden && !input.value.trim()) startRecognition();
+      if (resume && voiceMode && !document.hidden && isOpen() && history.hidden && !input.value.trim()) startRecognition();
     };
     const fail = () => {
       if (speaking !== job) return;
@@ -243,7 +371,7 @@
   }
   function startRecognition() {
     if (recognition) { recognition.stop(); return; }
-    if (busy || panel.hidden || document.hidden) return;
+    if (busy || !isOpen() || document.hidden) return;
     if (!SpeechInput) { endVoiceMode(); report('noMic'); return; }
     stopVoice();
     const service = new SpeechInput();
@@ -298,12 +426,19 @@
     find('file-name').textContent = '';
     syncButtons();
   };
-  function hide() {
+  function onClose() {
     endVoiceMode();
     setHistory(false);
-    panel.hidden = true;
     launcher.setAttribute('aria-expanded', 'false');
     launcher.focus();
+  }
+  function hide() {
+    if (!isOpen()) return;
+    if (nativePopover) panel.hidePopover();
+    else {
+      panel.removeAttribute('data-ai-open');
+      onClose();
+    }
   }
   function addMessage(role, text, id, attachments = []) {
     welcome.hidden = true;
@@ -375,17 +510,20 @@
     } catch { /* Ignore malformed URLs. */ }
     return '';
   };
-  function addResults(target, products, images, categories, actions) {
+  function addResults(target, products, images, categories, actions, cartCommand) {
+    const listingCards = new Map();
     if (products?.length) {
       const grid = document.createElement('div');
       grid.className = 'customer-ai-products';
       const heading = document.createElement('strong');
       heading.className = 'customer-ai-results-title';
-      heading.textContent = t('results');
+      heading.textContent = t(cartCommand?.requireExisting ? 'cartResults' : 'results');
       target.append(heading);
       products.forEach(product => {
         const url = safeUrl(product.productUrl);
         if (!url) return;
+        const card = document.createElement('article');
+        card.className = 'customer-ai-product-card';
         const link = document.createElement('a');
         link.href = url;
         const photo = safeUrl(product.imageUrl, false);
@@ -408,7 +546,27 @@
         action.className = 'customer-ai-product-action';
         action.append(document.createTextNode(t('product')), icon(language === 'ar' ? 'arrow-left' : 'arrow-right'));
         link.append(action);
-        grid.append(link);
+        card.append(link);
+        if (Number.isSafeInteger(product.listingId) && product.listingId > 0 && product.isAvailable) {
+          const actions = {};
+          for (const [destination, settings] of Object.entries(listingActions)) {
+            if (cartCommand?.requireExisting && destination !== 'cart') continue;
+            const command = destination === 'cart' ? cartCommand : null;
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = destination === 'favorites' ? 'customer-ai-add-cart customer-ai-add-favorite' : 'customer-ai-add-cart';
+            button.append(icon(settings.icon), document.createTextNode(listingActionLabel(settings, command)));
+            const status = document.createElement('span');
+            status.className = 'customer-ai-cart-status';
+            status.setAttribute('role', 'status');
+            const run = () => addListing(destination, product, button, status, command);
+            button.addEventListener('click', run);
+            actions[destination] = run;
+            card.append(button, status);
+          }
+          listingCards.set(product.listingId, actions);
+        }
+        grid.append(card);
       });
       target.append(grid);
     }
@@ -453,6 +611,7 @@
       link.append(img, document.createTextNode(t('download')));
       target.append(link);
     });
+    return listingCards;
   }
   async function send(event) {
     event.preventDefault();
@@ -472,6 +631,7 @@
     if (voiceTurn) data.set('voiceTurn', 'true');
     if (attachment) data.set('image', attachment);
     if (conversation) data.set('conversationId', conversation);
+    if (referencedListing) data.set('referencedListingId', String(referencedListing));
     data.set('__RequestVerificationToken', token());
     busy = true;
     const request = new AbortController();
@@ -499,10 +659,20 @@
       const pendingPhoto = pending.row.querySelector('.customer-ai-message-image');
       if (uploadedUrl && pendingPhoto) pendingPhoto.src = uploadedUrl;
       const answer = addMessage('assistant', result.message, result.messageId);
-      addResults(answer.content, result.products, result.generatedImages, result.categories, result.links);
+      const listingCards = addResults(answer.content, result.products, result.generatedImages, result.categories, result.links, result.cartCommand);
+      if (result.products?.length) referencedListing = result.products.length === 1 ? result.products[0].listingId : null;
+      find('typing').hidden = true;
+      scroll();
+      const selectedActions = listingCards.get(result.autoApplyListingId);
+      const confirmations = [];
+      for (const destination of automaticActions[result.intent] ?? []) {
+        if (request.signal.aborted) break;
+        const confirmation = await selectedActions?.[destination]?.();
+        if (confirmation) confirmations.push(confirmation);
+      }
       clearAttachment();
       if (voiceTurn && answer.listen && !answer.listen.hidden)
-        spokenReply = { text:result.message.replace(/\*\*/g, ''), id:result.messageId, button:answer.listen };
+        spokenReply = { text:[result.message.replace(/\*\*/g, ''), ...confirmations].join(' '), id:result.messageId, button:answer.listen };
     } catch (error) {
       pending.row.remove();
       input.value = draft;
@@ -517,9 +687,9 @@
       find('typing').hidden = true;
       syncButtons();
       scroll();
-      if (!panel.hidden && !document.hidden && voiceMode && spokenReply)
+      if (isOpen() && !document.hidden && voiceMode && spokenReply)
         void speak(spokenReply.text, spokenReply.id, spokenReply.button, true);
-      else if (!panel.hidden && document.activeElement === document.body) input.focus();
+      else if (isOpen() && document.activeElement === document.body) input.focus();
     }
   }
   async function loadHistory() {
@@ -541,10 +711,11 @@
             const detailResponse = await fetch('/api/customer-ai/conversations/' + entry.conversationId);
             if (!detailResponse.ok) throw new Error();
             const detail = await detailResponse.json();
-            if (history.hidden || busy || panel.hidden) return;
+            if (history.hidden || busy || !isOpen()) return;
             stopVoice();
             report();
             conversation = detail.conversationId;
+            referencedListing = null;
             input.value = '';
             clearAttachment();
             scrollback.replaceChildren();
@@ -552,6 +723,8 @@
             for (const message of detail.messages) {
               const rendered = addMessage(message.role, message.content, message.messageId, message.attachments?.map(item => item.url));
               addResults(rendered.content, message.products, message.generatedImages);
+              if (message.role === 'assistant' && message.products?.length)
+                referencedListing = message.products.length === 1 ? message.products[0].listingId : null;
             }
             setHistory(false);
             scroll();
@@ -562,16 +735,24 @@
       }
     } catch { list.textContent = t('historyError'); }
   }
-  launcher.addEventListener('click', () => {
-    if (!panel.hidden) { hide(); return; }
-    panel.hidden = false;
+  function onOpen() {
     launcher.setAttribute('aria-expanded', 'true');
     fetchStatus();
     syncButtons();
     if (matchMedia('(pointer:fine)').matches) input.focus();
     else find('close').focus();
-  });
-  find('close').addEventListener('click', hide);
+  }
+  if (nativePopover) {
+    panel.addEventListener('toggle', () => { if (isOpen()) onOpen(); else onClose(); });
+    if (isOpen()) onOpen();
+  } else {
+    launcher.addEventListener('click', () => {
+      if (isOpen()) { hide(); return; }
+      panel.setAttribute('data-ai-open', '');
+      onOpen();
+    });
+    find('close').addEventListener('click', hide);
+  }
   panel.addEventListener('keydown', event => {
     if (event.key !== 'Escape') return;
     if (!history.hidden) { setHistory(false); historyButton.focus(); }
@@ -598,6 +779,7 @@
   find('new').addEventListener('click', () => {
     endVoiceMode();
     conversation = null;
+    referencedListing = null;
     scrollback.replaceChildren();
     welcome.hidden = false;
     input.value = '';
@@ -641,4 +823,20 @@
   if (!SpeechInput) mic.classList.add('is-unavailable');
   syncLanguage();
   syncButtons();
+}
+
+mountAssistant();
+// Some dashboards fetch the navbar after the page has loaded. Mount their assistant
+// when its markup arrives, as scripts inside the inserted fragment would be inert.
+new MutationObserver(records => {
+  for (const record of records) {
+    for (const node of record.addedNodes) {
+      if (node.nodeType === Node.ELEMENT_NODE
+          && (node.matches('[data-customer-ai]') || node.querySelector('[data-customer-ai]'))) {
+        mountAssistant();
+        return;
+      }
+    }
+  }
+}).observe(document.body, { childList:true, subtree:true });
 })();

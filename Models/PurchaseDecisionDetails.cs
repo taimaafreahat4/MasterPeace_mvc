@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace StockMind.Models;
 
@@ -8,7 +9,10 @@ public enum PurchaseConfidence { Low, Medium, High }
 public sealed class PurchasePlanningInput
 {
     [Required] public PurchaseChannel? Channel { get; set; }
-    [Required, Range(0, 100000)] public decimal? InboundPerUnit { get; set; }
+    [Required, Range(0, 100000)] public decimal? InboundTotal { get; set; }
+    // Read historical analyses whose JSON used the former per-unit property name.
+    [JsonPropertyName("inboundPerUnit"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? LegacyInboundPerUnit { get => null; init { if (!InboundTotal.HasValue) InboundTotal = value; } }
     [Range(0, 100000)] public decimal? DeliveryPerUnit { get; set; }
     [Range(0, 365)] public int? DeliveryDays { get; set; }
     [Required, Range(0, 100)] public decimal? ReturnRatePercent { get; set; }
@@ -37,7 +41,8 @@ public sealed record PurchaseEvidenceSnapshot(PurchaseSalesSample? Equivalent, P
     public PurchaseSlowInventory? SlowInventory { get; init; }
 }
 
-public sealed record PurchaseEconomics(decimal LandedUnitCost, decimal PlatformRatePercent,
+public sealed record PurchaseEconomics(decimal LandedUnitCost, decimal InboundShipmentCost,
+    decimal InboundPerUnit, decimal UpfrontOrderCost, decimal PlatformRatePercent,
     decimal PlatformFeePerUnit, decimal ReturnReservePerUnit, decimal DeliveryPerUnit, decimal ProceedsPerSale,
     decimal NetPerUnit, decimal MarginPercent, decimal? CapitalSharePercent);
 
@@ -47,6 +52,7 @@ public sealed record PurchaseDecisionDetails(PurchasePlanningInput Inputs, Purch
     decimal? StockDays, decimal? TrendPercent, decimal? MarketPrice, string MarketPriceSource,
     IReadOnlyList<PurchaseFitFactor> Reasons)
 {
+    public int? UncommittedUnits { get; init; }
     public const string Disclaimer = "This is an advisory analysis and does not guarantee sales.";
 }
 

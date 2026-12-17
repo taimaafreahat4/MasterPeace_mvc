@@ -47,7 +47,7 @@
             {
                 <img src="@Url.Action("Photo", new { id = order.AnalysisId })" alt="" width="52" height="52">
             }
-            <div><span>Product</span><strong>@order.ProductName</strong></div>
+            <div><span>Product</span><strong translate="no">@order.ProductName</strong></div>
         </div>
         <div><span>Items you plan to buy</span><strong>@Units(Model.Quantity)</strong></div>
         <div><span>Cost per unit</span><strong>@Money(Model.Cost)</strong></div>
@@ -159,7 +159,7 @@
     </section>
     @if (decision is not null)
     {
-        <p class="buy-disclaimer" lang="en">@PurchaseDecisionDetails.Disclaimer <span lang="ar" dir="rtl">هذا تحليل مساعد وليس ضماناً للمبيعات.</span></p>
+        <p class="buy-disclaimer">@PurchaseDecisionDetails.Disclaimer</p>
     }
 
     @if (fit is not null)
@@ -266,7 +266,7 @@
     <section class="buy-factors" aria-label="Key purchase figures">
         <article class="buy-panel buy-factor"><span class="buy-icon" aria-hidden="true"><i class="fa-solid fa-wallet"></i></span><div><strong>@Money(Model.Investment)</strong><p>Full order cost</p></div></article>
         <article class="buy-panel buy-factor"><span class="buy-icon" aria-hidden="true"><i class="fa-solid fa-percent"></i></span><div><strong>@(margin is decimal value ? $"{value:N2}%" : "Unavailable")</strong><p>@(decision is null ? "Profit before extra costs" : "Profit after costs")</p></div></article>
-        <article class="buy-panel buy-factor"><span class="buy-icon" aria-hidden="true"><i class="fa-solid fa-scale-balanced"></i></span><div><strong>@(Model.BreakEven is decimal needed ? $"{needed:N0} units" : "Unavailable")</strong><p>Items to sell to get your money back</p></div></article>
+        <article class="buy-panel buy-factor"><span class="buy-icon" aria-hidden="true"><i class="fa-solid fa-scale-balanced"></i></span><div><strong>@(Model.CanRecoverOrderCost && Model.BreakEven is decimal needed ? $"{needed:N0} units" : Model.Quantity is > 0 ? "Cannot recover cost from this order" : "Unavailable")</strong><p>Items to sell to get your money back</p></div></article>
     </section>
 
     <div class="buy-grid">
@@ -301,7 +301,8 @@
                 <div><dt>@(decision is null ? "Purchase cost" : "Order cost with shipping from supplier")</dt><dd>@Money(Model.Investment)</dd></div>
                 @if (decision is not null)
                 {
-                    <div><dt>Shipping and other supplier costs per item</dt><dd>@Money(decision.Inputs.InboundPerUnit)</dd></div>
+                    <div><dt>Inbound shipping for the full shipment</dt><dd>@Money(decision.Economics.InboundShipmentCost)</dd></div>
+                    <div><dt>Shipping allocated per unit</dt><dd>@Money(decision.Economics.InboundPerUnit)</dd></div>
                     <div><dt>Platform fee per unit (@decision.Economics.PlatformRatePercent.ToString("N0")%)</dt><dd>@Money(decision.Economics.PlatformFeePerUnit)</dd></div>
                     <div><dt>Seller delivery cost per unit</dt><dd>@Money(decision.Economics.DeliveryPerUnit)</dd></div>
                     <div><dt>Amount set aside for returns per item</dt><dd>@Money(decision.Economics.ReturnReservePerUnit)</dd></div>

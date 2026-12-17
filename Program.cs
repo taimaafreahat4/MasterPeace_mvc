@@ -44,6 +44,8 @@ builder.Services.Configure<OllamaOptions>(builder.Configuration.GetSection("Olla
 builder.Services.Configure<CustomerAIOptions>(builder.Configuration.GetSection("CustomerAI"));
 builder.Services.AddScoped<SellerAiContextService>();
 builder.Services.AddScoped<PurchaseEvidenceService>();
+builder.Services.AddScoped<ProductPhotoFocus>();
+builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<DemandForecastService>();
 if (builder.Environment.IsDevelopment())
     builder.Services.AddHostedService<TestDelivery>();
@@ -60,6 +62,8 @@ builder.Services.AddHttpClient<LocalSellerAiService>(client =>
 });
 builder.Services.AddHttpClient("customer-gemini", client =>
     client.BaseAddress = new Uri("https://generativelanguage.googleapis.com/v1beta/openai/"));
+builder.Services.AddHttpClient("product-photo-focus", client =>
+    client.BaseAddress = new Uri("https://generativelanguage.googleapis.com/v1beta/"));
 builder.Services.AddHttpClient("customer-voice", client =>
 {
     client.BaseAddress = new Uri("https://generativelanguage.googleapis.com/v1beta/");
@@ -76,6 +80,8 @@ builder.Services.AddHttpClient("customer-flux", client => client.Timeout = TimeS
 builder.Services.AddSingleton<CustomerAIStorageService>();
 builder.Services.AddScoped<CustomerChatClient>();
 builder.Services.AddScoped<FluxClient>();
+builder.Services.AddHttpClient("product-photo-model", client => client.Timeout = TimeSpan.FromSeconds(120));
+builder.Services.AddSingleton<ProductPhotoEnhancer>();
 builder.Services.AddScoped<CustomerProductSearchService>();
 builder.Services.AddScoped<CustomerAIService>();
 builder.Services.AddHttpClient<JoPaccPaymentService>(client =>
@@ -114,6 +120,10 @@ authentication.AddStockMindGoogle(builder.Configuration);
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = 429;
+    options.AddPolicy("product-photo", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+            ?? context.Connection.RemoteIpAddress?.ToString() ?? "local",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 6, Window = TimeSpan.FromMinutes(1) }));
     options.AddPolicy("account", context => RateLimitPartition.GetFixedWindowLimiter(
         context.Connection.RemoteIpAddress?.ToString() ?? "local",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1) }));
@@ -130,6 +140,21 @@ if (args is ["check-email"])
     var issue = await sender.CheckConnectionAsync(CancellationToken.None);
     Console.WriteLine(issue ?? "SMTP connected and authenticated. No message was sent.");
     Environment.ExitCode = issue is null ? 0 : 1;
+    return;
+}
+if (args is ["send-test-email"])
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    var sender = scope.ServiceProvider.GetRequiredService<IPasswordResetEmailSender>();
+    var issue = await sender.CheckConnectionAsync(CancellationToken.None);
+    if (issue is not null)
+    {
+        Console.Error.WriteLine(issue);
+        Environment.ExitCode = 1;
+        return;
+    }
+    await sender.SendTestAsync(CancellationToken.None);
+    Console.WriteLine("SMTP accepted a test email at the configured sender address. No reset link or token was sent.");
     return;
 }
 if (args is ["provision", var role, var email, var name])
@@ -190,9 +215,9 @@ app.UseStatusCodePagesWithReExecute("/Home/Status", "?code={0}");
 UseGitHubAssets(app, "/github-assets");
 app.UseStaticFiles();
 app.UseRouting();
-app.UseRateLimiter();
 app.UseSession();
 app.UseAuthentication();
+app.UseRateLimiter();
 app.UseAuthorization();
 var originalRoutes = new Dictionary<string, string>
 {
@@ -243,3 +268,5 @@ static void UseGitHubAssets(WebApplication app, PathString requestPath = default
         ContentTypeProvider = types
     });
 }
+
+public partial class Program { }

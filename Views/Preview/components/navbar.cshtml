@@ -259,6 +259,10 @@
     display: none !important;
 }
 
+.profile-menu a[hidden] {
+    display: none !important;
+}
+
 .dropdown-user {
     display: flex;
     flex-direction: column;
@@ -308,6 +312,22 @@
     width: 20px;
     text-align: center;
     font-size: 16px;
+}
+
+.profile-menu .menu-currency {
+    margin-left: auto;
+    padding: 4px 7px;
+    border-radius: 7px;
+    background: #f0eaff;
+    color: #7135e8;
+    font-size: 9px;
+    font-weight: 850;
+    letter-spacing: .4px;
+}
+
+html[dir="rtl"] .profile-menu .menu-currency {
+    margin-right: auto;
+    margin-left: 0;
 }
 
 .profile-menu #logoutBtn {
@@ -751,7 +771,7 @@
         <nav class="nav-links" id="navLinks" aria-label="Main navigation">
             <a href="/home/index.html" data-nav-route="home/index.html"><span data-i18n="Home">Home</span></a>
             <a href="/category/category.html" data-nav-route="category/category.html"><span data-i18n="Categories">Categories</span></a>
-            <a href="/home/index.html#about" data-nav-route="home/index.html#about"><span data-i18n="About">About</span></a>
+            <a href="/home/about.html" data-nav-route="home/about.html"><span data-i18n="About">About</span></a>
             <a href="/home/contact.html" data-nav-route="home/contact.html"><span data-i18n="Contact us">Contact us</span></a>
         </nav>
         <!-- RIGHT ACTIONS -->
@@ -843,7 +863,7 @@
                         <small id="menuUserEmail"></small>
                     </div>
 
-                    
+
 <a href="../buyer-dashboard/dashboard.html" class="dropdown-item">
     <span class="menu-icon bi bi-grid-1x2" aria-hidden="true"></span>
     <span>My Dashboard</span>
@@ -862,8 +882,22 @@
 
                     <a href="/SellerCommunication" id="sellerMessagesLink" data-i18n="Messages" hidden>
                         <span class="menu-icon bi bi-envelope" aria-hidden="true"></span>
-                        Messages
+                        <span data-i18n="Messages">Messages</span>
                     </a>
+
+                    <a href="/SellerFinance" id="sellerEarningsLink" hidden>
+                        <span class="menu-icon bi bi-wallet2" aria-hidden="true"></span>
+                        <span data-i18n="Earnings">Earnings</span>
+                        <span class="menu-currency" aria-label="Jordanian dinar">JOD</span>
+                    </a>
+
+                    @if (User.IsInRole("buyer") || User.IsInRole("seller"))
+                    {
+                        <a href="@Url.Action("Index", "Invoices")">
+                            <span class="menu-icon bi bi-receipt" aria-hidden="true"></span>
+                            <span data-i18n="Invoices">Invoices</span>
+                        </a>
+                    }
 
                     <a href="../settings/settings.html">
                         <span class="menu-icon bi bi-gear" aria-hidden="true"></span>
@@ -895,4 +929,4 @@
     </div>
 </header>
 @await Html.PartialAsync("~/Views/Preview/components/customer-ai-launcher.cshtml")
-<script src="/github-assets/components/language.js?v=language-4"></script>
+<script src="/github-assets/components/language.js?v=photo-editor-1"></script>

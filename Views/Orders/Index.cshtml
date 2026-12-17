@@ -8,7 +8,7 @@
     <h1>@ViewData["Title"]</h1>
     @if (!admin)
     {
-        <a asp-controller="Market" asp-action="Index">Continue shopping</a>
+        <span><a asp-controller="Invoices" asp-action="Index">Invoices</a> · <a asp-controller="Market" asp-action="Index">Continue shopping</a></span>
     }
 </header>
 @if (!Model.Any())

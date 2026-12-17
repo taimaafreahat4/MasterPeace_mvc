@@ -26,6 +26,10 @@ else if (!User.IsInRole("admin") && Model.OrderStatus == "processing")
 @foreach (var payment in Model.Payments)
 {
 <p>@payment.PaymentMethod.Replace('_', ' ') · @payment.PaymentStatus</p>
+@if (!isAdmin && PaymentInvoices.IsIssued(payment))
+{
+<p><a class="button quiet" asp-controller="Invoices" asp-action="Details" asp-route-id="@payment.PaymentId">View invoice</a></p>
+}
 @if (User.IsInRole("admin") && Model.OrderStatus == "delivered" && payment.PaymentMethod == "cash_on_delivery" && payment.PaymentStatus == "pending")
 {
 <form asp-controller="Admin" asp-action="ConfirmCash" asp-route-id="@payment.PaymentId" method="post"><button>Confirm cash received</button></form>

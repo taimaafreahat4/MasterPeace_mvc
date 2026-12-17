@@ -474,6 +474,10 @@ body {
     display: none !important;
 }
 
+.profile-menu a[hidden] {
+    display: none !important;
+}
+
 /* Bootstrap Icons for the three navbar actions, normalized to one visual size. */
 #navActions .navbar-action-icon {
     display: inline-flex;
@@ -559,6 +563,22 @@ body {
     font-size: 16px;
 }
 
+.profile-menu .menu-currency {
+    margin-left: auto;
+    padding: 4px 7px;
+    border-radius: 7px;
+    background: #f0eaff;
+    color: #7135e8;
+    font-size: 9px;
+    font-weight: 850;
+    letter-spacing: .4px;
+}
+
+html[dir="rtl"] .profile-menu .menu-currency {
+    margin-right: auto;
+    margin-left: 0;
+}
+
 .profile-menu #logoutBtn {
     margin-top: 6px !important;
     padding-top: 12px !important;
@@ -610,6 +630,9 @@ body {
 .notification-item__copy small { margin-top:3px; color:#66728b; font-size:12px; line-height:1.55; }
 .notification-item__copy time { margin-top:6px; color:#78849a; font-size:11px; }
 .notification-item__action { display:block; margin-top:7px; color:#673ac6; font-size:12px; font-weight:750; }
+.notification-item__arrow { display:inline-block; margin-inline-start:6px; }
+html[dir="rtl"] .notification-item__arrow { transform:rotate(180deg); }
+.notification-item[data-kind="invoice"] .notification-item__icon { background:#e5f7ee; color:#14674c; }
 .notification-empty { padding:30px 18px; color:#68758d; text-align:center; font-size:13px; line-height:1.6; }
 .notification-empty span { display:block; margin-bottom:7px; color:#9b80ef; font-size:22px; }
 .stock-mind-toast { position:fixed; z-index:20000; top:82px; left:50%; display:grid; grid-template-columns:38px minmax(0,1fr) 28px; align-items:start; gap:12px; width:min(460px,calc(100vw - 28px)); padding:15px; border:1px solid rgba(124,82,238,.2); border-radius:16px; background:rgba(255,255,255,.98); color:#17213e; box-shadow:0 18px 55px rgba(9,20,48,.22); opacity:0; transform:translate(-50%,-14px); transition:opacity .22s ease,transform .22s ease; backdrop-filter:blur(14px); }

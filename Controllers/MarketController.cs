@@ -3,11 +3,15 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using StockMind.Data;
 using StockMind.Models;
+using StockMind.Models.Database;
+using System.Text.Json;
 
 namespace StockMind.Controllers;
 
 public sealed class MarketController(StockMindDb db) : StockController
 {
+    private const string GuestFavoritesSessionKey = "StockMind.GuestFavorites.ListingIds";
+
     public async Task<IActionResult> Index([FromQuery] MarketplaceFilters filters, string? categoryName,
         CancellationToken cancellationToken)
     {
@@ -143,7 +147,7 @@ public sealed class MarketController(StockMindDb db) : StockController
             ratings.GetValueOrDefault(l.Listing.Product.SellerId))).ToArray();
         var favorites = User.IsInRole("buyer")
             ? (await db.Favorites.Where(f => f.UserId == UserId).Select(f => f.ListingId).ToListAsync(cancellationToken)).ToHashSet()
-            : [];
+            : ReadGuestFavorites(HttpContext.Session).ToHashSet();
 
         return View(new MarketplaceView(filters, categoryCards,
             categoryCards.FirstOrDefault(c => c.Id == filters.Category), cityRows, listings, favorites, offers, ratingFacets,
@@ -157,7 +161,9 @@ public sealed class MarketController(StockMindDb db) : StockController
         if (listing is not null && User.IsInRole("seller") && listing.Product.Seller.UserId == UserId) return NotFound();
         if (listing is null) return NotFound();
         ViewBag.AvailableUnits = (await Commerce.AvailableUnitsAsync(db, [listing]))[listing.ListingId];
-        ViewBag.Saved = User.IsInRole("buyer") && await db.Favorites.AnyAsync(f => f.UserId == UserId && f.ListingId == id);
+        ViewBag.Saved = User.IsInRole("buyer")
+            ? await db.Favorites.AnyAsync(f => f.UserId == UserId && f.ListingId == id)
+            : ReadGuestFavorites(HttpContext.Session).Contains(id);
         ViewBag.Reviews = await db.Reviews.Include(r => r.Reviewer)
             .Where(r => r.ApprovalStatus == "approved" && r.OrderItem.Listing.ProductId == listing.ProductId)
             .OrderByDescending(r => r.CreatedAt).Take(30).ToListAsync();
@@ -184,32 +190,94 @@ public sealed class MarketController(StockMindDb db) : StockController
         return File(photo.Content, photo.ContentType);
     }
 
-    [Authorize(Roles = "buyer")]
     public async Task<IActionResult> Favorites()
     {
-        var listings = await Commerce.Available(db).Where(l => l.Favorites.Any(f => f.UserId == UserId))
-            .OrderByDescending(l => l.PublishedAt).ThenBy(l => l.ListingId).ToListAsync();
+        var listingIds = User.IsInRole("buyer")
+            ? await db.Favorites.Where(f => f.UserId == UserId).Select(f => f.ListingId).ToArrayAsync()
+            : ReadGuestFavorites(HttpContext.Session).ToArray();
+        var listings = listingIds.Length == 0
+            ? new List<Listing>()
+            : await Commerce.Available(db).Where(l => listingIds.Contains(l.ListingId))
+                .OrderByDescending(l => l.PublishedAt).ThenBy(l => l.ListingId).ToListAsync();
         var units = await Commerce.AvailableUnitsAsync(db, listings);
         return View(listings.Select(l => new MarketCard(l, units[l.ListingId], null)).ToList());
     }
 
-    [Authorize(Roles = "buyer"), HttpPost]
+    [HttpPost]
     public async Task<IActionResult> Favorite(long id, bool remove, string? returnUrl)
     {
-        await using var transaction = await Commerce.Lock(db);
-        var item = await db.Favorites.SingleOrDefaultAsync(f => f.UserId == UserId && f.ListingId == id);
-        if (remove && item is not null) db.Favorites.Remove(item);
-        if (!remove && item is null && await Commerce.Available(db).AnyAsync(l => l.ListingId == id))
-            db.Favorites.Add(new() { UserId = UserId, ListingId = id });
-        await db.SaveChangesAsync();
-        await transaction.CommitAsync();
-        if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
+        var available = id > 0 && await Commerce.Available(db).AnyAsync(l => l.ListingId == id);
+        if (!available)
         {
-            var isFavorite = await db.Favorites.AnyAsync(f => f.UserId == UserId && f.ListingId == id);
-            var favoritesCount = await db.Favorites.CountAsync(f => f.UserId == UserId);
-            return Json(new { success = true, isFavorite, favoritesCount });
+            if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
+                return NotFound(new { success = false });
+            return Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl) : RedirectToAction(nameof(Index));
         }
+
+        bool isFavorite;
+        int favoritesCount;
+        if (User.IsInRole("buyer"))
+        {
+            await using var transaction = await Commerce.Lock(db);
+            var item = await db.Favorites.SingleOrDefaultAsync(f => f.UserId == UserId && f.ListingId == id);
+            if (remove && item is not null) db.Favorites.Remove(item);
+            if (!remove && item is null) db.Favorites.Add(new() { UserId = UserId, ListingId = id });
+            await db.SaveChangesAsync();
+            await transaction.CommitAsync();
+            isFavorite = !remove;
+            favoritesCount = await db.Favorites.CountAsync(f => f.UserId == UserId);
+        }
+        else
+        {
+            var favorites = ReadGuestFavorites(HttpContext.Session);
+            if (remove) favorites.Remove(id);
+            else if (!favorites.Contains(id)) favorites.Add(id);
+            WriteGuestFavorites(HttpContext.Session, favorites);
+            isFavorite = !remove;
+            favoritesCount = favorites.Count;
+        }
+
+        if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
+            return Json(new { success = true, isFavorite, favoritesCount });
         return Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl) : RedirectToAction(nameof(Favorites));
+    }
+
+    internal static async Task ImportGuestFavoritesAsync(StockMindDb db, ISession session, long userId,
+        CancellationToken cancellationToken = default)
+    {
+        var guestIds = ReadGuestFavorites(session);
+        if (guestIds.Count == 0) return;
+
+        await using var transaction = await Commerce.Lock(db);
+        var availableIds = await Commerce.Available(db).Where(listing => guestIds.Contains(listing.ListingId))
+            .Select(listing => listing.ListingId).ToListAsync(cancellationToken);
+        var existingIds = await db.Favorites.Where(favorite => favorite.UserId == userId && availableIds.Contains(favorite.ListingId))
+            .Select(favorite => favorite.ListingId).ToListAsync(cancellationToken);
+        var existing = existingIds.ToHashSet();
+        foreach (var listingId in availableIds.Where(listingId => !existing.Contains(listingId)))
+            db.Favorites.Add(new() { UserId = userId, ListingId = listingId });
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync();
+        session.Remove(GuestFavoritesSessionKey);
+    }
+
+    public static int GuestFavoritesCount(ISession session) => ReadGuestFavorites(session).Count;
+
+    private static List<long> ReadGuestFavorites(ISession session)
+    {
+        try
+        {
+            return (JsonSerializer.Deserialize<List<long>>(session.GetString(GuestFavoritesSessionKey) ?? "[]") ?? [])
+                .Where(id => id > 0).Distinct().Take(500).ToList();
+        }
+        catch (JsonException) { return []; }
+    }
+
+    private static void WriteGuestFavorites(ISession session, List<long> listingIds)
+    {
+        var favorites = listingIds.Where(id => id > 0).Distinct().Take(500).ToArray();
+        if (favorites.Length == 0) session.Remove(GuestFavoritesSessionKey);
+        else session.SetString(GuestFavoritesSessionKey, JsonSerializer.Serialize(favorites));
     }
 }
 

@@ -1,0 +1,102 @@
+@model DeliveryPage
+@{
+    Layout = "_AdminWorkspace";
+    var ar = Context.Request.Cookies["stockMindLanguage"] == "ar";
+    string T(string en, string arabic) => ar ? arabic : en;
+    ViewData["Title"] = T("Delivery evidence", "إثبات الاستلام");
+    var signed = Model.Receipt.Status == "Signed";
+    var status = Model.Receipt.Status switch {
+        "Signed" => T("Signed", "موقّع"), "Pending" => T("Pending", "بانتظار التأكيد"),
+        "OtpSent" => T("Code sent", "تم إرسال الرمز"), "Disputed" => T("Disputed", "قيد الاعتراض"),
+        "Cancelled" => T("Cancelled", "ملغي"), _ => Model.Receipt.Status
+    };
+    var statusClass = signed ? "is-signed" : Model.Receipt.Status is "Disputed" or "Cancelled" ? "is-warning" : "is-pending";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/delivery-ui.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/delivery-evidence.css" asp-append-version="true">
+}
+<div class="delivery-page evidence-page" dir="@(ar?"rtl":"ltr")">
+    <a class="evidence-back" asp-action="Admin"><i class="bi bi-arrow-left" aria-hidden="true"></i> @T("All delivery confirmations", "كل تأكيدات الاستلام")</a>
+    <header class="evidence-hero">
+        <div>
+            <span class="evidence-eyebrow">@T("DELIVERY CONFIRMATION", "تأكيد الاستلام")</span>
+            <h1>@T("Delivery evidence", "إثبات الاستلام") <span>#@Model.Receipt.Id</span></h1>
+            <p>@T("Order", "الطلب") <bdi>@Model.OrderNumber</bdi></p>
+        </div>
+        <div class="evidence-hero-side"><span class="evidence-status @statusClass"><i class="bi bi-circle-fill" aria-hidden="true"></i> @status</span>
+            @if (Model.Receipt.SignedAtUtc is DateTime date) { <small>@T("Signed", "وقت التوقيع") · <bdi>@date.ToString("dd MMM yyyy, HH:mm") UTC</bdi></small> }
+        </div>
+    </header>
+    @if (TempData["Integrity"] is string integrity) {
+        <div class="evidence-result @(integrity == "VALID" ? "is-valid" : "is-invalid")" role="status">
+            <i class="bi @(integrity == "VALID" ? "bi-shield-check" : "bi-exclamation-triangle")" aria-hidden="true"></i>
+            <div><strong>@(integrity == "VALID" ? T("Integrity verified", "تم التحقق من سلامة الإثبات") : T("Integrity check failed", "فشل التحقق من سلامة الإثبات"))</strong>
+            <p>@(integrity == "VALID" ? T("The saved evidence matches its signature.", "البيانات المحفوظة تطابق التوقيع.") : T("The evidence could not be verified. Review the record before relying on it.", "تعذر التحقق من الإثبات. راجع السجل قبل الاعتماد عليه."))</p><span>@integrity</span></div>
+        </div>
+    }
+    <div class="evidence-grid">
+        <div class="evidence-main">
+            <section class="delivery-card evidence-card">
+                <div class="evidence-heading"><div><span class="evidence-kicker">@T("ORDER SUMMARY", "ملخص الطلب")</span><h2>@T("Items in this delivery", "منتجات هذا الطلب")</h2></div>
+                <span class="evidence-count">@Model.Lines.Count @T("items", "منتج")</span></div>
+                <partial name="_Lines" model="Model.Lines" />
+                <div class="evidence-total"><span>@T("Items total", "إجمالي المنتجات")</span><strong><bdi>JOD @Model.Lines.Sum(line => line.Total).ToString("N2")</bdi></strong></div>
+            </section>
+            <section class="delivery-card evidence-card evidence-issues">
+                <div class="evidence-heading"><div><span class="evidence-kicker">@T("SUPPORT", "المتابعة")</span><h2>@T("Delivery issues", "مشاكل الاستلام")</h2>
+                    <p>@T("Review messages and respond to the right recipient.", "راجع الرسائل ورد على الشخص المناسب.")</p></div>
+                    <span class="evidence-count">@Model.Issues.Count @T("issues", "بلاغ")</span>
+                </div>
+                @if (Model.Issues.Count == 0) { <div class="evidence-empty"><i class="bi bi-chat-square-check" aria-hidden="true"></i><p>@T("No delivery issues reported.", "لا توجد مشاكل استلام مسجلة.")</p></div> }
+                else { <partial name="_Messages" model="Model" /> }
+            </section>
+        </div>
+        <aside class="evidence-side">
+            <section class="delivery-card evidence-card">
+                <div class="evidence-heading"><div><span class="evidence-kicker">@T("RECEIPT", "الإثبات")</span><h2>@T("Confirmation details", "تفاصيل التأكيد")</h2></div><i class="bi bi-shield-lock evidence-heading-icon" aria-hidden="true"></i></div>
+                <dl class="evidence-facts">
+                    <div><dt>@T("Buyer ID", "رقم المشتري")</dt><dd><bdi>#@Model.Receipt.BuyerId</bdi></dd></div>
+                    <div><dt>@T("Signed at", "وقت التوقيع")</dt><dd><bdi>@(Model.Receipt.SignedAtUtc?.ToString("dd MMM yyyy, HH:mm:ss") ?? "—") UTC</bdi></dd></div>
+                    <div><dt>@T("IP address", "عنوان IP")</dt><dd><bdi>@(Model.Receipt.IpAddress ?? "—")</bdi></dd></div>
+                    <div><dt>@T("Key ID", "معرّف المفتاح")</dt><dd class="evidence-code"><bdi>@(Model.Receipt.SigningKeyId ?? "—")</bdi></dd></div>
+                </dl>
+                @if (signed) {
+                    <div class="evidence-signature"><span>@T("BUYER SIGNATURE", "توقيع المشتري")</span>
+                        <div><img src="@Url.Action("Signature",new{id=Model.Receipt.Id})" alt="@T("Buyer signature", "توقيع المشتري")"></div>
+                    </div>
+                    <div class="evidence-actions">
+                        <a class="evidence-button evidence-primary" asp-action="Download" asp-route-id="@Model.Receipt.Id"><i class="bi bi-download" aria-hidden="true"></i> @T("Download PDF", "تنزيل PDF")</a>
+                        <form asp-action="Integrity" method="post"><input type="hidden" name="id" value="@Model.Receipt.Id"><button type="submit" class="evidence-button evidence-secondary"><i class="bi bi-shield-check" aria-hidden="true"></i> @T("Verify integrity", "فحص سلامة الإثبات")</button></form>
+                    </div>
+                }
+                else { <p class="evidence-muted">@T("The signature and verification tools will appear when the buyer signs.", "يظهر التوقيع وفحص السلامة بعد توقيع المشتري.")</p> }
+                <details class="evidence-disclosure"><summary>@T("Technical details", "التفاصيل التقنية")</summary>
+                    <dl class="evidence-technical"><div><dt>@T("User agent", "بيانات المتصفح")</dt><dd class="delivery-break"><bdi>@(Model.Receipt.UserAgent ?? "—")</bdi></dd></div>
+                    <div><dt>SHA-256</dt><dd class="delivery-break"><bdi>@(Model.Receipt.DocumentHash ?? "—")</bdi></dd></div></dl>
+                    <details><summary>@T("Evidence document", "مستند الإثبات")</summary><pre class="delivery-break">@Model.Receipt.DocumentJson</pre></details>
+                </details>
+                <details class="evidence-disclosure evidence-danger"><summary>@T("Record receipt cancellation", "تسجيل إلغاء الإثبات")</summary>
+                    <p>@T("The original evidence stays in the audit record.", "يبقى الإثبات الأصلي محفوظاً في السجل.")</p>
+                    <form asp-action="Cancel" method="post" class="delivery-form"><input name="id" type="hidden" value="@Model.Receipt.Id">
+                        <label>@T("Reason", "السبب")<textarea name="reason" required maxlength="1000"></textarea></label>
+                        <button type="submit">@T("Record cancellation", "تسجيل الإلغاء")</button>
+                    </form>
+                </details>
+            </section>
+        </aside>
+    </div>
+    <section class="delivery-card evidence-card evidence-audit">
+        <div class="evidence-heading"><div><span class="evidence-kicker">@T("ACTIVITY", "النشاط")</span><h2>@T("Audit trail", "سجل التدقيق")</h2><p>@T("Recorded actions for this receipt.", "الإجراءات المسجلة على هذا الإثبات.")</p></div>
+        <span class="evidence-count">@Model.Audits.Count @T("events", "حدث")</span></div>
+        @if (Model.Audits.Count == 0) { <p class="evidence-muted">@T("No activity recorded yet.", "لا يوجد نشاط مسجل بعد.")</p> }
+        else {
+            <div class="evidence-audit-scroll" role="region" aria-label="@T("Audit trail", "سجل التدقيق")" tabindex="0">
+                <table><thead><tr><th>@T("Date · UTC", "التاريخ · UTC")</th><th>@T("Action", "الإجراء")</th><th>@T("Actor", "المستخدم")</th><th>IP</th><th>@T("Details", "التفاصيل")</th></tr></thead>
+                <tbody>@foreach (var log in Model.Audits) {
+                    <tr><td><bdi>@log.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm:ss")</bdi></td><td><span class="evidence-event">@log.Action</span></td><td>@log.ActorRole <bdi>#@log.ActorUserId</bdi></td><td><bdi>@log.Ip</bdi></td><td class="delivery-break">@(log.DetailsJson == "{}" ? "—" : log.DetailsJson)</td></tr>
+                }</tbody></table>
+            </div>
+        }
+    </section>
+</div>

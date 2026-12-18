@@ -75,7 +75,7 @@ public sealed class AccountController(StockMindDb db, IPasswordHasher<User> hash
         }
         await SignIn(member);
         return Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl) : RedirectToAction("Index",
-            accountRole switch { "admin" => "Admin", "seller" => "Seller", _ => "Buyer" });
+            accountRole switch { "admin" => "Admin", "seller" => "Seller", _ => "Market" });
     }
 
     public IActionResult Register(bool seller = false, string? role = null, string? returnUrl = null)
@@ -144,7 +144,7 @@ public sealed class AccountController(StockMindDb db, IPasswordHasher<User> hash
             await MarketController.ImportGuestFavoritesAsync(db, HttpContext.Session, member.UserId, cancellationToken);
         await SignIn(member);
         if (Url.IsLocalUrl(returnUrl)) return LocalRedirect(returnUrl);
-        return RedirectToAction("Index", form.Seller ? "Seller" : "Buyer");
+        return RedirectToAction("Index", form.Seller ? "Seller" : "Market");
     }
 
     private ViewResult LoginView(AccountForm model) => View("~/Views/Preview/login/login.cshtml", model);

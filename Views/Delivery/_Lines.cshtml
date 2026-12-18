@@ -1,0 +1,5 @@
+@model IReadOnlyList<DeliveryLine>
+@{var ar=Context.Request.Cookies["stockMindLanguage"]=="ar";}
+<div class="delivery-table"><table><thead><tr><th>@(ar?"المنتج":"Product")</th><th>@(ar?"الكمية":"Quantity")</th><th>@(ar?"الإجمالي":"Total")</th></tr></thead><tbody>
+@foreach(var line in Model){<tr><td>@line.Product</td><td>@line.Quantity @(line.UnitsPerLot is int units?$"× {units}":"" )</td><td>JOD @line.Total.ToString("N2")</td></tr>}
+</tbody></table></div>

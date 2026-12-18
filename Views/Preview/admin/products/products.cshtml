@@ -14,12 +14,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#071735">
   <title>Moderation Center | Stock Mind Admin</title>
-  <link rel="stylesheet" href="@Asset("../components/sidebar.css?v=rail-2", "admin/components/sidebar.css?v=rail-2")">
+  <link rel="stylesheet" href="@Asset("../components/sidebar.css?v=rail-3", "admin/components/sidebar.css?v=rail-3")">
   <link rel="stylesheet" href="@Asset("products.css", "admin/products/products.css")">
   <link rel="stylesheet" href="@Asset("../../responsive.css?v=stockmind-design-1", "responsive.css?v=stockmind-design-1")">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@@1.11.3/font/bootstrap-icons.min.css">
   <link rel="stylesheet" href="@Asset("../components/admin-theme.css", "admin/components/admin-theme.css")">
-  <script src="@Asset("../components/language.js?v=photo-editor-1", "components/language.js?v=photo-editor-1")"></script>
+  <script src="@Asset("../components/language.js?v=photo-editor-2", "components/language.js?v=photo-editor-2")"></script>
 </head>
 <body class="moderation-page admin-theme">
   <div id="sidebar">@if (Model is not null) { @await Html.PartialAsync("~/Views/Shared/_OriginalAdminSidebar.cshtml") }</div>
@@ -97,11 +97,10 @@
         <td>@product.ProductName</td><td>@product.Seller.StoreName</td><td>@product.Category.CategoryName</td>
         <td>@listing?.SellingMethod</td><td>@product.SubmittedAt?.ToString("yyyy-MM-dd")</td><td>@product.ApprovalStatus</td>
         <td>
-            <form action="@Url.Action("Moderate", "Admin", new { id = product.ProductId })" method="post">
+            <form action="@Url.Action("Moderate", "Admin", new { id = product.ProductId })" method="post" data-rejection-form data-product-name="@product.ProductName">
                 @Html.AntiForgeryToken()
-                <label>Reason for rejection<input name="reason" maxlength="1000"></label>
                 <button name="approve" value="true">Approve</button>
-                <button name="approve" value="false">Reject</button>
+                <button type="button" data-open-rejection>Reject</button>
             </form>
         </td>
     </tr>
@@ -191,5 +190,6 @@ else
     bindQueue("feedbackSearch", "feedbackStatusFilter", "feedbackList", "feedbackEmpty");
 </script>
 }
+<partial name="_AdminRejectionDialog" />
 </body>
 </html>

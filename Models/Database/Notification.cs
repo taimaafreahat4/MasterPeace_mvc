@@ -45,4 +45,20 @@ public partial class Notification
         };
         return end > prefix.Length ? Body[prefix.Length..end] : null;
     }
+
+    public string? GetSellerSaleOrderNumber()
+    {
+        const string deliveryPrefix="Order ";
+        const string deliverySuffix=" · Delivery verified";
+        if(NotificationType=="seller-delivery" && Body.StartsWith(deliveryPrefix,StringComparison.Ordinal)
+            && Body.EndsWith(deliverySuffix,StringComparison.Ordinal))
+            return Body[deliveryPrefix.Length..^deliverySuffix.Length];
+        if (NotificationType != "seller-sale") return null;
+        const string header = "Order ";
+        if (Body.StartsWith(header, StringComparison.Ordinal) && Body.IndexOf('\n') is int end && end > header.Length)
+            return Body[header.Length..end];
+        const string legacy = " · Order: ";
+        var index = Body.LastIndexOf(legacy, StringComparison.Ordinal);
+        return index < 0 ? null : Body[(index + legacy.Length)..].Trim();
+    }
 }

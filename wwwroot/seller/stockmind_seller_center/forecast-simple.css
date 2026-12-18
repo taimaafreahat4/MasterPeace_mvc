@@ -1,0 +1,37 @@
+.df-simple{gap:20px;--df-ink:#10213f;--df-muted:#526482;--df-purple:#6735da;--df-border:#d5dced}
+.df-simple .df-hero{padding:clamp(22px,3vw,42px);border-radius:22px;align-items:center;background:linear-gradient(110deg,#0b1c38,#16346b 60%,#5025af);color:white}
+.df-simple .df-hero h1{max-width:none;font-size:clamp(1.9rem,3.4vw,3.2rem);margin:8px 0;letter-spacing:normal}
+.df-simple .df-hero p{color:#d1dbf5}
+.df-simple .df-hero .df-kicker{color:#c0a7ff}
+.df-simple .df-panel{border-radius:18px;box-shadow:0 5px 18px #1729520b}
+.df-simple .df-filters{padding:18px;gap:14px}
+.df-simple .df-filters select{background:#f2f4fa;border-color:#d6ddee}
+.df-simple .df-periods{background:#e8ecf7;border-color:#d6ddee}
+.df-simple .df-periods input:checked+span{background:#10213f}
+.df-simple-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;scroll-margin-top:100px}
+.df-simple-results>section{padding:clamp(18px,2.2vw,30px)}
+.df-simple-results .df-answer-card{display:flex;flex-direction:column;gap:10px}
+.df-simple-results .df-answer-card .df-big{margin:0}
+.df-simple-results .df-answer-card .df-kicker{font-weight:800;color:#5633b6}
+.df-simple-results .df-verdict{grid-column:1/-1}
+.df-simple-results .df-verdict .df-status{margin:12px 0}
+.df-simple .df-history-chart .df-chart-scroll{margin-top:16px;direction:ltr}
+.df-simple .df-history-chart .df-chart-scroll svg{min-width:360px;width:100%}
+.df-simple .df-big{font-size:clamp(2.8rem,5.5vw,5rem);line-height:1.15;letter-spacing:-.04em;margin:5px 0}
+.df-big small{font-size:.38em;letter-spacing:normal;color:var(--df-muted)}
+.df-simple .df-range{display:inline-block;background:#efe7ff;color:#5431ae;border-radius:30px;padding:6px 12px;font-weight:700;font-size:.88rem}
+.df-simple .df-legend{margin:18px 0 2px;gap:8px 14px;font-size:.82rem}
+.df-simple .df-chart-scroll{direction:ltr}
+.df-simple .df-chart-scroll svg{min-width:360px;width:100%}
+.df-simple .df-status{display:grid;gap:3px;background:#f0eaff;color:#5533ad;padding:16px;border-radius:14px;margin:18px 0 12px}
+.df-status strong{font-size:1.35rem}.df-status span{font-size:.88rem}
+.df-simple .df-status-good{background:#e0f6eb;color:#08724f}
+.df-simple .df-status-short{background:#fff0d5;color:#805000}
+.df-simple .df-rows{margin-top:12px!important}
+.df-simple .df-rows>div{font-size:.95rem;padding:11px 0}
+.df-simple .df-note{margin:12px 0}
+.df-actions{display:flex;flex-wrap:wrap;gap:8px}
+.df-explanation{padding:17px 22px}.df-explanation p{margin:12px 0}
+.df-simple[dir=rtl] .df-rows dd{text-align:left}
+.df-simple[dir=rtl] .df-table :is(th,td){text-align:right}
+@media(max-width:600px){.df-simple-results{grid-template-columns:1fr}.df-simple .df-hero{padding:20px}.df-simple .df-filters{padding:13px}}

@@ -1,0 +1,17 @@
+@{ var ar = Context.Request.Cookies["stockMindLanguage"] == "ar"; }
+<dialog id="adminRejectionDialog" class="admin-rejection-dialog" dir="@(ar ? "rtl" : "ltr")" aria-labelledby="rejectionTitle">
+    <form id="adminRejectionReasonForm">
+        <div class="rejection-icon" aria-hidden="true">×</div>
+        <h2 id="rejectionTitle">@(ar ? "رفض المنتج" : "Reject product")</h2>
+        <p>@(ar ? "اكتب سبب الرفض ليظهر للتاجر." : "Enter a reason for the seller.")</p>
+        <p id="rejectionProductName" class="rejection-product-name"></p>
+        <label for="rejectionReason">@(ar ? "سبب الرفض" : "Rejection reason")</label>
+        <textarea id="rejectionReason" rows="4" maxlength="1000" required placeholder="@(ar ? "اكتب سبب الرفض هنا..." : "Write the reason here…")"></textarea>
+        <div class="rejection-actions">
+            <button type="button" id="cancelRejection">@(ar ? "إلغاء" : "Cancel")</button>
+            <button type="submit" class="rejection-confirm">@(ar ? "تأكيد الرفض" : "Confirm rejection")</button>
+        </div>
+    </form>
+</dialog>
+<link rel="stylesheet" href="~/css/admin-rejection-dialog.css" asp-append-version="true" />
+<script src="~/js/admin-rejection-dialog.js" asp-append-version="true" defer></script>

@@ -17,14 +17,20 @@ public sealed class GoogleAccountController(StockMindDb db, IConfiguration confi
     IPasswordHasher<User> hasher) : Controller
 {
     [HttpPost, EnableRateLimiting("account")]
-    public async Task<IActionResult> Start(string? flow, string? returnUrl)
+    public async Task<IActionResult> Start(string? flow, string? returnUrl, string? role)
     {
         if (!GoogleAuthentication.IsConfigured(config) || !CanStartOnThisOrigin())
             return RedirectToAction("Login", "Account", new { notice = "google-unavailable" });
 
+        var recovery = flow == "recovery";
+        var requestedRole = role?.Trim().ToLowerInvariant();
+        if (!recovery && requestedRole is not ("buyer" or "seller"))
+            return RedirectToAction("Login", "Account", new { notice = "google-role-required" });
+
         await HttpContext.SignOutAsync(GoogleAuthentication.ExternalCookie);
         var properties = new AuthenticationProperties { RedirectUri = Url.Action(nameof(Complete)) };
-        properties.Items["recovery"] = flow == "recovery" ? "true" : "false";
+        properties.Items["recovery"] = recovery ? "true" : "false";
+        properties.Items["requestedRole"] = recovery ? null : requestedRole;
         properties.Items["returnUrl"] = Url.IsLocalUrl(returnUrl) ? returnUrl : null;
         return Challenge(properties, GoogleAuthentication.Scheme);
     }
@@ -35,13 +41,33 @@ public sealed class GoogleAccountController(StockMindDb db, IConfiguration confi
         var ticket = await ReadTicket();
         if (ticket is null) return GoogleFailed();
         var (member, linked, conflict) = await FindMember(ticket, cancellationToken);
-        if (conflict || !CanContinue(ticket, member, linked)) return await RejectTicket();
-        if (linked && member is not null && !ticket.Recovery)
+        if (conflict) return await RejectTicket();
+        if (!ticket.Recovery && member is not null && member.Role.RoleName != ticket.RequestedRole)
+            return await RejectRoleMismatch();
+        if (!CanContinue(ticket, member, linked)) return await RejectTicket();
+        if (member is not null && !ticket.Recovery)
+        {
+            // A Google verified email may securely link an existing Stock Mind
+            // account on its first Google sign-in, so returning members do not
+            // have to complete the new-account form before entering the site.
+            if (!linked)
+            {
+                db.GoogleAccountLinks.Add(new GoogleAccountLink { Subject = ticket.Subject, User = member });
+                try
+                {
+                    await db.SaveChangesAsync(cancellationToken);
+                }
+                catch (DbUpdateException ex) when (ex.InnerException is Microsoft.Data.SqlClient.SqlException { Number: 2601 or 2627 })
+                {
+                    return await RejectTicket();
+                }
+            }
             return await SignInMember(member, ticket);
+        }
         return Show(new GoogleAccountForm
         {
             FullName = member is null ? ticket.Name : null,
-            Role = member?.Role.RoleName
+            Role = member?.Role.RoleName ?? ticket.RequestedRole
         }, ticket, member);
     }
 
@@ -51,10 +77,13 @@ public sealed class GoogleAccountController(StockMindDb db, IConfiguration confi
         var ticket = await ReadTicket();
         if (ticket is null) return GoogleFailed();
         var (member, linked, conflict) = await FindMember(ticket, cancellationToken);
-        if (conflict || !CanContinue(ticket, member, linked)) return await RejectTicket();
+        if (conflict) return await RejectTicket();
+        if (!ticket.Recovery && member is not null && member.Role.RoleName != ticket.RequestedRole)
+            return await RejectRoleMismatch();
+        if (!CanContinue(ticket, member, linked)) return await RejectTicket();
 
-        if (member is not null && member.Role.RoleName != form.Role)
-            ModelState.AddModelError(nameof(form.Role), "Choose the role already assigned to your Stock Mind account.");
+        if (!ticket.Recovery && form.Role != ticket.RequestedRole)
+            return await RejectTicket();
         if (member is null)
         {
             Require(form.FullName, nameof(form.FullName), "Enter your full name.");
@@ -67,7 +96,7 @@ public sealed class GoogleAccountController(StockMindDb db, IConfiguration confi
 
         if (member is null)
         {
-            var role = await db.Roles.SingleAsync(r => r.RoleName == form.Role, cancellationToken);
+            var role = await db.Roles.SingleAsync(r => r.RoleName == ticket.RequestedRole, cancellationToken);
             member = AccountController.Create(hasher, role, ticket.Email, form.FullName!.Trim(),
                 Convert.ToHexString(RandomNumberGenerator.GetBytes(32)));
             member.EmailVerified = true;
@@ -120,7 +149,7 @@ public sealed class GoogleAccountController(StockMindDb db, IConfiguration confi
         await CartController.ImportGuestCartAsync(db, HttpContext.Session, member.UserId, seller);
         await HttpContext.SignInAsync(DatabaseIdentity.CreateTicket(member));
         return Url.IsLocalUrl(ticket.ReturnUrl) ? LocalRedirect(ticket.ReturnUrl)
-            : RedirectToAction("Index", seller ? "Seller" : "Buyer");
+            : RedirectToAction("Index", seller ? "Seller" : "Market");
     }
 
     private async Task<(User? Member, bool Linked, bool Conflict)> FindMember(GoogleTicket ticket, CancellationToken cancellationToken)
@@ -138,8 +167,10 @@ public sealed class GoogleAccountController(StockMindDb db, IConfiguration confi
 
     private static bool CanContinue(GoogleTicket ticket, User? member, bool linked) =>
         member is null ? !ticket.Recovery && ticket.AuthoritativeEmail
+            && ticket.RequestedRole is "buyer" or "seller"
         : (linked || ticket.AuthoritativeEmail) && member.AccountStatus == "active"
-            && member.Role.RoleName is "buyer" or "seller";
+            && member.Role.RoleName is "buyer" or "seller"
+            && (ticket.Recovery || member.Role.RoleName == ticket.RequestedRole);
 
     private ViewResult Show(GoogleAccountForm form, GoogleTicket ticket, User? member)
     {
@@ -147,6 +178,8 @@ public sealed class GoogleAccountController(StockMindDb db, IConfiguration confi
         ViewBag.GoogleEmail = ticket.Email;
         ViewBag.NewAccount = member is null;
         ViewBag.Recovery = ticket.Recovery;
+        ViewBag.SelectedRole = member?.Role.RoleName ?? ticket.RequestedRole;
+        form.Role = ViewBag.SelectedRole as string;
         return View("~/Views/Account/GoogleComplete.cshtml", form);
     }
 
@@ -169,6 +202,7 @@ public sealed class GoogleAccountController(StockMindDb db, IConfiguration confi
         if (name?.Length > 90) name = name[..90];
         return new GoogleTicket(subject, email, name, authoritative,
             external.Properties?.GetString("recovery") == "true",
+            external.Properties?.GetString("requestedRole"),
             external.Properties?.GetString("returnUrl"));
     }
 
@@ -182,6 +216,12 @@ public sealed class GoogleAccountController(StockMindDb db, IConfiguration confi
 
     private IActionResult GoogleFailed() => RedirectToAction("Login", "Account", new { notice = "google-failed" });
 
+    private async Task<IActionResult> RejectRoleMismatch()
+    {
+        await HttpContext.SignOutAsync(GoogleAuthentication.ExternalCookie);
+        return RedirectToAction("Login", "Account", new { notice = "google-role-mismatch" });
+    }
+
     private async Task<IActionResult> RejectTicket()
     {
         await HttpContext.SignOutAsync(GoogleAuthentication.ExternalCookie);
@@ -189,5 +229,5 @@ public sealed class GoogleAccountController(StockMindDb db, IConfiguration confi
     }
 
     private sealed record GoogleTicket(string Subject, string Email, string? Name, bool AuthoritativeEmail,
-        bool Recovery, string? ReturnUrl);
+        bool Recovery, string? RequestedRole, string? ReturnUrl);
 }

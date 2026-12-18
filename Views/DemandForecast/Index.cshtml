@@ -1,246 +1,162 @@
-@using System.Globalization
 @using StockMind.Services
+@using System.Globalization
 @model DemandForecastPageModel
 @{
     Layout = "_SellerWorkspace";
     ViewData["Title"] = "Demand forecast";
-    var report = Model.Report;
-    var aiAvailable = ViewBag.AiReportAvailable == true;
-    static string Value(long? units) => units is long value ? value.ToString("N0") : "—";
-    static string Percent(long units, long max) =>
-        Math.Clamp((decimal)units * 100 / max, 0m, 100m).ToString("0.##", CultureInfo.InvariantCulture) + "%";
+    var ar = Context.Request.Cookies["stockMindLanguage"] == "ar";
+    string T(string en, string arabic) => ar ? arabic : en;
+    string N(long? n) => n?.ToString("N0", CultureInfo.InvariantCulture) ?? "—";
+    var r = Model.Report;
+    var plan = r is null ? null : new DemandForecastPlanning(r);
+    var free = plan?.FreeStock ?? 0;
+    var expected = r?.ForecastMidpoint;
+    var daysCover = r?.SalesLast30Days is int sales && sales > 0 ? free * 30d / sales : (double?)null;
+    var tone = plan?.Selected.Tone ?? "neutral";
+    var status = expected is null ? T("More sales data needed", "نحتاج بيانات مبيعات أكثر")
+        : tone == "good" ? T("Enough stock", "المخزون كافٍ")
+        : tone == "review" ? T("Review safety stock", "راجع هامش الأمان") : T("Stock may run short", "قد ينفد المخزون");
 }
-@section Styles { <link rel="stylesheet" href="~/seller/stockmind_seller_center/demand-forecast.css" asp-append-version="true"> }
-
-<div class="df-page">
+@section Styles {
+    <link rel="stylesheet" href="~/seller/stockmind_seller_center/demand-forecast.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/seller/stockmind_seller_center/forecast-simple.css" asp-append-version="true">
+}
+<div class="df-page df-simple" dir="@(ar ? "rtl" : "ltr")">
     <header class="df-hero">
         <div>
-            <p class="df-kicker">Demand Forecast</p>
-            <h1>How much can I sell in the coming period?</h1>
-            <p>Pick a product, branch and period to see a demand range based on delivered units, and check whether your stock can cover it.</p>
+            <p class="df-kicker">@T("Demand forecast", "توقع الطلب")</p>
+            <h1>@T("How many units do I have, and how many might sell?", "كم قطعة عندي وكم ممكن أبيع؟")</h1>
+            <p>@T("Choose a product and period to compare available stock with expected sales.", "اختار المنتج والفترة وشوف المتوفر عندك مقارنة بالمبيعات المتوقعة.")</p>
         </div>
-        @if (report is not null)
+        @if (r is not null)
         {
             <form id="forecast-download" asp-action="Download" method="post">
-                <input type="hidden" name="productId" value="@report.ProductId">
-                <input type="hidden" name="locationId" value="@report.SelectedLocationId">
-                <input type="hidden" name="horizonDays" value="@report.HorizonDays">
-                <button class="sm-btn sm-btn-primary" type="submit" name="includeAi" value="false"><i class="fa-solid fa-download" aria-hidden="true"></i> Download PDF</button>
+                <input type="hidden" name="productId" value="@r.ProductId">
+                <input type="hidden" name="locationId" value="@r.SelectedLocationId">
+                <input type="hidden" name="horizonDays" value="@r.HorizonDays">
+                <button class="sm-btn sm-btn-primary" type="submit" name="includeAi" value="false"><i class="fa-solid fa-download" aria-hidden="true"></i> @T("Download PDF", "تنزيل PDF")</button>
             </form>
         }
     </header>
-
     @if (Model.Products.Count == 0)
     {
         <section class="df-panel df-block">
-            <h2>Add a product to start</h2>
-            <p>Once the product has stock and recorded deliveries, you can compare the forecast with your inventory.</p>
-            <a class="sm-btn sm-btn-secondary" asp-controller="Seller" asp-action="Listings" asp-route-add="true">Add a product</a>
+            <h2>@T("Add a product to start", "أضف منتجاً للبدء")</h2>
+            <a class="sm-btn sm-btn-primary" asp-controller="Seller" asp-action="Listings" asp-route-add="true">@T("Add product", "إضافة منتج")</a>
         </section>
     }
     else
     {
         <form asp-action="Index" method="get" asp-fragment="forecast-results" class="df-panel df-filters">
-            <label>Product
+            <label>@T("Product", "المنتج")
                 <select name="productId" required>
-                    @foreach (var product in Model.Products)
-                    {
-                        <option value="@product.ProductId" selected="@(product.ProductId == Model.ProductId)">@product.Name · @product.Category</option>
-                    }
+                    @foreach (var p in Model.Products)
+                    { <option value="@p.ProductId" selected="@(p.ProductId == Model.ProductId)">@p.Name · @p.Category</option> }
                 </select>
             </label>
-            <label>Branch
+            <label>@T("Branch", "الفرع")
                 <select name="locationId">
-                    <option value="">All locations</option>
-                    @foreach (var location in Model.Locations)
-                    {
-                        <option value="@location.LocationId" selected="@(location.LocationId == Model.LocationId)">@location.Name</option>
-                    }
+                    <option value="">@T("All locations", "كل الفروع")</option>
+                    @foreach (var l in Model.Locations)
+                    { <option value="@l.LocationId" selected="@(l.LocationId == Model.LocationId)">@l.Name</option> }
                 </select>
             </label>
             <fieldset class="df-period-field">
-                <legend>Period</legend>
+                <legend>@T("Period", "الفترة")</legend>
                 <div class="df-periods">
-                    @foreach (var days in DemandForecastPlanning.Periods)
-                    {
-                        <label><input type="radio" name="horizonDays" value="@days" checked="@(days == Model.HorizonDays)"><span>@days days</span></label>
-                    }
+                    @foreach (var d in DemandForecastPlanning.Periods)
+                    { <label><input type="radio" name="horizonDays" value="@d" checked="@(d == Model.HorizonDays)"><span>@d @T("days", "يوم")</span></label> }
                 </div>
             </fieldset>
-            <button type="submit" class="sm-btn sm-btn-primary">Update forecast</button>
+            <button class="sm-btn sm-btn-primary" type="submit">@T("Update forecast", "تحديث التوقع")</button>
         </form>
     }
-
-    @if (report is not null)
+    @if (r is not null && plan is not null)
     {
-        var planning = new DemandForecastPlanning(report);
-        var selected = planning.Selected;
-        var hasEstimate = selected.Expected.HasValue;
-        var inventoryTotal = planning.StockWithIncoming + report.Reserved;
-        var barMax = Math.Max(1, Math.Max(inventoryTotal, selected.High ?? 0));
-        var hasUnassignedSales = report.SelectedLocationId is not null && report.Locations.Any(location => location.LocationId is null && location.SalesLast30Days > 0);
-        <section class="df-panel df-summary" id="forecast-results" aria-labelledby="forecast-summary">
-            <div>
-                <p class="df-kicker">Expected sales · next @report.HorizonDays days</p>
-                @if (hasEstimate)
+        <div class="df-simple-results" id="forecast-results">
+            <section class="df-panel df-block df-stock-card df-answer-card">
+                <p class="df-kicker">@T("Available now", "المتوفر حاليًا") · @r.ScopeName</p>
+                <h2 class="df-big">@N(free) <small>@T("units", "قطعة")</small></h2>
+                <p>@T("Ready to sell: on hand minus reserved.", "جاهزة للبيع: الموجود ناقص المحجوز.")</p>
+                <dl class="df-rows">
+                    <div><dt>@T("On hand", "الموجود")</dt><dd>@N(r.Available)</dd></div>
+                    <div><dt>@T("Reserved", "المحجوز")</dt><dd>@N(r.Reserved)</dd></div>
+                    <div><dt>@T("Incoming later", "القادم لاحقًا")</dt><dd>@N(r.Incoming)</dd></div>
+                </dl>
+            </section>
+            <section class="df-panel df-block df-answer-card">
+                <p class="df-kicker">@T("Expected to sell in the next", "المتوقع بيعه خلال الـ") @r.HorizonDays @T("days", "يوم الجاية")</p>
+                @if (expected is int mid)
                 {
-                    <h2 id="forecast-summary">@Value(selected.Low) to @Value(selected.High) <small>units</small></h2>
-                    <p>Plan for about <strong>@Value(selected.Expected) units</strong> of @report.ProductName · @report.ScopeName.</p>
+                    <h2 class="df-big">≈ @N(mid) <small>@T("units", "وحدة")</small></h2>
+                    <p class="df-range">@T("Possible planning range", "النطاق التقريبي") · @N(r.ForecastLow) – @N(r.ForecastHigh) @T("units", "قطعة")</p>
+                    <p>@T("Based on", "بناءً على بيع") @N(r.SalesLast30Days) @T("delivered units in the previous 30 days.", "قطعة مسلّمة بآخر 30 يوم.")</p>
                 }
                 else
                 {
-                    <h2 id="forecast-summary" class="df-unavailable">Insufficient sales history</h2>
-                    <p>@report.ProductName · @report.ScopeName. Current stock is shown below.</p>
+                    <h2 class="df-no-estimate">@T("No estimate yet", "لا يوجد تقدير بعد")</h2>
+                    <p>@T("No positive delivered sales were found in this scope.", "لم نجد مبيعات مسلّمة موجبة ضمن هذا النطاق.")</p>
                 }
-            </div>
-            <dl class="df-estimates">
-                <div><dt>Low</dt><dd>@Value(selected.Low)</dd><small>Slower pace</small></div>
-                <div class="df-estimate-main"><dt>Expected</dt><dd>@Value(selected.Expected)</dd><small>Recent pace</small></div>
-                <div><dt>High</dt><dd>@Value(selected.High)</dd><small>Faster pace</small></div>
-            </dl>
-        </section>
-
-        @if (planning.UsesSimulatedSales)
-        {
-            <p class="df-note"><strong>Sales data note.</strong> This forecast uses simulated deliveries for testing.</p>
-        }
-
-        <section class="df-panel df-block" aria-labelledby="forecast-chart">
-            <div class="df-section-head">
-                <div>
-                    <h2 id="forecast-chart">Units delivered, and what comes next</h2>
-                    <p>Daily averages for the past 30 days, followed by the planning range for the next @report.HorizonDays days.</p>
+                @if (plan.UsesSimulatedSales)
+                { <p class="df-note">@T("This estimate includes test sales. Do not use it alone for a purchase decision.", "هذا التوقع يشمل مبيعات تجريبية. لا تعتمد عليه وحده لقرار الشراء.")</p> }
+            </section>
+            <section class="df-panel df-block df-verdict">
+                <h2>@T("Is the available quantity enough?", "هل الكمية المتوفرة بتكفي؟")</h2>
+                <div class="df-status df-status-@tone">
+                    <strong>@status</strong>
+                    @if (daysCover is double cover)
+                    { <span>@T("About", "حوالي") @Math.Floor(cover).ToString("N0") @T("days at recent pace", "يوم حسب معدل البيع الحالي")</span> }
                 </div>
-                <ul class="df-legend" aria-label="Chart legend">
-                    <li><i class="df-swatch df-swatch-actual"></i> Delivered</li>
-                    <li><i class="df-swatch df-swatch-expected"></i> Expected</li>
-                    <li><i class="df-swatch df-swatch-range"></i> Low to high</li>
-                </ul>
-            </div>
-            <div class="df-chart-scroll" role="region" aria-label="Demand timeline" tabindex="0">
-                @Html.Raw(DemandForecastChartBuilder.Timeline(report))
-            </div>
-            <div class="df-chart-caption"><span><strong>Past 30 days</strong> · @Value(report.SalesLast30Days) units delivered</span><span><strong>Next @report.HorizonDays days</strong> · @(hasEstimate ? $"{Value(selected.Low)} to {Value(selected.High)} units" : "No estimate")</span></div>
-            <details class="df-table-details">
-                <summary>See the delivered units behind the chart</summary>
-                <div class="df-table-scroll" role="region" aria-label="Recorded delivery history" tabindex="0">
+                @if (expected is int expectedUnits)
+                { <p>@(free >= expectedUnits
+                    ? T($"You have {free - expectedUnits:N0} more units than the estimate for this period.", $"عندك {free - expectedUnits:N0} قطعة فوق المتوقع لهالفترة.")
+                    : T($"You may need about {expectedUnits - free:N0} more units to cover the estimate for this period.", $"ممكن تحتاج حوالي {expectedUnits - free:N0} قطعة إضافية لتغطي المتوقع لهالفترة."))</p> }
+            </section>
+            <section class="df-panel df-block">
+                <h2>@T("What should I do?", "شو الخطوة الجاية؟")</h2>
+                <p class="df-note">@(expected is null
+                    ? T("Review delivered orders and stock records before planning a reorder.", "راجع الطلبات المسلّمة وسجلات المخزون قبل طلب كمية جديدة.")
+                    : free >= (r.ForecastHigh ?? 0)
+                        ? T("Stock covers the high scenario. Monitor sales before reordering.", "المخزون يغطي السيناريو الأعلى. تابع المبيعات قبل إعادة الطلب.")
+                        : free >= expected
+                            ? T("Stock covers expected sales. Check supplier lead time before reordering.", "المخزون يغطي المبيعات المتوقعة. راجع مدة التوريد قبل إعادة الطلب.")
+                            : T("Review replenishment and incoming stock before placing an order.", "راجع التوريد والمخزون القادم قبل تقديم طلب جديد."))</p>
+                <div class="df-actions">
+                    <a class="sm-btn sm-btn-primary" asp-controller="Purchase" asp-action="Index">@T("Analyze a new order", "تحليل طلب جديد")</a>
+                    <a class="sm-btn sm-btn-secondary" asp-controller="SellerLocations" asp-action="Index">@T("Open inventory", "فتح المخزون")</a>
+                </div>
+            </section>
+            <section class="df-panel df-block">
+                <h2>@T("Other periods", "فترات أخرى")</h2>
+                <div class="df-table-scroll">
                     <table class="df-table">
-                        <thead><tr><th scope="col">Period starts (UTC)</th><th scope="col">Delivered units</th></tr></thead>
+                        <thead><tr><th>@T("Period", "الفترة")</th><th>@T("Expected", "المتوقع")</th><th>@T("Range", "النطاق")</th></tr></thead>
                         <tbody>
-                            @foreach (var point in report.SalesHistory)
-                            {
-                                <tr><th scope="row">@point.Label</th><td>@Value(point.DeliveredUnits)</td></tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
-            </details>
-        </section>
-
-        <div class="df-grid">
-            <section class="df-panel df-block" aria-labelledby="forecast-stock">
-                <div class="df-section-head">
-                    <div><h2 id="forecast-stock">Will my stock be enough?</h2><p>Free stock today compared with the @report.HorizonDays-day estimate.</p></div>
-                    <span class="df-tag df-tag-@selected.Tone">@selected.Coverage</span>
-                </div>
-                <div class="df-stock-visual">
-                    <div class="df-stock-track" aria-hidden="true">
-                        <span class="df-stock-free" style="width:@Percent(planning.FreeStock, barMax)"></span>
-                        <span class="df-stock-incoming" style="width:@Percent(report.Incoming, barMax)"></span>
-                        <span class="df-stock-reserved" style="width:@Percent(report.Reserved, barMax)"></span>
-                        @if (selected.Low is int low && selected.High is int high)
+                        @foreach (var h in plan.Horizons)
                         {
-                            <span class="df-stock-marker" style="left:@Percent(low, barMax)"></span>
-                            <span class="df-stock-marker" style="left:@Percent(high, barMax)"></span>
-                        }
-                    </div>
-                    <ul class="df-legend">
-                        <li><i class="df-swatch df-swatch-free"></i> Free now</li>
-                        <li><i class="df-swatch df-swatch-incoming"></i> Incoming</li>
-                        <li><i class="df-swatch df-swatch-reserved"></i> Reserved</li>
-                        @if (hasEstimate)
-                        {
-                            <li><i class="df-swatch df-swatch-marker"></i> Forecast range</li>
-                        }
-                    </ul>
-                </div>
-                <dl class="df-rows">
-                    <div><dt>On hand</dt><dd>@Value(report.Available) units</dd></div>
-                    <div><dt>Reserved</dt><dd>@Value(report.Reserved) units</dd></div>
-                    <div><dt>Free now</dt><dd><strong>@Value(planning.FreeStock) units</strong></dd></div>
-                    <div><dt>Incoming</dt><dd>@Value(report.Incoming) units</dd></div>
-                </dl>
-                <p class="df-note">@planning.StockSummary</p>
-            </section>
-
-            <section class="df-panel df-block" aria-labelledby="forecast-source">
-                <h2 id="forecast-source">Where this forecast comes from</h2>
-                <dl class="df-rows">
-                    <div><dt>Based on</dt><dd>Delivered Stock Mind orders</dd></div>
-                    <div><dt>Sales window (UTC)</dt><dd>@report.WindowStartUtc.ToString("dd MMM") – @report.RefreshedAtUtc.ToString("dd MMM yyyy")</dd></div>
-                    <div><dt>Location scope</dt><dd>@report.ScopeName</dd></div>
-                    <div><dt>Six-day periods with deliveries</dt><dd>@planning.PeriodsWithSales of @report.SalesHistory.Count</dd></div>
-                    <div><dt>Calculation</dt><dd>30-day sales pace, scaled to the selected period</dd></div>
-                </dl>
-                <p class="df-note">@(hasEstimate ? "Low and high are planning scenarios around the recent pace (±20%)." : report.EvidenceMessage)</p>
-                @if (hasUnassignedSales && hasEstimate)
-                {
-                    <p class="df-note">Deliveries with an unknown fulfillment location are excluded from this branch forecast.</p>
-                }
-                @if (aiAvailable)
-                {
-                    <details class="df-table-details df-ai-option">
-                        <summary>Optional AI notes for the PDF</summary>
-                        <p>Ollama can add a written interpretation. A completed interpretation may use one available AI run.</p>
-                        <button class="sm-btn sm-btn-secondary" form="forecast-download" type="submit" name="includeAi" value="true">Download PDF with AI notes</button>
-                    </details>
-                }
-            </section>
-        </div>
-
-        <section class="df-panel df-block" aria-labelledby="forecast-periods">
-            <div class="df-section-head"><div><h2 id="forecast-periods">The same product over other periods</h2><p>Coverage compares each estimate with stock free today. Incoming stock is shown separately above.</p></div></div>
-            <div class="df-table-scroll" role="region" aria-label="Compare forecast periods" tabindex="0">
-                <table class="df-table df-horizons">
-                    <thead><tr><th scope="col">Period</th><th scope="col">Low</th><th scope="col">Expected</th><th scope="col">High</th><th scope="col">Stock coverage now</th></tr></thead>
-                    <tbody>
-                        @foreach (var item in planning.Horizons)
-                        {
-                            <tr class="@(item.Days == report.HorizonDays ? "is-current" : null)">
-                                <th scope="row"><a class="df-link" asp-action="Index" asp-route-productId="@report.ProductId" asp-route-locationId="@report.SelectedLocationId" asp-route-horizonDays="@item.Days" asp-fragment="forecast-results" aria-current="@(item.Days == report.HorizonDays ? "true" : null)">Next @item.Days days</a></th>
-                                <td>@Value(item.Low)</td><td>@Value(item.Expected)</td><td>@Value(item.High)</td>
-                                <td><span class="df-tag df-tag-@item.Tone">@item.Coverage</span></td>
+                            <tr class="@(h.Days == r.HorizonDays ? "is-current" : "")">
+                                <th><a asp-action="Index" asp-route-productId="@r.ProductId" asp-route-locationId="@r.SelectedLocationId" asp-route-horizonDays="@h.Days" asp-fragment="forecast-results">@h.Days @T("days", "يوم")</a></th>
+                                <td>@N(h.Expected)</td><td>@N(h.Low) – @N(h.High)</td>
                             </tr>
                         }
-                    </tbody>
-                </table>
-            </div>
-        </section>
-
-        @if (report.Locations.Count > 0)
-        {
-            <details class="df-panel df-branch-breakdown">
-                <summary>Stock and sales by location</summary>
-                <div class="df-table-scroll" role="region" aria-label="Location breakdown" tabindex="0">
-                    <table class="df-table">
-                        <thead><tr><th scope="col">Location</th><th scope="col">On hand</th><th scope="col">Reserved</th><th scope="col">Incoming</th><th scope="col">Delivered · 30 days</th></tr></thead>
-                        <tbody>
-                            @foreach (var location in report.Locations)
-                            {
-                                <tr><th scope="row">@location.LocationName <small>@location.SalesStatus</small></th><td>@Value(location.Available)</td><td>@Value(location.Reserved)</td><td>@Value(location.Incoming)</td><td>@Value(location.SalesLast30Days)</td></tr>
-                            }
                         </tbody>
                     </table>
                 </div>
-            </details>
-        }
-
-        <footer class="df-footer">
-            <p>Compare a new supplier order with this forecast.</p>
-            <div>
-                <a class="sm-btn sm-btn-secondary" asp-controller="SellerLocations" asp-action="Index">Open inventory</a>
-                <a class="sm-btn sm-btn-primary" asp-controller="Purchase" asp-action="Index">Analyze a new product</a>
+            </section>
+        </div>
+        <section class="df-panel df-explanation df-history-chart">
+            <h2>@T("Sales and demand chart", "رسم المبيعات والطلب")</h2>
+            <p>@T("Past delivered sales and the planning scenario for the selected period.", "المبيعات المسلّمة سابقًا والتقدير للفترة المحددة.")</p>
+            <div class="df-chart-scroll" role="region" aria-label="@T("Sales timeline", "مخطط المبيعات")" tabindex="0">
+                @Html.Raw(DemandForecastChartBuilder.Timeline(r, ar))
             </div>
-        </footer>
+        </section>
+        <details class="df-panel df-explanation">
+            <summary>@T("How is this calculated?", "كيف نحسب التوقع؟")</summary>
+            <p>@T("We count delivered units in the last 30 days for the selected product and branch. Expected sales = delivered units ÷ 30 × selected days. The planning range is 20% below and above the estimate. It is a scenario, not a statistical confidence interval.", "نحسب الوحدات المسلّمة خلال آخر 30 يوم للمنتج والفرع المحدد. المتوقع يساوي الوحدات المسلّمة ÷ 30 × عدد الأيام المختارة. النطاق أقل وأعلى من التقدير بنسبة 20% للتخطيط فقط.")</p>
+            <p>@T("Free stock is on hand minus reserved. Incoming stock is shown separately. Historical orders without a branch are excluded from branch forecasts. Seasonality and external market demand are not included.", "المخزون الحر هو الحالي ناقص المحجوز. المخزون القادم معروض بشكل منفصل. الطلبات القديمة التي لا تتضمن فرعاً لا تدخل في توقع الفرع. لا يشمل الحساب الموسمية أو الطلب خارج الموقع.")</p>
+            @if (ViewBag.AiReportAvailable == true)
+            { <button class="sm-btn sm-btn-secondary" form="forecast-download" type="submit" name="includeAi" value="true">@T("Download PDF with AI notes", "تنزيل PDF مع شرح الذكاء الاصطناعي")</button> }
+        </details>
     }
 </div>

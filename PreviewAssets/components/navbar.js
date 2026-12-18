@@ -463,7 +463,7 @@ function renderNavbarNotifications() {
         if (databaseInbox && item.href) {
             const action = document.createElement("span");
             action.className = "notification-item__action";
-            action.textContent = item.kind === "invoice" ? "View invoice" : "Track order";
+            action.textContent = item.kind === "invoice" ? "View invoice" : ["seller-sale","seller-delivery"].includes(item.kind) ? "View sale details" : item.kind === "delivery-receipt" ? "View delivery proof" : "Track order";
             const arrow = document.createElement("i");
             arrow.className = "bi bi-arrow-right notification-item__arrow";
             arrow.setAttribute("aria-hidden", "true");

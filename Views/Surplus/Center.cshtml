@@ -3,25 +3,17 @@
 @{
     Layout = "_SellerWorkspace";
     ViewData["Title"] = "AI Recommendations";
+    var ar = Context.Request.Cookies["stockMindLanguage"] == "ar";
+    string T(string en, string arabic) => ar ? arabic : en;
     var scanned = ViewContext.RouteData.Values["action"]?.ToString() == "AnalyzeCatalogBundles";
     var showProduct = !scanned && ViewContext.HttpContext.Request.Query.ContainsKey("productId");
     var selected = Model.Inventory.SingleOrDefault(product => product.ProductId == Model.ProductId);
     var location = Model.Locations.FirstOrDefault(stockLocation => stockLocation.LocationId == Model.LocationId);
     var canScan = Model.Products.Count > 0 && Model.HasLocations;
     var previousScan = scanned || Model.CatalogScannedAt.HasValue || Model.CatalogProductsScanned > 0;
-    var scanLabel = previousScan ? "Scan again" : "Scan my store";
     var transfers = Model.StockIdeas.Count(idea => idea.TargetId.HasValue);
     var lots = Model.StockIdeas.Count - transfers;
     var ideaCount = Model.CatalogBundles.Count + Model.StockIdeas.Count;
-    var unitsCovered = Model.Impact.Sum(impact => impact.Units);
-    var pricedUnits = Model.Impact.Sum(impact => impact.PricedUnits);
-    var totalCost = Model.Impact.Sum(impact => impact.Cost);
-    var bundleCost = Model.Impact.FirstOrDefault(impact => impact.Label == "Bundles")?.Cost ?? 0;
-    var transferCost = Model.Impact.FirstOrDefault(impact => impact.Label == "Transfers")?.Cost ?? 0;
-    var demandRows = Model.Inventory.OrderByDescending(item => item.Forecast30Days.HasValue)
-        .ThenByDescending(item => Math.Max(0, item.Available - item.Reserved)).Take(6).ToList();
-    var chartScale = demandRows.Select(item => Math.Max(Math.Max(0, item.Available - item.Reserved), item.Forecast30Days ?? 0))
-        .Append(1).Max();
     var activity = Model.Activity;
     var hasSalesEvidence = Model.Inventory.Any(item => item.Forecast30Days.HasValue);
     var steps = new[] {
@@ -34,20 +26,23 @@
         (max <= 0 ? 0 : Math.Clamp(value * 100 / max, 0, 100)).ToString("0.##", CultureInfo.InvariantCulture) + "%";
     static string PriceLabel(decimal? value) => value is decimal amount ? $"JOD {amount:N2}" : "—";
 }
+@section Styles {
+    <link rel="stylesheet" href="~/seller/stockmind_seller_center/recommendations-simple.css" asp-append-version="true">
+}
 
-<div class="recommendation-center rec-dashboard">
+<div class="recommendation-center rec-dashboard rec-simple" dir="@(ar ? "rtl" : "ltr")">
     <header class="rd-hero">
         <div class="rd-hero-copy">
-            <p class="rd-eyebrow"><span aria-hidden="true"></span> AI Recommendations</p>
-            <h1>What should I do with the stock I already have?</h1>
-            <p>Find products to sell together, see where stock could move between branches, and decide what to offer as a whole lot.</p>
+            <p class="rd-eyebrow"><span aria-hidden="true"></span> @T("AI Recommendations", "توصيات الذكاء الاصطناعي")</p>
+            <h1>@T("What should I do with my stock?", "شو أعمل بالمخزون الحالي؟")</h1>
+            <p>@T("Review simple suggestions for bundles, transfers and surplus stock.", "راجع اقتراحات بسيطة لتجميع المنتجات ونقل المخزون وبيع الفائض.")</p>
         </div>
 
         <section class="rd-panel rd-scan" aria-labelledby="scan-title">
             <div class="rd-scan-icon"><i class="fa-solid fa-boxes-stacked" aria-hidden="true"></i></div>
             <div>
-                <h2 id="scan-title">Scan my whole store</h2>
-                <p>Stock Mind looks for bundle ideas in your listings and uses branch stock and recent deliveries to find transfer and surplus options.</p>
+                <h2 id="scan-title">@T("Scan my store", "حلّل متجري")</h2>
+                <p>@T("Find bundle ideas using product details. Stock actions use recorded branch sales and free stock.", "اقتراحات التجميع تعتمد على تفاصيل المنتجات، وإجراءات المخزون تعتمد على المبيعات المسجلة والمخزون الحر بالفروع.")</p>
             </div>
             <ul class="rd-pills" aria-label="Scan scope">
                 <li>@Model.Products.Count.ToString("N0") @(Model.Products.Count == 1 ? "product" : "products")</li>
@@ -59,7 +54,7 @@
                 <form class="rd-scan-form" asp-action="AnalyzeCatalogBundles" asp-fragment="bundle-results" method="post" data-catalog-scan>
                     <input type="hidden" name="productId" value="@Model.ProductId">
                     <input type="hidden" name="locationId" value="@Model.LocationId">
-                    <button class="sm-btn sm-btn-primary" type="submit"><i class="fa-solid fa-rotate" aria-hidden="true"></i><span data-scan-label>@scanLabel</span></button>
+                    <button class="sm-btn sm-btn-primary" type="submit"><i class="fa-solid fa-rotate" aria-hidden="true"></i><span data-scan-label>@(previousScan ? T("Scan again", "إعادة التحليل") : T("Scan my store", "حلّل متجري"))</span></button>
                     @if (Model.CatalogScannedAt is DateTime scanTime)
                     {
                         <small>Last scan <time data-scan-time datetime="@scanTime.ToString("O", CultureInfo.InvariantCulture)">@scanTime.ToString("MMM d, HH:mm", CultureInfo.InvariantCulture) UTC</time></small>
@@ -87,14 +82,16 @@
         </section>
     </header>
 
-    @if (Model.HasDemoCatalog)
+    @if (Model.HasDemoCatalog || Model.IncludesSimulatedSales)
     {
         <div class="rd-demo-notice">
-            <span class="rd-tag rd-tag-gold">Sales data note</span>
-            <p>Sales history for the preloaded products is simulated. Stock availability comes from the store's inventory records.</p>
+            <span class="rd-tag rd-tag-gold">@T("Sales data note", "ملاحظة المبيعات")</span>
+            <p>@T("Test sales are excluded from stock actions and sales figures. Stock availability comes from inventory records.", "مبيعات التجربة مستبعدة من اقتراحات المخزون وأرقام المبيعات. الكميات مأخوذة من سجلات المخزون.")</p>
         </div>
     }
 
+    <details class="rd-simple-details rd-panel">
+    <summary>@T("Store summary and analysis steps", "ملخص المتجر وخطوات التحليل")</summary>
     <ol class="rd-steps rd-panel" aria-label="How recommendations work">
         @for (var index = 0; index < steps.Length; index++)
         {
@@ -105,15 +102,21 @@
     <dl class="rd-metrics" aria-label="Store recommendation summary">
         <div class="rd-panel rd-stat"><dt>Products in inventory</dt><dd>@Model.Inventory.Count.ToString("N0")</dd><small>@(previousScan ? $"{Model.CatalogProductsScanned:N0} reviewed by AI for bundles" : "Products available for review")</small></div>
         <div class="rd-panel rd-stat rd-stat-purple"><dt>Ideas available</dt><dd>@ideaCount.ToString("N0")</dd><small>@Model.CatalogBundles.Count.ToString("N0") bundles · @transfers.ToString("N0") transfers · @lots.ToString("N0") lots</small></div>
-        <div class="rd-panel rd-stat"><dt>Units covered by ideas</dt><dd>@unitsCovered.ToString("N0")</dd><small>Unreserved units counted once</small></div>
-        <div class="rd-panel rd-stat rd-stat-gold"><dt>Recorded cost of covered stock</dt><dd>@(pricedUnits > 0 ? totalCost.ToString("N2") : "—") @if (pricedUnits > 0) { <small>JOD</small> }</dd><small>@(pricedUnits > 0 ? $"{pricedUnits:N0} of {unitsCovered:N0} covered units have a cost" : "Shows purchase cost when recorded")</small></div>
     </dl>
+    </details>
+
+    <details class="rd-simple-details rd-panel">
+        <summary>@T("How are recommendations calculated?", "على أي أساس تطلع التوصيات؟")</summary>
+        <p>@T("Bundle ideas use the local AI model to compare product names and descriptions. Only products with free stock at the same location can be paired. Review the pair and price before submitting it.", "اقتراحات التجميع تستخدم النموذج المحلي لمقارنة أسماء المنتجات وأوصافها. لازم تكون المنتجات متوفرة بنفس الفرع. راجع التجميعة والسعر قبل الإرسال.")</p>
+        <p>@T("Transfers require two active branches with recorded sales. The source keeps up to 120% of its recent 30-day sales; the destination must have a shortage after incoming stock. Transfers are capped at 20 units. Surplus lots use free stock after the sales buffer and suggested transfer.", "النقل يحتاج فرعين نشطين مع مبيعات مسجلة. نحتفظ في فرع المصدر بحد يصل إلى 120% من مبيعات آخر 30 يوم، ونراجع نقص الفرع الآخر بعد المخزون القادم. الحد الأعلى للنقل 20 وحدة. الفائض هو المتاح بعد احتياطي البيع والنقل المقترح.")</p>
+        <a class="rec-link" asp-controller="DemandForecast" asp-action="Index">@T("Open demand forecast", "فتح توقع الطلب") →</a>
+    </details>
 
     <section class="rd-section" id="bundle-results" aria-labelledby="bundle-title">
         <div class="rd-section-head">
             <div>
-                <h2 id="bundle-title">Bundle ideas</h2>
-                <p>Pair products that go together. Each card shows what’s free at the same location and how many bundles to try.</p>
+                <h2 id="bundle-title">@T("Bundle ideas", "أفكار تجميع المنتجات")</h2>
+                <p>@T("Review products that go together and are available at the same branch.", "راجع المنتجات المناسبة لبعضها والمتوفرة بنفس الفرع.")</p>
             </div>
             <div class="rd-section-tools">
                 <a class="rec-link" asp-action="Complements">Manage product pairs <span aria-hidden="true">↗</span></a>
@@ -169,7 +172,9 @@
                                 </span>
                             }
                         </h3>
-                        <p class="rd-reason"><strong>Why these go together</strong> @suggestion.Reason</p>
+                        <p class="rd-reason"><strong>@T("Why this pair", "سبب التجميع")</strong> @suggestion.Reason</p>
+                        <details class="rd-card-details">
+                        <summary>@T("Stock and pricing details", "تفاصيل المخزون والسعر")</summary>
                         <div class="rd-bundle-stock">
                             <strong>Unreserved stock at @suggestion.LocationName</strong>
                             @foreach (var (name, free, shade) in new[] { (suggestion.ProductName, suggestion.ProductFree, "rd-fill-stock"), (suggestion.CompanionName, suggestion.CompanionFree, "rd-fill-companion") })
@@ -190,6 +195,7 @@
                                 </div>
                             }
                         </dl>
+                        </details>
                         <footer class="rd-card-actions">
                             @if (suggestion.ConfirmedPairId is long pairId)
                             {
@@ -229,80 +235,11 @@
         }
     </section>
 
-    <section class="rd-section" aria-labelledby="evidence-title">
-        <div class="rd-section-head"><div><h2 id="evidence-title">The data behind the ideas</h2><p>Compare free stock with the recent sales pace and see how much stock cost is represented in each type of idea.</p></div></div>
-        <div class="rd-two">
-            <article class="rd-panel rd-chart">
-                <h3>Stock vs. expected demand</h3>
-                <p>Next 30 days · based on delivered units in the previous 30 days.</p>
-                @if (demandRows.Count > 0)
-                {
-                    <ul class="rd-legend"><li><i class="rd-fill-stock"></i> Free stock</li><li><i class="rd-fill-demand"></i> Expected demand</li></ul>
-                    @if (!hasSalesEvidence)
-                    {
-                        <p class="rd-chart-note">Demand appears once the product has recorded deliveries.</p>
-                    }
-                    <ul class="rd-demand">
-                        @foreach (var item in demandRows)
-                        {
-                            var free = Math.Max(0, item.Available - item.Reserved);
-                            var expected = item.Forecast30Days;
-                            <li>
-                                <a asp-controller="DemandForecast" asp-action="Index" asp-route-productId="@item.ProductId" asp-route-horizonDays="30">@item.Name</a>
-                                <div class="rd-demand-bars">
-                                    <div class="rd-track" aria-hidden="true"><span class="rd-fill-stock" style="--fill:@Percent(free, chartScale)"></span></div>
-                                    @if (expected is int forecast)
-                                    {
-                                        <div class="rd-track" aria-hidden="true"><span class="rd-fill-demand" style="--fill:@Percent(forecast, chartScale)"></span></div>
-                                    }
-                                </div>
-                                <small>@free.ToString("N0") free <span aria-hidden="true">·</span> @(expected.HasValue ? $"{expected.Value:N0} expected" : "No sales data")</small>
-                            </li>
-                        }
-                    </ul>
-                    @if (Model.Inventory.Count > demandRows.Count)
-                    {
-                        <p class="rd-chart-note">Showing @demandRows.Count of @Model.Inventory.Count products. <a href="#store-inventory" class="rec-link">View all inventory</a></p>
-                    }
-                }
-                else
-                {
-                    <p class="rd-chart-note">Stock and sales will appear here after products are added.</p>
-                }
-            </article>
-            <article class="rd-panel rd-chart">
-                <h3>Stock cost by idea type</h3>
-                <p>Recorded purchase cost in JOD. Shared units are counted once, starting with bundles.</p>
-                @if (pricedUnits > 0 && totalCost > 0)
-                {
-                    <div class="rd-donut-layout">
-                        <div class="rd-donut" style="--bundles:@Percent(bundleCost, totalCost);--through-transfers:@Percent(bundleCost + transferCost, totalCost)" aria-hidden="true">
-                            <div><strong>@totalCost.ToString("N2")</strong><span>JOD total</span></div>
-                        </div>
-                        <ul class="rd-cost-legend">
-                            @foreach (var (impact, index) in Model.Impact.Select((impact, index) => (impact, index)))
-                            {
-                                var color = index is 0 ? "rd-fill-stock" : index is 1 ? "rd-fill-demand" : "rd-fill-lot";
-                                <li><i class="@color" aria-hidden="true"></i><span>@impact.Label</span><strong>@(impact.PricedUnits == 0 && impact.Units > 0 ? "Cost missing" : impact.Cost.ToString("N2"))</strong></li>
-                            }
-                        </ul>
-                    </div>
-                    @if (pricedUnits < unitsCovered)
-                    {
-                        <p class="rd-chart-note">@((unitsCovered - pricedUnits).ToString("N0")) covered units are missing a unit cost. The total includes recorded costs only.</p>
-                    }
-                }
-                else
-                {
-                    <p class="rd-chart-note">@(unitsCovered == 0 ? "When ideas cover available stock, its recorded cost will appear here." : pricedUnits == 0 ? "The products in these ideas are missing a recorded unit cost." : "The recorded cost totals JOD 0.00.")</p>
-                }
-            </article>
-        </div>
-    </section>
-
+    <details class="rd-simple-details rd-panel rd-stock-disclosure">
+    <summary>@T($"Stock actions · {Model.StockIdeas.Count} suggestions", $"إجراءات المخزون · {Model.StockIdeas.Count} اقتراحات")</summary>
     <section class="rd-section" aria-labelledby="stock-actions-title">
         <div class="rd-section-head">
-            <div><h2 id="stock-actions-title">Ideas for individual products</h2><p>Move stock to a branch with stronger sales or offer extra units as one lot.</p></div>
+            <div><h2 id="stock-actions-title">@T("Stock actions", "إجراءات المخزون")</h2><p>@T("Review suggested transfers and surplus lots.", "راجع اقتراحات النقل وبيع الفائض.")</p></div>
             <a class="rec-link" href="#product-actions">Review one product <span aria-hidden="true">↓</span></a>
         </div>
         @if (Model.StockIdeas.Count > 0)
@@ -351,8 +288,11 @@
             </div>
         }
     </section>
+    </details>
 
-    <section class="rd-section" id="saved-bundles" aria-labelledby="track-title">
+    <details class="rd-simple-details rd-panel" id="saved-bundles">
+    <summary>@T("Track previous actions", "متابعة الإجراءات السابقة")</summary>
+    <section class="rd-section" aria-labelledby="track-title">
         <div class="rd-section-head">
             <div><h2 id="track-title">Track your actions</h2><p>See bundle reservations, whole-lot drafts and recent transfers.</p></div>
             <a class="rec-link" asp-controller="Seller" asp-action="Listings">Open listings <span aria-hidden="true">↗</span></a>
@@ -404,6 +344,7 @@
         }
     </section>
 
+    </details>
     <details class="rec-disclosure" id="product-actions" open="@showProduct">
         <summary><span><strong>Review one product</strong><small>See stock, transfers, bulk listings and forecasts.</small></span></summary>
         <div class="rec-disclosure-body">

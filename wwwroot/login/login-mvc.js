@@ -369,14 +369,20 @@ function fxLoop() {
    box arrives → shakes → opens → form pops out → done
 ===================================================== */
 
-let timers = [];
+let timers = window.__stockMindIntroTimers || (window.__stockMindIntroTimers = []);
 
-function at(ms, fn) { timers.push(setTimeout(fn, ms)); }
+function at(ms, fn) { timers.push(setTimeout(() => {
+    if (!body.classList.contains("done")) fn();
+}, ms)); }
 
 function finish(instant) {
+    if (window.stockMindFinishIntro) {
+        window.stockMindFinishIntro(instant);
+        return;
+    }
 
     timers.forEach(clearTimeout);
-    timers = [];
+    timers.length = 0;
 
     body.classList.remove("shake");
     body.classList.remove("belt-paused");
@@ -390,6 +396,7 @@ function finish(instant) {
 }
 
 function runIntro() {
+    if (body.classList.contains("done")) return;
 
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
         finish(true);

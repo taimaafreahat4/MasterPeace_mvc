@@ -171,6 +171,7 @@ public sealed class ProfileController(StockMindDb db) : StockController
     [HttpGet, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> NotificationInbox(bool unreadOnly, CancellationToken cancellationToken)
     {
+        await SellerSaleNotifications.SyncAsync(db, UserId, cancellationToken);
         var inbox = db.Notifications.AsNoTracking().Where(n => n.UserId == UserId);
         var unread = await inbox.CountAsync(n => !n.IsRead, cancellationToken);
         var notifications = await inbox.Where(n => !unreadOnly || !n.IsRead)
@@ -190,6 +191,10 @@ public sealed class ProfileController(StockMindDb db) : StockController
                 createdAt = DateTime.SpecifyKind(item.CreatedAt, DateTimeKind.Utc),
                 href = item.GetInvoicePaymentId() is long paymentId
                     ? Url.Action("Details", "Invoices", new { id = paymentId })
+                    : item.NotificationType=="delivery-receipt" && User.IsInRole("admin") && item.Body.Split(' ').ElementAtOrDefault(2) is string receiptText && long.TryParse(receiptText,out var receiptId)
+                        ? Url.Action("Evidence","Delivery",new{id=receiptId})
+                    : item.GetSellerSaleOrderNumber() is string saleNumber
+                        ? Url.Action("SaleDetails", "Seller", new { orderNumber = saleNumber })
                     : item.GetTrackedOrderNumber() is string orderNumber
                         ? Url.Action("Track", "Orders", new { orderNumber })
                         : null

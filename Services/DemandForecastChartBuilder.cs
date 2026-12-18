@@ -9,7 +9,7 @@ public static class DemandForecastChartBuilder
 {
     private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
 
-    public static string Timeline(DemandForecastReport report)
+    public static string Timeline(DemandForecastReport report, bool arabic = false)
     {
         const double left = 63, right = 761, top = 31, bottom = 206;
         var daysBack = Math.Max(1d, (report.RefreshedAtUtc - report.WindowStartUtc).TotalDays);
@@ -17,7 +17,7 @@ public static class DemandForecastChartBuilder
         {
             var days = Math.Max(1d, (point.EndUtc - point.StartUtc).TotalDays);
             var age = (point.StartUtc - report.RefreshedAtUtc).TotalDays + days / 2;
-            return (Days: age, Rate: point.DeliveredUnits / days);
+            return (Days: age, Rate: point.DeliveredUnits / days, DaysInBucket: days);
         }).ToArray();
 
         var forecastDays = Math.Max(1, report.HorizonDays);
@@ -41,18 +41,19 @@ public static class DemandForecastChartBuilder
             output.Append($"""<line x1="{N(left)}" x2="{N(right)}" y1="{N(y)}" y2="{N(y)}" stroke="#e7e1f0"/>""");
             Label(output, left - 9, y + 4, N(step * tick), "end", 12);
         }
-        Label(output, left, 18, "Units per day", "start", 12);
+        Label(output, left, 18, arabic ? "وحدات يومياً" : "Units per day", "start", 12);
         output.Append($"""<line x1="{N(today)}" x2="{N(today)}" y1="{N(top)}" y2="{N(bottom)}" stroke="#8f79b5" stroke-dasharray="4 4"/>""");
-        Label(output, left, 228, $"{Math.Round(daysBack):0} days ago", "start", 12);
-        Label(output, today, 228, "Today", "middle", 12);
-        Label(output, right, 228, $"+{report.HorizonDays} days", "end", 12);
+        Label(output, left, 228, arabic ? $"قبل {Math.Round(daysBack):0} يوم" : $"{Math.Round(daysBack):0} days ago", "start", 12);
+        Label(output, today, 228, arabic ? "اليوم" : "Today", "middle", 12);
+        Label(output, right, 228, arabic ? $"+{report.HorizonDays} يوم" : $"+{report.HorizonDays} days", "end", 12);
 
         if (history.Length > 0)
         {
-            var points = string.Join(" ", history.Select(point => $"{N(X(point.Days))},{N(Y(point.Rate))}"));
-            output.Append($"""<polyline points="{points}" fill="none" stroke="#6742bb" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>""");
             foreach (var point in history)
-                output.Append($"""<circle cx="{N(X(point.Days))}" cy="{N(Y(point.Rate))}" r="4" fill="#6742bb" stroke="#ffffff" stroke-width="1.5"/>""");
+            {
+                var width = (right - left) * point.DaysInBucket / (forecastDays + daysBack) * .65;
+                output.Append($"""<rect x="{N(X(point.Days) - width / 2)}" y="{N(Y(point.Rate))}" width="{N(width)}" height="{N(Math.Max(0, bottom - Y(point.Rate)))}" rx="3" fill="#bba5f5"/>""");
+            }
         }
         if (report.ForecastMidpoint.HasValue)
         {
@@ -61,7 +62,7 @@ public static class DemandForecastChartBuilder
         }
         else
         {
-            Label(output, (right + today) / 2, (top + bottom) / 2, "No estimate", "middle", 12);
+            Label(output, (right + today) / 2, (top + bottom) / 2, arabic ? "لا يوجد تقدير" : "No estimate", "middle", 12);
         }
         output.Append("</svg>");
         return output.ToString();

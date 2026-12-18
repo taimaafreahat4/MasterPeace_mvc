@@ -67,7 +67,7 @@
                             <div><h3 id="buy-photo-title">Product photo</h3><p>Clean up the background and gently improve the lighting with AI.</p></div>
                             <span class="buy-photo__ai"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> AI</span>
                         </div>
-                        <label class="buy-photo__upload"><span>Choose product photo <strong class="buy-photo__required">Required</strong></span><span class="buy-photo__upload-row"><span class="buy-photo__choose">Select photo</span><span data-photo-filename translate="no">No photo selected</span></span><input asp-for="Photo" accept="image/jpeg,image/png,image/webp" data-photo-input required><small>JPG, PNG or WEBP up to 1.5 MB</small></label>
+                        <label class="buy-photo__upload"><span>Choose product photo <strong class="buy-photo__required">Optional</strong></span><span class="buy-photo__upload-row"><span class="buy-photo__choose">Select photo</span><span data-photo-filename translate="no">No photo selected</span></span><input asp-for="Photo" accept="image/jpeg,image/png,image/webp" data-photo-input><small>JPG, PNG or WEBP up to 1.5 MB</small></label>
                         <span asp-validation-for="Photo" class="text-danger"></span>
                         <div class="buy-photo__selection" data-photo-selection hidden>
                             <img data-photo-selected alt="Selected product photo" width="72" height="72">
@@ -112,6 +112,9 @@
                         <p>Enter inbound shipping as one total for the entire shipment. Stock Mind divides it by the planned quantity when estimating a per-unit cost.</p>
                         <div class="buy-field-grid">
                             <label>Inbound shipping for the full shipment (JOD) <input asp-for="Planning.InboundTotal" type="number" min="0" max="100000" step=".01" required></label>
+                            <label>Customs for the shipment (JOD) <input asp-for="Planning.CustomsTotal" type="number" min="0" max="100000" step=".01" placeholder="0.00"></label>
+                            <label>Taxes for the shipment (JOD) <input asp-for="Planning.TaxesTotal" type="number" min="0" max="100000" step=".01" placeholder="0.00"></label>
+                            <label>Packaging for the shipment (JOD) <input asp-for="Planning.PackagingTotal" type="number" min="0" max="100000" step=".01" placeholder="0.00"></label>
                             <label>Expected returns (%) <input asp-for="Planning.ReturnRatePercent" type="number" min="0" max="100" step=".01" required></label>
                         </div>
                         <div class="buy-field-grid" data-online-fields>
@@ -172,6 +175,15 @@
                         }
                     </fieldset>
                     <fieldset class="buy-demand-inputs">
+                        <legend>Supplier terms <small>Optional</small></legend>
+                        <div class="buy-field-grid">
+                            <label>Minimum order quantity <input asp-for="Planning.MinimumOrderQuantity" type="number" min="1" max="100000"></label>
+                            <label>Quantity discount (%) <input asp-for="Planning.QuantityDiscountPercent" type="number" min="0" max="100" step=".01"></label>
+                            <label>Payment terms <select asp-for="Planning.PaymentTerms"><option value="">Not specified</option><option value="Advance">Advance</option><option value="Deferred">Deferred</option></select></label>
+                            <label>Payment delay (days) <input asp-for="Planning.PaymentDays" type="number" min="0" max="365"></label>
+                        </div>
+                    </fieldset>
+                    <fieldset class="buy-demand-inputs">
                         <legend>Demand evidence <small>Optional</small></legend>
                         <p>Use confirmed customer requests or 30-day sales of a comparable item if you have them.</p>
                         <div class="buy-field-grid">
@@ -195,12 +207,7 @@
                             </label>
                         </div>
                         <label class="buy-checkbox"><input asp-for="CustomerAcceptsSubstitute"> My confirmed customers will accept this alternative.</label>
-                        <div class="buy-field-grid buy-substitute-field">
-                            <label>Current unreserved equivalent stock
-                                <input asp-for="Planning.CurrentStockUnits" type="number" min="0" max="1000000" data-current-stock>
-                                <small>Enter 0 if you have none. A saved inventory count for the selected alternative and location takes priority.</small>
-                            </label>
-                        </div>
+                        <p>Current unreserved stock is checked automatically from your inventory records.</p>
                     </fieldset>
                 </div>
                 <aside class="buy-live" aria-label="Purchase cost preview" data-purchase-summary data-platform-rate="@CommissionAccountingService.MarketplaceRate.ToString(CultureInfo.InvariantCulture)">
@@ -239,7 +246,8 @@
     </form>
 
     <section class="buy-panel buy-block buy-history" aria-labelledby="buy-history">
-        <h2 id="buy-history">Saved analyses</h2>
+        <details class="saved-analysis-dropdown">
+        <summary><h2 id="buy-history">Saved analyses</h2><span aria-hidden="true">⌄</span></summary>
         @if (tracked.Length > 0)
         {
             <div class="buy-review-meta" aria-label="Seller-reported outcomes in the latest saved analyses">
@@ -263,6 +271,7 @@
         {
             <p>Your reports will appear here after you analyze an order.</p>
         }
+        </details>
     </section>
     <p class="buy-disclaimer">@PurchaseDecisionDetails.Disclaimer</p>
 </div>

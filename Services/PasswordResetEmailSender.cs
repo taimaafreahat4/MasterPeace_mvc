@@ -19,10 +19,15 @@ public interface IPasswordResetEmailSender
     Task SendTestAsync(CancellationToken cancellationToken);
 }
 
+public interface IDeliveryEmailSender
+{
+    Task SendDeliveryAsync(string recipient, string subject, string body, CancellationToken cancellationToken);
+}
+
 public sealed class SmtpPasswordResetEmailSender(
     IConfiguration configuration,
     StockMindDb db,
-    IDataProtectionProvider dataProtection) : IPasswordResetEmailSender, IDisposable
+    IDataProtectionProvider dataProtection) : IPasswordResetEmailSender, IDeliveryEmailSender, IDisposable
 {
     // A prepared SMTP connection belongs to one request only.
     private MailKitSmtpClient? preparedClient;
@@ -30,6 +35,14 @@ public sealed class SmtpPasswordResetEmailSender(
 
     private readonly IDataProtector secretProtector = dataProtection.CreateProtector("StockMind.Admin.EmailDelivery.SmtpPassword.v1");
     private Task<(DeliverySettings? Settings, string? Issue)>? settingsTask;
+
+    public async Task SendDeliveryAsync(string recipient, string subject, string body, CancellationToken cancellationToken)
+    {
+        var loaded = await GetSettingsAsync(cancellationToken);
+        var settings = loaded.Settings ?? throw new InvalidOperationException("Email delivery is not configured.");
+        using var message = new MailMessage(settings.From, new MailAddress(recipient)) { Subject = subject, Body = body };
+        await DeliverAsync(message, settings, cancellationToken);
+    }
 
     public async Task<string?> GetConfigurationIssueAsync(CancellationToken cancellationToken) =>
         (await GetSettingsAsync(cancellationToken)).Issue;

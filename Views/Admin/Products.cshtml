@@ -30,9 +30,8 @@
                     <td>@(listing is null ? "—" : $"{Commerce.Price(listing):N2} JOD")</td>
                     <td>@((item.SubmittedAt ?? item.CreatedAt).ToString("yyyy-MM-dd"))</td><td><span class="pill">@item.ApprovalStatus</span>
                     @if (item.RejectionReason is not null) { <p>@item.RejectionReason</p> }</td>
-                    <td><form class="inline" asp-action="Moderate" asp-route-id="@item.ProductId" method="post">
-                        <input name="reason" aria-label="Rejection reason" placeholder="Reason for rejection" maxlength="1000">
-                        <button name="approve" value="true">Approve</button><button class="danger" name="approve" value="false">Reject</button>
+                    <td><form class="inline" asp-action="Moderate" asp-route-id="@item.ProductId" method="post" data-rejection-form data-product-name="@item.ProductName">
+                        <button name="approve" value="true" type="submit">Approve</button><button class="danger" type="button" data-open-rejection>Reject</button>
                     </form></td>
                 </tr>
             }
@@ -42,3 +41,4 @@
         </div>
     </section>
 </section>
+<partial name="_AdminRejectionDialog" />

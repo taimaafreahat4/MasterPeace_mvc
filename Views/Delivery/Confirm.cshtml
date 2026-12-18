@@ -1,0 +1,86 @@
+@model DeliveryPage
+@{
+    var ar=Context.Request.Cookies["stockMindLanguage"]=="ar";
+    string T(string en,string a)=>ar?a:en;
+    ViewData["Title"]=T("Confirm delivery","تأكيد الاستلام");
+    var signed=Model.Receipt.Status=="Signed";
+    var popup=ViewData["Popup"] is true;
+    if(popup) Layout="_DeliveryPopup";
+    string Message(string en)=>!ar?en:en switch {
+        "Could not complete this step. Check the code or request a new one."=>"تعذر إكمال الخطوة. تحقق من الرمز أو اطلب رمزاً جديداً.",
+        "Delivery signing is not configured yet."=>"خدمة التوقيع غير مجهزة بعد.",
+        "Please wait before requesting another code."=>"انتظر قليلاً قبل طلب رمز جديد.",
+        "Email delivery is unavailable. Please try again later."=>"تعذر إرسال الإيميل. حاول لاحقاً.",
+        "A verification code was sent to your registered email."=>"تم إرسال رمز التحقق إلى الإيميل المسجل بحسابك.",
+        "Draw a valid signature before confirming."=>"ارسم توقيعاً واضحاً قبل التأكيد.",
+        _=>en};
+}
+@section Styles {<link rel="stylesheet" href="~/css/delivery-ui.css" asp-append-version="true">}
+<div class="delivery-page" dir="@(ar?"rtl":"ltr")">
+    <header class="delivery-hero"><p>StockMind</p><h1>@T("Confirm receipt of your order","تأكيد استلام طلبك")</h1><p>@T("Review your items, verify your email and sign when everything arrives.","راجع المنتجات، تحقق من إيميلك ووقّع لما تستلم الطلب كامل.")</p></header>
+    <ol class="delivery-steps"><li>@T("1 · Review","1 · مراجعة")</li><li>@T("2 · Verify email","2 · تحقق بالإيميل")</li><li>@T("3 · Sign","3 · توقيع")</li><li>@T("4 · Done","4 · تم")</li></ol>
+    @if(TempData["DeliveryMessage"] is string message){<p class="delivery-note" role="status">@Message(message)</p>}
+    @if(ViewData["Cancelled"] is true){<p class="delivery-note">@(ar?"الأدمن سجّل إلغاء إثبات الاستلام. النسخة الأصلية محفوظة للمراجعة.":"The Admin recorded a cancellation. The original evidence is retained for review.")</p>}
+    <section class="delivery-card">
+        <h2>@T("Order","الطلب") <bdi>@Model.OrderNumber</bdi></h2>
+        <partial name="_Lines" model="Model.Lines" />
+    </section>
+    @if(signed){
+        <section class="delivery-card"><h2>@T("Receipt confirmed","تم تأكيد الاستلام")</h2>
+            <p>@Model.Receipt.SignedAtUtc?.ToString("yyyy-MM-dd HH:mm:ss") UTC</p>
+            <a class="button" asp-action="Download" asp-route-id="@Model.Receipt.Id" target="@(popup?"_blank":null)" rel="noopener">@T("Download your receipt","تنزيل إثبات الاستلام")</a>
+        </section>
+    }else if(Model.Receipt.Status=="Disputed"){
+        <p class="delivery-note">@T("Your issue is with the Admin. Signing is paused until it is resolved.","مشكلتك عند الأدمن. التوقيع متوقف لحد ما تنحل.")</p>
+    }else if(!Model.CanSign){
+        <p class="delivery-note">@T("Delivery confirmation is being prepared. Contact the Admin if you need help.","جاري تجهيز خدمة تأكيد الاستلام. تواصل مع الأدمن للمساعدة.")</p>
+    }else if(!Model.CanDraw){
+        <section class="delivery-card">
+            <h2>@T("Verify your registered email","تحقق من الإيميل المسجل بحسابك")</h2>
+            <p>@T("The code lasts 10 minutes. You have 3 attempts. Resend is available after 60 seconds.","الرمز صالح 10 دقائق. عندك 3 محاولات، وإعادة الإرسال متاحة بعد 60 ثانية.") @Model.MaskedEmail</p>
+            <form asp-action="SendOtp" method="post" data-otp-send data-resend-at="@((ViewData["ResendAt"] as DateTime?)?.ToString("O"))">
+                @if(popup){<input name="popup" value="true" type="hidden">}
+                <input name="orderId" value="@Model.Receipt.OrderId" type="hidden">
+                <button type="submit">@T("Send verification code","إرسال رمز التحقق")</button>
+            </form>
+            <p data-otp-countdown data-expires="@((ViewData["CodeExpiry"] as DateTime?)?.ToString("O"))" aria-live="polite"></p>
+            <form asp-action="VerifyOtp" method="post" class="delivery-form">
+                @if(popup){<input name="popup" value="true" type="hidden">}
+                <input name="orderId" value="@Model.Receipt.OrderId" type="hidden">
+                <label for="delivery-code">@T("6-digit code","رمز من 6 أرقام")</label>
+                <input id="delivery-code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" required dir="ltr">
+                <button type="submit">@T("Verify code","تحقق من الرمز")</button>
+            </form>
+        </section>
+    }else{
+        <section class="delivery-card">
+            <h2>@T("Your signature","توقيعك")</h2>
+            <p>@T("Your signature confirms all items in this order were received in good condition. The Admin can review the full proof.","توقيعك بأكد استلام كل منتجات الطلب بحالة جيدة. الأدمن بقدر يراجع الإثبات الكامل.")</p>
+            <form asp-action="Sign" method="post" data-delivery-sign class="delivery-form">
+                @if(popup){<input name="popup" value="true" type="hidden">}
+                <input name="orderId" value="@Model.Receipt.OrderId" type="hidden">
+                <input name="signatureImage" type="hidden">
+                <canvas id="delivery-signature" width="900" height="260" aria-label="@T("Draw your signature using touch or a pointer","ارسم توقيعك باللمس أو المؤشر")" tabindex="0"></canvas>
+                <div class="delivery-pad-tools"><button type="button" data-signature-clear>@T("Clear","مسح")</button><button type="button" data-signature-undo>@T("Undo","تراجع")</button></div>
+                <label class="delivery-consent"><input type="checkbox" name="received" value="true" required>@T("I received all items in good condition.","استلمت جميع المنتجات بحالة جيدة.")</label>
+                <p data-signature-error hidden role="alert">@T("Draw your signature before confirming.","ارسم توقيعك قبل التأكيد.")</p>
+                <button type="submit">@T("Sign and confirm receipt","توقيع وتأكيد الاستلام")</button>
+            </form>
+        </section>
+    }
+    <section class="delivery-card">
+        <details><summary>@T("Report a delivery problem to the Admin","إبلاغ الأدمن عن مشكلة بالاستلام")</summary>
+            <p>@T("Report missing or damaged items here before signing.","بلغ عن أي منتج ناقص أو تالف قبل التوقيع.")</p>
+            <form asp-action="ReportIssue" method="post" class="delivery-form">
+                @if(popup){<input name="popup" value="true" type="hidden">}
+                <input name="orderId" value="@Model.Receipt.OrderId" type="hidden">
+                <label>@T("Describe the problem","احكي شو المشكلة")<textarea name="message" maxlength="2000" required rows="4"></textarea></label>
+                <button type="submit">@T("Send to Admin","إرسال للأدمن")</button>
+            </form>
+        </details>
+        <partial name="_Messages" model="Model" />
+    </section>
+    @if(!popup){<a asp-controller="Orders" asp-action="Track" asp-route-id="@Model.Receipt.OrderId">@T("Back to tracking","العودة لتتبع الطلب")</a>}
+</div>
+<script src="~/vendor/signature-pad/signature_pad.umd.min.js" asp-append-version="true" defer></script>
+<script src="~/js/delivery-ui.js" asp-append-version="true" defer></script>

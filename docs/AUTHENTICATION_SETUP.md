@@ -34,9 +34,10 @@ never sent to the browser and there is no `/api/config` endpoint that exposes it
    `appsettings.Local.example.json` is a copyable, placeholder-only template
    for local development. Do not commit a populated copy.
 
-New Google users must choose Buyer or Seller and complete their profile. Google
-cannot create or select an Admin account, and an existing account role is never
-changed by Google sign-in.
+Choose Buyer or Seller before starting Google sign-in. A new Google account
+keeps that selection while the user completes their profile. For an existing
+account, the selected role must match the role already stored in Stock Mind;
+Google sign-in cannot change account roles or create an Admin account.
 
 ## Password recovery email
 

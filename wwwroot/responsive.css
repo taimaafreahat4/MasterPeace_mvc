@@ -30,10 +30,6 @@ label {
 }
 
 /* Consistent, crisp typography across buyer, seller and admin experiences. */
-body,
-body :not(i.fa):not([class*="fa-"]):not(.material-icons):not(.bi) {
-    font-family: "Manrope", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif !important;
-}
 
 img,
 video,
@@ -155,5 +151,61 @@ table {
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
+    }
+}
+
+/* Shared layout rules for the MVC workspaces and storefront. */
+@media (max-width: 992px) {
+    .buy-intake-grid { grid-template-columns: minmax(0, 1fr) !important; }
+    .buy-page .buy-live { position: static; grid-row: 1; }
+    .buy-page .buy-live dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; }
+    .buy-page .buy-field-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .buy-page .buy-hero h1 { font-size: clamp(2rem, 5vw, 3.5rem); }
+    .buy-page .buy-demand-inputs { min-inline-size: 0; }
+    .seller-mvc-content, .admin-mvc-content { min-width: 0; }
+    .stockmind-nav .nav-inner { grid-template-columns: minmax(0, 1fr) auto; }
+    .stockmind-nav .mobile-menu { display: grid; place-items: center; }
+    .stockmind-nav .navbar-panel { display: none; }
+    .stockmind-nav .nav-inner.mobile-open .navbar-panel {
+        position: fixed; inset: auto; inset-block-start: 72px; inset-inline-end: 14px;
+        display: grid; width: min(370px, calc(100vw - 28px));
+        max-height: calc(100dvh - 88px); overflow-y: auto; z-index: 10000;
+        padding: 12px; gap: 10px; background: #09172e; border: 1px solid #34435f; border-radius: 15px;
+    }
+    .stockmind-nav .nav-inner.mobile-open .nav-links { display: grid; width: 100%; justify-self: stretch; }
+    .stockmind-nav .nav-inner.mobile-open .nav-actions { display: flex; flex-wrap: wrap; justify-content: flex-start; margin: 0; }
+    .stockmind-nav .nav-links a { min-height: 44px; }
+}
+
+@media (max-width: 767px) {
+    .buy-page .buy-field-grid { grid-template-columns: minmax(0, 1fr); }
+    .buy-page :is(.buy-panel,.buy-demand-inputs,.buy-live) { padding: 15px; }
+    .buy-page .buy-hero h1 { font-size: clamp(1.8rem, 8vw, 2.6rem); }
+    .buy-page .buy-live dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .seller-mvc-content, .admin-mvc-content, main.wrap { max-width: 100%; }
+    .listing-editor .market-grid { grid-template-columns: minmax(0, 1fr); }
+    .listing-editor .market-image-picker { grid-template-columns: minmax(0, 1fr); }
+    .customer-ai-launcher { inset-inline-end: max(8px, env(safe-area-inset-right)); inset-block-end: max(8px, env(safe-area-inset-bottom)); }
+    .customer-ai-launcher-mascot { width: 46px; height: 46px; }
+    .customer-ai-launcher-caption { display: none; }
+    body:has(.customer-ai-launcher) main { padding-block-end: 66px; }
+    input:not([type=checkbox]):not([type=radio]), select, textarea { font-size: 16px; }
+    .table-responsive, .table-wrap, .sm-table-wrap { overflow-x: auto; }
+    dialog { max-inline-size: calc(100vw - 16px); max-block-size: calc(100dvh - 16px); }
+}
+
+@media (max-width: 992px) {
+    .stockmind-nav .nav-inner.mobile-open .navbar-panel {
+        overflow: visible; max-height: none; box-sizing: border-box;
+        max-width: calc(100vw - 28px); min-width: 0;
+    }
+    .stockmind-nav .profile-menu, .stockmind-nav .notification-panel {
+        position: fixed !important; inset: 76px 14px auto auto !important;
+        width: min(300px, calc(100vw - 28px)) !important;
+        max-height: calc(100dvh - 90px); overflow-y: auto; overflow-x: hidden;
+        z-index: 10001;
+    }
+    html[dir="rtl"] .stockmind-nav :is(.profile-menu,.notification-panel) {
+        left: 14px !important; right: auto !important;
     }
 }

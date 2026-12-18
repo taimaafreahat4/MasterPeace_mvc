@@ -33,6 +33,7 @@ builder.Services.AddSession(options =>
     options.Cookie.HttpOnly = true;
     options.Cookie.IsEssential = true;
     options.Cookie.SameSite = SameSiteMode.Lax;
+    options.Cookie.SecurePolicy = builder.Environment.IsProduction() ? CookieSecurePolicy.Always : CookieSecurePolicy.SameAsRequest;
     options.IdleTimeout = TimeSpan.FromDays(7);
 });
 builder.Services.AddDbContext<StockMindDb>(options =>
@@ -102,6 +103,17 @@ builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddTransient<IPasswordResetEmailSender, SmtpPasswordResetEmailSender>();
 builder.Services.AddDataProtection();
 builder.Services.AddScoped<DatabaseIdentity>();
+builder.Services.AddScoped<DeliveryCryptography>();
+builder.Services.AddScoped<DeliveryReceiptPdf>();
+builder.Services.AddTransient<IDeliveryEmailSender,SmtpPasswordResetEmailSender>();
+builder.Services.AddHostedService<DeliveryMaintenance>();
+builder.Services.PostConfigureAll<CookieAuthenticationOptions>(options => {
+    if(builder.Environment.IsProduction())options.Cookie.SecurePolicy=CookieSecurePolicy.Always;
+});
+builder.Services.AddAntiforgery(options=>{
+    options.Cookie.HttpOnly=true;
+    options.Cookie.SecurePolicy=builder.Environment.IsProduction()?CookieSecurePolicy.Always:CookieSecurePolicy.SameAsRequest;
+});
 var authentication = builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(options =>
 {
     options.LoginPath = "/Account/Login";
@@ -119,6 +131,12 @@ if (builder.Environment.IsDevelopment())
 authentication.AddStockMindGoogle(builder.Configuration);
 builder.Services.AddRateLimiter(options =>
 {
+    options.AddPolicy("delivery", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 15, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+    options.AddPolicy("delivery-public", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
     options.RejectionStatusCode = 429;
     options.AddPolicy("product-photo", context => RateLimitPartition.GetFixedWindowLimiter(
         context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
@@ -133,6 +151,25 @@ builder.Services.AddRateLimiter(options =>
 });
 
 var app = builder.Build();
+if(args is ["prepare-delivery"]){
+    await using var scope=app.Services.CreateAsyncScope();
+    var database=scope.ServiceProvider.GetRequiredService<StockMindDb>();
+    const string migration="20261218140716_AddDeliveryReceipts";
+    if(!(await database.Database.GetAppliedMigrationsAsync()).Contains(migration)){
+        var migrator=Microsoft.EntityFrameworkCore.Infrastructure.AccessorExtensions.GetService<Microsoft.EntityFrameworkCore.Migrations.IMigrator>(database);
+        var script=migrator.GenerateScript("20261216090000_EnforceSingleActivePasswordResetToken",migration);
+        await database.Database.OpenConnectionAsync();
+        try{
+            foreach(var batch in System.Text.RegularExpressions.Regex.Split(script,@"^\s*GO\s*$",System.Text.RegularExpressions.RegexOptions.Multiline|System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+                if(!string.IsNullOrWhiteSpace(batch))await database.Database.ExecuteSqlRawAsync(batch);
+        }finally{await database.Database.CloseConnectionAsync();}
+    }
+    await database.Database.ExecuteSqlRawAsync(DeliveryEvidenceGuards.ReceiptTrigger);
+    await database.Database.ExecuteSqlRawAsync(DeliveryEvidenceGuards.AuditTrigger);
+    await database.Database.ExecuteSqlRawAsync(DeliveryEvidenceGuards.OrderTrigger);
+    Console.WriteLine("Delivery receipt schema is ready. Other pending migrations were not applied.");
+    return;
+}
 if (args is ["check-email"])
 {
     await using var scope = app.Services.CreateAsyncScope();
@@ -211,6 +248,22 @@ if (app.Environment.IsDevelopment())
     }
 }
 if (!app.Environment.IsDevelopment()) app.UseExceptionHandler("/Home/Error");
+if(app.Environment.IsProduction()) { app.UseHsts(); app.UseHttpsRedirection(); }
+app.Use(async (context,next) => {
+    context.Response.Headers["X-Content-Type-Options"]="nosniff";
+    context.Response.Headers["Referrer-Policy"]="same-origin";
+    context.Response.Headers["X-Frame-Options"]="DENY";
+    if(context.Request.Path.StartsWithSegments("/Delivery")||context.Request.Path.StartsWithSegments("/Verify")){
+        var nonce=Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(24));
+        context.Items["DeliveryCspNonce"]=nonce;
+        var popup=context.Request.Path.Equals("/Delivery/Confirm",StringComparison.OrdinalIgnoreCase) && context.Request.Query["popup"]=="true";
+        if(popup)context.Response.Headers["X-Frame-Options"]="SAMEORIGIN";
+        context.Response.Headers["Content-Security-Policy"]=$"default-src 'self'; script-src 'self' 'nonce-{nonce}'; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src 'self' data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors {(popup?"'self'":"'none'")}; base-uri 'self'; form-action 'self'; object-src 'none'";
+        context.Response.Headers.CacheControl="no-store";
+        context.Response.Headers["Referrer-Policy"]="no-referrer";
+    }
+    await next();
+});
 app.UseStatusCodePagesWithReExecute("/Home/Status", "?code={0}");
 UseGitHubAssets(app, "/github-assets");
 app.UseStaticFiles();

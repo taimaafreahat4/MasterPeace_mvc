@@ -1,0 +1,26 @@
+@model IReadOnlyList<OrderItem>
+@{
+    ViewData["Title"] = "Sale details";
+    var order = Model[0].Order;
+    var arabic = Context.Request.Cookies["stockMindLanguage"] == "ar";
+    string Label(string en, string ar) => arabic ? ar : en;
+    var lines = Model.GroupBy(i => new { i.ListingId, i.ProductNameSnapshot })
+        .Select(g => new { Name = g.Key.ProductNameSnapshot, Units = g.Sum(i => (long)i.Quantity * (i.UnitsPerLot ?? 1)), Total = g.Sum(i => i.LineTotal) }).ToList();
+}
+<section class="panel" dir="@(arabic ? "rtl" : "ltr")" style="max-width:900px;margin:24px auto;padding:28px">
+    <a class="button quiet" asp-controller="Seller" asp-action="Sales">@Label("Back to sales", "العودة للمبيعات")</a>
+    <h1>@Label("Sale details", "تفاصيل البيع")</h1>
+    <a class="button quiet" asp-controller="Delivery" asp-action="SellerProof" asp-route-orderId="@order.OrderId">@Label("Delivery proof", "إثبات الاستلام")</a>
+    <p>@Label("Order", "الطلب") <bdi>@order.OrderNumber</bdi> · @order.CreatedAt.ToString("yyyy-MM-dd")</p>
+    <p><span class="pill">@order.OrderStatus</span></p>
+    <div class="table-wrap"><table>
+        <thead><tr><th>@Label("Product", "المنتج")</th><th>@Label("Units sold", "الكمية المباعة")</th><th>@Label("Sales total", "إجمالي المبيعات")</th></tr></thead>
+        <tbody>
+        @foreach (var line in lines)
+        {
+            <tr><td>@line.Name</td><td>@line.Units</td><td>@line.Total.ToString("N2") JOD</td></tr>
+        }
+        </tbody>
+    </table></div>
+    <p><strong>@Label("Store total", "إجمالي متجرك")</strong> · @lines.Sum(l => l.Total).ToString("N2") JOD</p>
+</section>

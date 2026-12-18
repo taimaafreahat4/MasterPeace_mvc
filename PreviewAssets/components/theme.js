@@ -246,10 +246,12 @@
             let control = sidebar.querySelector("[data-stockmind-theme-control]");
             if (!control) {
                 control = makeControl(true);
-                const bottom = sidebar.querySelector(".sidebar-bottom");
-                if (bottom) bottom.insertBefore(control, bottom.firstElementChild);
-                else sidebar.append(control);
             }
+            const preferences = sidebar.querySelector(".sidebar-quick-controls");
+            const bottom = sidebar.querySelector(".sidebar-bottom");
+            if (preferences && control.parentNode !== preferences) preferences.append(control);
+            else if (!preferences && bottom && control.parentNode !== bottom) bottom.insertBefore(control, bottom.firstElementChild);
+            else if (!preferences && !bottom && !control.parentNode) sidebar.append(control);
             document.querySelectorAll(".stockmind-theme-control--floating").forEach(item => item.remove());
         } else if (!controls.length && document.body) {
             const control = makeControl(false);

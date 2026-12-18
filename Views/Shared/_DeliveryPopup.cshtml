@@ -1,0 +1,13 @@
+@{var ar=Context.Request.Cookies["stockMindLanguage"]=="ar";}
+<!doctype html>
+<html lang="@(ar?"ar":"en")" dir="@(ar?"rtl":"ltr")">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>@ViewData["Title"] · StockMind</title>
+<link rel="stylesheet" href="/github-assets/components/theme.css?v=global-theme-3">
+<script src="/github-assets/components/theme.js?v=global-theme-3" defer></script>
+@await RenderSectionAsync("Styles",required:false)
+</head>
+<body class="delivery-popup-body">@RenderBody()</body>
+</html>

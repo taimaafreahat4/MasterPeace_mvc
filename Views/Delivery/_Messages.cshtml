@@ -1,0 +1,23 @@
+@model DeliveryPage
+@{var ar=Context.Request.Cookies["stockMindLanguage"]=="ar";}
+@foreach(var issue in Model.Issues){
+    <div class="delivery-issue">
+    <h3>@(ar?"البلاغ":"Issue") #@issue.Id <span class="delivery-issue-status">@(issue.Status=="Open" ? (ar?"مفتوح":"Open") : issue.Status=="Closed" ? (ar?"مغلق":"Closed") : issue.Status)</span></h3>
+    @foreach(var m in Model.Messages.Where(m=>m.IssueId==issue.Id)){
+        <article class="delivery-message"><b>@m.ActorRole</b> · @m.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm") UTC<p>@m.Message</p>
+        @if(User.IsInRole("admin")){<small>@(m.VisibleToSellerId is long s ? (ar?$"محادثة التاجر #{s}":$"Seller thread #{s}") : (ar?"المشتري والأدمن فقط":"Buyer / Admin only"))</small>}</article>
+    }
+    @if(User.IsInRole("admin")){
+        <form asp-action="Reply" method="post" class="delivery-form">
+            <input name="issueId" type="hidden" value="@issue.Id">
+            <label>@(ar?"الرد":"Reply")<textarea name="message" required maxlength="2000"></textarea></label>
+            <label>@(ar?"إرسال إلى":"Send to")<select name="sellerId"><option value="">@(ar?"المشتري":"Buyer")</option>
+                @foreach(var seller in Model.Lines.Select(l=>l.SellerId).Distinct()){<option value="@seller">@(ar?"التاجر":"Seller") #@seller</option>}
+            </select></label>
+            <p>@(ar?"لا ترسل معلومات المشتري الشخصية في رد موجّه للتاجر.":"Keep buyer personal information out of seller-directed messages.")</p>
+            <label class="delivery-close-issue"><input type="checkbox" name="close" value="true">@(ar?"إغلاق المشكلة":"Close issue")</label>
+            <button type="submit">@(ar?"إرسال":"Send")</button>
+        </form>
+    }
+    </div>
+}

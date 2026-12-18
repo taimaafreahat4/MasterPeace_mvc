@@ -157,8 +157,10 @@ public sealed class AdminController(
             if (listing.Status == "active") listing.PublishedAt = DateTime.UtcNow;
         }
         db.ModerationActions.Add(new() { ModeratorUserId = UserId, ProductId = product.ProductId, Reason = reason, ActionType = approve ? "approve" : "reject" });
+        var notificationBody = approve || string.IsNullOrWhiteSpace(reason) ? $"{product.ProductName}: {product.ApprovalStatus}"
+            : $"{product.ProductName}: rejected · {reason.Trim()}";
         db.Notifications.Add(new() { UserId = product.Seller.UserId, Title = "Product review",
-            Body = $"{product.ProductName}: {product.ApprovalStatus}", NotificationType = "product" });
+            Body = notificationBody.Length > 1000 ? notificationBody[..1000] : notificationBody, NotificationType = "product" });
     }
 
     public async Task<IActionResult> Users() => View("~/Views/Preview/admin/users/users.cshtml", await db.Users.Include(u => u.Role).Include(u => u.SellerProfile)

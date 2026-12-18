@@ -1,0 +1,6 @@
+@{var ar=Context.Request.Cookies["stockMindLanguage"]=="ar";ViewData["Title"]=ar?"التحقق من الاستلام":"Verify receipt";}
+@section Styles{<link rel="stylesheet" href="~/css/delivery-ui.css" asp-append-version="true">}
+<section class="delivery-page delivery-card" dir="@(ar?"rtl":"ltr")">
+    <h1>@(ViewBag.Valid==true?(ar?"إثبات صالح":"Valid receipt"):ar?"إثبات غير صالح":"Invalid receipt")</h1>
+    @if(ViewBag.Valid==true){<p>@ViewBag.Order · @ViewBag.Time UTC</p>}
+</section>

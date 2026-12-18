@@ -1,6 +1,6 @@
 @model IEnumerable<SellerAnalysisSummary>
-<section class="analysis-card analysis-history"><h2>Saved analyses</h2>
+<section class="analysis-card analysis-history"><details class="saved-analysis-dropdown"><summary><h2>Saved analyses</h2><span aria-hidden="true">⌄</span></summary>
 @if (!Model.Any()) { <p>Your completed analyses will appear here.</p> }
 @foreach (var entry in Model)
 { <div><span><strong>@entry.Name</strong><small>@entry.Action</small></span><a asp-action="Report" asp-route-id="@entry.Id">View report →</a></div> }
-</section>
+</details></section>

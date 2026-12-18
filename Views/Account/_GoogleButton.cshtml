@@ -9,6 +9,10 @@
     <form asp-controller="GoogleAccount" asp-action="Start" method="post" class="google-choice-form">
         @Html.AntiForgeryToken()
         <input type="hidden" name="flow" value="@Model">
+        @if (Model != "recovery")
+        {
+            <input type="hidden" id="googleRequestedRole" name="role" value="">
+        }
         @if (ViewBag.ReturnUrl is string returnUrl && Url.IsLocalUrl(returnUrl))
         {
             <input type="hidden" name="returnUrl" value="@returnUrl">

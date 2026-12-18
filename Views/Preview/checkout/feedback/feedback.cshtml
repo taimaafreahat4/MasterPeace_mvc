@@ -91,35 +91,6 @@
                     <p>@feedback.Message</p>
                 </div>
             }
-            <details class="order-product-reviews">
-            <summary>Review individual products</summary>
-            @foreach (var item in Model.OrderItems)
-            {
-                <h3>@item.ProductNameSnapshot</h3>
-                @if (item.Review is not null)
-                {
-                    <p>Your review was submitted. Status: @item.Review.ApprovalStatus</p>
-                }
-                else
-                {
-                    <form action="@Url.Action("Review", "Orders", new { id = item.OrderItemId })" method="post">
-                        @Html.AntiForgeryToken()
-                        <input type="hidden" name="fromFeedback" value="true">
-                        <label for="rating-@item.OrderItemId">Overall experience</label>
-                        <select id="rating-@item.OrderItemId" name="rating" required>
-                            <option value="">Select a rating</option>
-                            @for (var score = 5; score >= 1; score--)
-                            {
-                                <option value="@score">@score / 5</option>
-                            }
-                        </select>
-                        <label for="comment-@item.OrderItemId">Your review (optional)</label>
-                        <textarea id="comment-@item.OrderItemId" name="comment" rows="4" maxlength="500"></textarea>
-                        <button class="feedback-submit" type="submit">Submit feedback <span aria-hidden="true">→</span></button>
-                    </form>
-                }
-            }
-            </details>
         }
         else
         {

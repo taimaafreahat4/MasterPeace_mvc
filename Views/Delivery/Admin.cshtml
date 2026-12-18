@@ -1,0 +1,15 @@
+@model IReadOnlyList<DeliveryReceipt>
+@{Layout="_AdminWorkspace";var ar=Context.Request.Cookies["stockMindLanguage"]=="ar";ViewData["Title"]=ar?"تأكيدات الاستلام":"Delivery confirmations";}
+@section Styles{<link rel="stylesheet" href="~/css/delivery-ui.css" asp-append-version="true">}
+<div class="delivery-page" dir="@(ar?"rtl":"ltr")">
+    <header class="delivery-hero"><h1>@ViewData["Title"]</h1></header>
+    <form method="get" class="delivery-card delivery-filters">
+        <label>@(ar?"الحالة":"Status")<select name="status"><option value="">@(ar?"الكل":"All")</option>@foreach(var s in new[]{"Pending","OtpSent","Signed","Disputed","Cancelled"}){<option value="@s">@s</option>}</select></label>
+        <label>@(ar?"رقم الطلب":"Order ID")<input type="number" name="orderId" min="1"></label>
+        <label>@(ar?"من":"From")<input type="date" name="from"></label><label>@(ar?"إلى":"To")<input type="date" name="to"></label>
+        <label><input type="checkbox" name="flagged" value="true">@(ar?"للمراجعة":"Flagged")</label><button>@(ar?"بحث":"Search")</button>
+    </form>
+    <div class="delivery-card delivery-table"><table><thead><tr><th>ID</th><th>@(ar?"الطلب":"Order")</th><th>@(ar?"الحالة":"Status")</th><th>UTC</th><th></th></tr></thead><tbody>
+    @foreach(var r in Model){<tr><td>@r.Id</td><td>@r.OrderId</td><td>@r.Status @(r.Flagged?"⚑":"")</td><td>@r.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm")</td><td><a asp-action="Evidence" asp-route-id="@r.Id">@(ar?"التفاصيل":"Details")</a></td></tr>}
+    </tbody></table></div>
+</div>

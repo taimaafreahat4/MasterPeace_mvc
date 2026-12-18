@@ -19,9 +19,12 @@ public static class PurchaseDecisionEngine
         var inputs = quote.Planning;
         var online = inputs.Channel == PurchaseChannel.StockMind;
         var inboundShipment = Money(inputs.InboundTotal.GetValueOrDefault());
+        var extraCosts = Money(inputs.CustomsTotal.GetValueOrDefault() + inputs.TaxesTotal.GetValueOrDefault() + inputs.PackagingTotal.GetValueOrDefault());
+        var discount = (inputs.MinimumOrderQuantity is int minimum && quote.Quantity >= minimum) ? inputs.QuantityDiscountPercent.GetValueOrDefault() / 100 : 0;
+        var discountedCost = Money(quote.UnitCost * (1 - discount));
         var inboundPerUnit = quote.Quantity > 0 ? inboundShipment / quote.Quantity : inboundShipment;
-        var landed = Money(quote.UnitCost + inboundPerUnit);
-        var upfrontOrderCost = Money(quote.UnitCost * quote.Quantity + inboundShipment);
+        var landed = Money(discountedCost + (quote.Quantity > 0 ? (inboundShipment + extraCosts) / quote.Quantity : 0));
+        var upfrontOrderCost = Money(discountedCost * quote.Quantity + inboundShipment + extraCosts);
         var feeRate = online ? CommissionAccountingService.MarketplaceRate : 0;
         var fee = Money(quote.SellingPrice * feeRate);
         var returns = Money(quote.SellingPrice * inputs.ReturnRatePercent.GetValueOrDefault() / 100);

@@ -426,6 +426,16 @@ public sealed class CartController(StockMindDb db, PayPalPaymentService payPal) 
         foreach (var seller in order.OrderItems.Select(i => i.SellerId).Distinct())
             order.Shipments.Add(new Shipment { SellerId = seller, ShipmentStatus = "processing",
                 ShipmentEvents = [new ShipmentEvent { Status = "processing", EventDescription = "Order received" }] });
+        foreach (var group in order.OrderItems.GroupBy(i => i.SellerId))
+        {
+            var sellerUserId = items.First(i => i.Listing.Product.SellerId == group.Key).Listing.Product.Seller.UserId;
+            foreach (var body in SellerSaleNotifications.OrderMessages(order.OrderNumber, group.Select(i =>
+                (i.ListingId, i.ProductNameSnapshot, Units: (long)i.Quantity * (i.UnitsPerLot ?? 1)))))
+                db.Notifications.Add(new Notification
+                {
+                    UserId = sellerUserId, Title = "Product sold", NotificationType = "seller-sale", Body = body
+                });
+        }
         if (!await db.UserPreferences.AnyAsync(p => p.UserId == UserId && !p.OrderNotifications))
             db.Notifications.Add(new() { UserId = UserId, Title = "Order received",
                 Body = $"Order {order.OrderNumber} is being processed.", NotificationType = "order" });

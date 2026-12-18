@@ -29,6 +29,8 @@ public static class OperationNotice
         "password-reset" => "Your password has been updated. Sign in using your new password.",
         "google-unavailable" => "Google sign-in is unavailable right now. You can sign in with your Stock Mind password.",
         "google-failed" => "Google could not verify access to this Stock Mind account. Try again with its Google account or use your Stock Mind password.",
+        "google-role-required" => "Choose Buyer or Seller before continuing with Google.",
+        "google-role-mismatch" => "This Google account cannot continue with the selected role. Choose the role assigned to your Stock Mind account or use password sign-in.",
         _ => null
     };
 }

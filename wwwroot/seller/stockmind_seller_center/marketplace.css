@@ -247,3 +247,23 @@
     .listing-identity { min-height: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .listing-card { transition: none; } }
+.listing-editor{display:grid;gap:18px;margin-top:18px}
+.listing-editor-section{border:1px solid #dfe3f1;border-radius:20px;background:#fff;padding:clamp(16px,2.5vw,26px);box-shadow:0 5px 18px #18295808}
+.listing-editor-photo{background:linear-gradient(120deg,#f5f0ff,#fff 70%);border-color:#ded1fa}
+.listing-editor-heading{display:flex;align-items:center;gap:13px;margin-bottom:20px}
+.listing-step{display:grid;place-items:center;flex:0 0 42px;height:42px;border-radius:13px;background:#ece3ff;color:#6631ce;font-weight:800;font-size:.9rem}
+.listing-editor-heading h3{margin:0;color:#132447;font-size:1.2rem;letter-spacing:-.025em}
+.listing-editor-heading p{margin:3px 0 0;color:#647391;font-size:.9rem}
+.listing-editor .market-image-picker{grid-template-columns:minmax(170px,260px) minmax(0,1fr);background:#ffffffa8;border-color:#c6b2ef;padding:16px;gap:20px}
+.listing-editor .market-image-preview{height:190px;background:#f6f3fc;border-radius:15px}
+.listing-editor .market-image-controls{gap:10px;justify-items:start}
+.listing-editor .market-image-controls input{width:100%;min-width:0}
+.listing-editor .market-image-controls label{font-weight:750;color:#152448}
+.listing-editor .market-image-controls [data-draft-photo]{background:#6931db;color:#fff;border-color:#6931db}
+.listing-editor .market-grid{gap:18px 22px}
+.listing-editor .market-grid label{color:#263756}
+.listing-editor .market-grid :is(input,select,textarea){border-radius:12px;background:#fbfbfe}
+.listing-editor .market-grid :is(input,select,textarea):focus{outline:2px solid #956bfa;outline-offset:1px}
+.listing-editor .market-grid small{display:block;font-weight:400;color:#687796;margin-top:5px;line-height:1.4}
+.listing-editor .market-description textarea{min-height:110px;resize:vertical}
+@media(max-width:620px){.listing-editor .market-image-picker{grid-template-columns:1fr}.listing-editor .market-image-preview{height:160px}.listing-editor-section{padding:15px}}

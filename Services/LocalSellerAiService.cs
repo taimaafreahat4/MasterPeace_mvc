@@ -21,6 +21,7 @@ internal sealed record CatalogProductForAi(long Id, string Name, string Category
 internal sealed record CatalogBundleAvailability(long LocationId, int Free, int Delivered30Days);
 internal sealed record CatalogPairFromAi(long ProductId, long CompanionId, string? Reason);
 internal sealed record CatalogPairsFromAi(IReadOnlyList<CatalogPairFromAi>? Pairs);
+internal sealed record CatalogPairExplanation(string? Reason);
 
 public sealed record SellerStoreContext(
     string StoreName,
@@ -187,19 +188,40 @@ public sealed class LocalSellerAiService(HttpClient http, IOptions<OllamaOptions
             """, new { store, authoritativeForecast = report }, cancellationToken);
 
     internal async Task<IReadOnlyList<CatalogPairFromAi>> SuggestCatalogPairsAsync(
-        IReadOnlyList<CatalogProductForAi> catalog, CancellationToken cancellationToken)
+        IReadOnlyList<CatalogProductForAi> catalog, IReadOnlyList<(long ProductId, long CompanionId)> confirmedPairs,
+        CancellationToken cancellationToken)
     {
         var result = await AskAsync<CatalogPairsFromAi>("""
-            Propose complementary pairs for a store bundle using only the supplied catalog.
-            Return {"pairs":[{"productId":1,"companionId":2,"reason":"Short practical reason for buying these together."}]}.
+            Evaluate the confirmed pairs first, then propose other useful store bundles using only the supplied catalog.
+            Return {"pairs":[{"productId":1,"companionId":2,"reason":"Specific, evidence-based explanation of why these exact products are useful together."}]}.
             Use actual numeric IDs from the data. Each pair needs two different products with a shared location ID.
             Put the slower-moving or higher-surplus product first when delivery records support that choice.
-            Choose products useful together for a specific purpose or occasion. Do not group products solely because they
-            share a category. A zero delivered count means no deliveries were recorded in the period.
-            Return up to 8 distinct pairs. If no pair is suitable return {"pairs":[]}.
-            Do not invent stock, prices, demand, sales outcomes or products. Reasons are one short sentence.
-            """, new { catalog }, cancellationToken, contextSize: catalog.Count <= 10 ? 4096 : 16384, maxOutput: 950);
+            For each reason, identify a concrete use case and the particular role of each product in that use case.
+            Ground the explanation in the supplied names, categories and descriptions. Say what each item contributes;
+            avoid generic claims such as "complete look", "go well together", or "complement each other" without details.
+            Do not repeat the same reason for different pairs. If descriptions are too thin, use only what the names
+            clearly establish and keep the claim modest. Do not infer color, material, season or customer preference
+            unless explicitly stated in a name or description. Do not claim the pair has sold together.
+            A zero delivered count means no deliveries were recorded in the period. Do not group products solely
+            because they share a category. Do not invent stock, prices, demand, sales outcomes or products.
+            Include confirmed pairs when compatible, and return up to 8 distinct pairs total. If no pair is suitable
+            return {"pairs":[]}. Write each reason as 2 clear, product-specific sentences.
+            """, new { catalog, confirmedPairs }, cancellationToken, contextSize: catalog.Count <= 10 ? 4096 : 16384, maxOutput: 1700);
         return result.Pairs ?? [];
+    }
+
+    internal async Task<string?> ExplainConfirmedPairAsync(CatalogProductForAi first,
+        CatalogProductForAi second, CancellationToken cancellationToken)
+    {
+        var result = await AskAsync<CatalogPairExplanation>("""
+            Explain why these two exact products could be bought together. Return {"reason":"..."}.
+            Write two short sentences: state a concrete use case, then explain the distinct practical role
+            of each product. Mention a specific name word from each product. Use only the supplied names,
+            categories and descriptions. Do not invent colors, materials, customer behavior or joint sales.
+            Avoid generic phrases such as "complete look" and "complement each other".
+            If the product information cannot support a practical pairing, return {"reason":null}.
+            """, new { first, second }, cancellationToken, contextSize: 2048, maxOutput: 220);
+        return result.Reason;
     }
 
     private static void RequireNarrative(params string?[] fields)

@@ -351,3 +351,9 @@ html[data-theme="dark"] .buy-photo__dialog { background: #121f35; }
     .buy-photo__selection { flex-wrap: wrap; }
     .buy-photo__selection > button { width: 100%; }
 }
+.saved-analysis-dropdown > summary { display:flex; align-items:center; justify-content:space-between; gap:12px; cursor:pointer; list-style:none; }
+.saved-analysis-dropdown > summary::-webkit-details-marker { display:none; }
+.saved-analysis-dropdown > summary h2 { margin:0; }
+.saved-analysis-dropdown > summary span { display:grid; place-items:center; width:34px; height:34px; border-radius:10px; background:#eee6ff; color:#6730d8; font-size:22px; transition:transform .2s; }
+.saved-analysis-dropdown[open] > summary span { transform:rotate(180deg); }
+.saved-analysis-dropdown > summary:focus-visible { outline:2px solid #7136e8; outline-offset:4px; }

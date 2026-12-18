@@ -56,19 +56,40 @@ public sealed class SurplusController(StockMindDb db, IWebHostEnvironment enviro
             .Where(i => productIds.Contains(i.ProductId) && i.Location.SellerId == sellerId)
             .Select(i => new CatalogStock(i.ProductId, i.LocationId, i.Location.Name, i.Location.IsActive,
                 i.AvailableQuantity, i.ReservedQuantity, i.IncomingQuantity)).ToListAsync(cancellationToken);
-        var cutoff = DateTime.UtcNow.AddDays(-30);
-        var saleRows = productIds.Length == 0 ? new List<SalesSlice>() : await db.OrderItems.AsNoTracking()
+        var now = DateTime.UtcNow;
+        var cutoff = now.AddDays(-30);
+        var saleRows = new List<SalesSlice>();
+        var includesSimulatedSales = false;
+        if (productIds.Length > 0)
+        {
+            var candidates = await db.OrderItems.AsNoTracking()
             .Where(i => i.SellerId == sellerId && i.Order.OrderStatus == "delivered"
-                && i.Order.CreatedAt >= cutoff && productIds.Contains(i.Listing.ProductId))
-            .Select(i => new SalesSlice(i.Listing.ProductId, i.FulfilledLocationId, (long)i.Quantity * (i.UnitsPerLot ?? 1)))
-            .ToListAsync(cancellationToken);
+                && (i.Order.CreatedAt >= cutoff || i.Order.Shipments.Any(s => s.SellerId == sellerId && s.DeliveredAt >= cutoff))
+                && productIds.Contains(i.Listing.ProductId))
+            .Select(i => new { i.Listing.ProductId, i.FulfilledLocationId, Units = (long)i.Quantity * (i.UnitsPerLot ?? 1),
+                Test = i.Order.GuestEmail == RecommendationDemo.SimulatedSalesEmail || i.Order.Shipments.Any(s =>
+                    s.ShipmentEvents.Any(e => e.EventDescription == TestDelivery.Completed)),
+                DeliveredAt = i.Order.Shipments.Where(s => s.SellerId == sellerId).Select(s => s.DeliveredAt).FirstOrDefault() ?? i.Order.CreatedAt })
+                .ToListAsync(cancellationToken);
+            includesSimulatedSales = candidates.Any(s => s.Test && s.DeliveredAt >= cutoff && s.DeliveredAt <= now);
+            saleRows.AddRange(candidates.Where(s => !s.Test && s.DeliveredAt >= cutoff && s.DeliveredAt <= now)
+                .Select(s => new SalesSlice(s.ProductId, s.FulfilledLocationId, s.Units)));
+        }
         var directSales = saleRows.ToLookup(s => (s.ProductId, s.FulfilledLocationId));
         if (productIds.Length > 0 && sellerId is long activeSeller)
         {
-            saleRows.AddRange(await SellerBundleStock.DeliveredComponents(db, activeSeller)
-                .Where(m => productIds.Contains(m.Inventory.ProductId) && m.ReferenceOrder!.CreatedAt >= cutoff)
-                .Select(m => new SalesSlice(m.Inventory.ProductId, m.LocationId, -(long)m.QuantityChange))
-                .ToListAsync(cancellationToken));
+            var components = await SellerBundleStock.DeliveredComponents(db, activeSeller)
+                .Where(m => productIds.Contains(m.Inventory.ProductId) && (m.ReferenceOrder!.CreatedAt >= cutoff
+                    || m.ReferenceOrder.Shipments.Any(s => s.SellerId == activeSeller && s.DeliveredAt >= cutoff)))
+                .Select(m => new { m.Inventory.ProductId, m.LocationId, Units = -(long)m.QuantityChange,
+                    Test = m.ReferenceOrder!.GuestEmail == RecommendationDemo.SimulatedSalesEmail || m.ReferenceOrder.Shipments.Any(s =>
+                        s.ShipmentEvents.Any(e => e.EventDescription == TestDelivery.Completed)),
+                    DeliveredAt = m.ReferenceOrder!.Shipments.Where(s => s.SellerId == activeSeller)
+                        .Select(s => s.DeliveredAt).FirstOrDefault() ?? m.ReferenceOrder.CreatedAt })
+                .ToListAsync(cancellationToken);
+            includesSimulatedSales |= components.Any(s => s.Test && s.DeliveredAt >= cutoff && s.DeliveredAt <= now);
+            saleRows.AddRange(components.Where(s => !s.Test && s.DeliveredAt >= cutoff && s.DeliveredAt <= now)
+                .Select(s => new SalesSlice(s.ProductId, s.LocationId, s.Units)));
         }
         var stockByProduct = stockRows.ToLookup(s => s.ProductId);
         var inventoryByProduct = inventories.ToDictionary(i => i.ProductId);
@@ -97,7 +118,8 @@ public sealed class SurplusController(StockMindDb db, IWebHostEnvironment enviro
         var bulkQuantity = 0;
         if (productId is long selectedProductId)
         {
-            forecast = await forecasts.BuildAsync(sellerId, selectedProductId, sourceLocationId, 30, cancellationToken);
+            forecast = await forecasts.BuildAsync(sellerId, selectedProductId, sourceLocationId, 30,
+                cancellationToken, excludeSimulatedSales: true);
             var source = forecast?.Locations.FirstOrDefault(l => l.LocationId == sourceLocationId);
             var sourceAvailable = sourceLocationId is null ? forecast?.Available ?? 0 : source?.Available ?? 0;
             var sourceReserved = sourceLocationId is null ? forecast?.Reserved ?? 0 : source?.Reserved ?? 0;
@@ -206,6 +228,7 @@ public sealed class SurplusController(StockMindDb db, IWebHostEnvironment enviro
             CatalogProductsScanned = catalog.Scanned,
             CatalogBundleMessage = catalog.Message,
             CatalogScannedAt = catalog.ScannedAt,
+            IncludesSimulatedSales = includesSimulatedSales,
             StockIdeas = stockIdeas,
             Impact = impact,
             Activity = activity,
@@ -260,6 +283,18 @@ public sealed class SurplusController(StockMindDb db, IWebHostEnvironment enviro
         var results = new List<StoreBundleSuggestion>();
         var seen = new HashSet<(long, long)>();
 
+        static bool MentionsProduct(string reason, CatalogProductForAi product) =>
+            product.Name.Split([' ', '-', '/'], StringSplitOptions.RemoveEmptyEntries)
+                .Any(word => word.Length >= 4 && reason.Contains(word, StringComparison.OrdinalIgnoreCase));
+
+        bool IsSpecificReason(CatalogPairFromAi proposal) =>
+            !string.IsNullOrWhiteSpace(proposal.Reason)
+            && proposal.Reason.Trim().Length >= 50
+            && byId.TryGetValue(proposal.ProductId, out var first)
+            && byId.TryGetValue(proposal.CompanionId, out var second)
+            && MentionsProduct(proposal.Reason, first)
+            && MentionsProduct(proposal.Reason, second);
+
         void AddPair(long mainId, long companionId, string? reason, SellerProductComplement? pair = null)
         {
             if (mainId == companionId || string.IsNullOrWhiteSpace(reason)
@@ -298,12 +333,41 @@ public sealed class SurplusController(StockMindDb db, IWebHostEnvironment enviro
                 foreach (var batch in eligible.Chunk(48))
                 {
                     var input = batch.Concat(crossCategory).DistinctBy(p => p.Id).ToList();
-                    var proposed = await ai.SuggestCatalogPairsAsync(input, cancellationToken);
+                    var confirmedInBatch = confirmed.Where(pair => input.Any(p => p.Id == pair.ProductId)
+                            && input.Any(p => p.Id == pair.ComplementProductId))
+                        .Select(pair => (pair.ProductId, CompanionId: pair.ComplementProductId)).Take(8).ToList();
+                    var proposed = await ai.SuggestCatalogPairsAsync(input, confirmedInBatch, cancellationToken);
                     scanned += batch.Length;
                     var suppliedIds = input.Select(p => p.Id).ToHashSet();
                     foreach (var pair in proposed.Where(p => p is not null && suppliedIds.Contains(p.ProductId)
-                        && suppliedIds.Contains(p.CompanionId)).Take(8))
-                        AddPair(pair.ProductId, pair.CompanionId, pair.Reason);
+                        && suppliedIds.Contains(p.CompanionId) && IsSpecificReason(p)).Take(8))
+                    {
+                        var existingIndex = results.FindIndex(bundle =>
+                            Math.Min(bundle.ProductId, bundle.CompanionId) == Math.Min(pair.ProductId, pair.CompanionId)
+                            && Math.Max(bundle.ProductId, bundle.CompanionId) == Math.Max(pair.ProductId, pair.CompanionId));
+                        if (existingIndex >= 0)
+                            results[existingIndex] = results[existingIndex] with { Reason = Limit(pair.Reason!, 300) };
+                        else
+                            AddPair(pair.ProductId, pair.CompanionId, pair.Reason);
+                    }
+                }
+                foreach (var pair in confirmed.Take(8))
+                {
+                    if (!byId.TryGetValue(pair.ProductId, out var first)
+                        || !byId.TryGetValue(pair.ComplementProductId, out var second)) continue;
+                    try
+                    {
+                        var reason = await ai.ExplainConfirmedPairAsync(first, second, cancellationToken);
+                        var explanation = new CatalogPairFromAi(first.Id, second.Id, reason);
+                        if (!IsSpecificReason(explanation)) continue;
+                        var index = results.FindIndex(bundle => bundle.ConfirmedPairId == pair.ComplementId);
+                        if (index >= 0) results[index] = results[index] with { Reason = Limit(reason!, 300) };
+                    }
+                    catch (Exception ex) when ((ex is HttpRequestException or InvalidOperationException or OperationCanceledException)
+                        && !cancellationToken.IsCancellationRequested)
+                    {
+                        // Keep the seller's saved reason if the local model cannot improve it.
+                    }
                 }
                 if (results.Count == 0)
                     message = $"The scan reviewed {scanned} products with stock at a shared location. No compatible pair had enough free stock for a trial bundle.";
@@ -320,7 +384,16 @@ public sealed class SurplusController(StockMindDb db, IWebHostEnvironment enviro
             var lastScan = JsonSerializer.Deserialize<CatalogBundleScan>(saved);
             if (lastScan is not null)
             {
-                foreach (var pair in lastScan.Pairs) AddPair(pair.ProductId, pair.CompanionId, pair.Reason);
+                foreach (var pair in lastScan.Pairs)
+                {
+                    var existingIndex = results.FindIndex(bundle =>
+                        Math.Min(bundle.ProductId, bundle.CompanionId) == Math.Min(pair.ProductId, pair.CompanionId)
+                        && Math.Max(bundle.ProductId, bundle.CompanionId) == Math.Max(pair.ProductId, pair.CompanionId));
+                    if (existingIndex >= 0 && IsSpecificReason(pair))
+                        results[existingIndex] = results[existingIndex] with { Reason = Limit(pair.Reason!, 300) };
+                    else if (existingIndex < 0 && IsSpecificReason(pair))
+                        AddPair(pair.ProductId, pair.CompanionId, pair.Reason);
+                }
                 scanned = lastScan.Scanned;
                 scannedAt = lastScan.ScannedAt;
                 if (results.Count == 0 && lastScan.Scanned > 0) message = lastScan.Message;
@@ -331,7 +404,7 @@ public sealed class SurplusController(StockMindDb db, IWebHostEnvironment enviro
             .Take(12).ToList();
         if (analyze)
         {
-            var savedPairs = visibleBundles.Where(bundle => bundle.ConfirmedPairId is null)
+            var savedPairs = visibleBundles
                 .Select(bundle => new CatalogPairFromAi(bundle.ProductId, bundle.CompanionId, bundle.Reason)).ToList();
             HttpContext.Session.SetString(sessionKey, JsonSerializer.Serialize(new CatalogBundleScan(scanned, savedPairs, scannedAt, message)));
         }
@@ -377,7 +450,10 @@ public sealed class SurplusController(StockMindDb db, IWebHostEnvironment enviro
             {
                 var keepForSales = SalesBuffer(branch.Free, branch.Sold);
                 var transferUnits = bestTransfer?.LocationId == branch.Location.LocationId ? bestTransfer.Quantity : 0;
-                var quantity = Math.Clamp(branch.Free - keepForSales - transferUnits, 0, 1_000_000);
+                var excess = Math.Clamp(branch.Free - keepForSales - transferUnits, 0, 1_000_000);
+                if (excess < 10) continue;
+                // Suggest a first lot rather than locking nearly all excess stock into one offer.
+                var quantity = Math.Min(excess, Math.Clamp(branch.Sold * 2, 10, 100));
                 if (quantity <= (bestLot?.Quantity ?? 0)) continue;
                 bestLot = new RecommendationStockIdea(product.ProductId, product.Name, branch.Location.LocationId,
                     branch.Location.Name, quantity, branch.Free, branch.Sold, keepForSales);
@@ -718,20 +794,33 @@ public sealed class SurplusController(StockMindDb db, IWebHostEnvironment enviro
         var productStock = stocks.GetValueOrDefault(pair.ProductId);
         var companionStock = stocks.GetValueOrDefault(pair.ComplementProductId);
         long[] productIds = [pair.ProductId, pair.ComplementProductId];
-        var invCosts = await db.Inventories.AsNoTracking().Where(i => productIds.Contains(i.ProductId))
-            .ToDictionaryAsync(i => i.ProductId, i => i.UnitCost, cancellationToken);
+        var inventory = await db.Inventories.AsNoTracking().Where(i => productIds.Contains(i.ProductId))
+            .ToDictionaryAsync(i => i.ProductId, cancellationToken);
+        var photos = await db.ProductImages.AsNoTracking().Where(i => productIds.Contains(i.ProductId) && i.IsPrimary)
+            .Select(i => new { i.ProductId, i.ImageUrl }).ToListAsync(cancellationToken);
+        var mainFree = Math.Min(Math.Max(0, (productStock?.AvailableQuantity ?? 0) - (productStock?.ReservedQuantity ?? 0)),
+            Math.Max(0, (inventory.GetValueOrDefault(pair.ProductId)?.AvailableQuantity ?? 0) - (inventory.GetValueOrDefault(pair.ProductId)?.ReservedQuantity ?? 0)));
+        var companionFree = Math.Min(Math.Max(0, (companionStock?.AvailableQuantity ?? 0) - (companionStock?.ReservedQuantity ?? 0)),
+            Math.Max(0, (inventory.GetValueOrDefault(pair.ComplementProductId)?.AvailableQuantity ?? 0) - (inventory.GetValueOrDefault(pair.ComplementProductId)?.ReservedQuantity ?? 0)));
+        var maximum = Math.Min(100000, Math.Min(mainFree / Math.Max(1, pair.ProductUnitsPerBundle),
+            companionFree / Math.Max(1, pair.ComplementUnitsPerBundle)));
         var prices = await LoadBundleUnitPricesAsync(sellerId, productIds, cancellationToken);
         var pricing = BundlePricing.Calculate(prices.GetValueOrDefault(pair.ProductId),
-            pair.ProductUnitsPerBundle, invCosts.GetValueOrDefault(pair.ProductId),
+            pair.ProductUnitsPerBundle, inventory.GetValueOrDefault(pair.ProductId)?.UnitCost,
             prices.GetValueOrDefault(pair.ComplementProductId),
-            pair.ComplementUnitsPerBundle, invCosts.GetValueOrDefault(pair.ComplementProductId));
+            pair.ComplementUnitsPerBundle, inventory.GetValueOrDefault(pair.ComplementProductId)?.UnitCost);
         return View("BundleReview", new BundleReviewPage(pair.Product.ProductName, pair.ComplementProduct.ProductName, location.Name,
             productStock?.AvailableQuantity ?? 0, productStock?.ReservedQuantity ?? 0,
             companionStock?.AvailableQuantity ?? 0, companionStock?.ReservedQuantity ?? 0,
             pair.ProductUnitsPerBundle, pair.ComplementUnitsPerBundle, pair.ConfirmedReason, pricing,
             new BundleReviewForm { ComplementId = complementId, LocationId = locationId,
-                Quantity = Math.Clamp(quantity, 1, 10000), BundlePrice = price is > 0 and <= BundleReviewForm.MaximumPrice
-                    ? price.Value : pricing.SuggestedPrice ?? 0m }));
+                Quantity = maximum > 0 ? Math.Clamp(quantity, 1, maximum) : 1, BundlePrice = price is > 0 and <= BundleReviewForm.MaximumPrice
+                    ? price.Value : pricing.SuggestedPrice ?? 0m })
+        {
+            ProductPhotoUrl = ProductPresentation.SavedImage(pair.ProductId, photos.FirstOrDefault(i => i.ProductId == pair.ProductId)?.ImageUrl),
+            ComplementPhotoUrl = ProductPresentation.SavedImage(pair.ComplementProductId, photos.FirstOrDefault(i => i.ProductId == pair.ComplementProductId)?.ImageUrl),
+            MaximumBundles = maximum
+        });
     }
 
     [HttpPost, ValidateAntiForgeryToken]

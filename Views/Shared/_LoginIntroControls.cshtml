@@ -1,0 +1,41 @@
+<script>
+(() => {
+    const skip = document.getElementById("skipBtn");
+    if (!skip || window.stockMindFinishIntro) return;
+    window.stockMindFinishIntro = (instant = true) => {
+        const timers = window.__stockMindIntroTimers || [];
+        timers.forEach(id => window.clearTimeout(id));
+        timers.length = 0;
+        const body = document.body;
+        body.classList.remove("shake", "belt-paused");
+        body.classList.add("done");
+        if (instant) body.classList.add("skipped");
+        const hero = document.getElementById("heroBox");
+        if (hero) hero.style.setProperty("display", "none", "important");
+        const clip = document.querySelector(".card-clip");
+        if (clip) clip.style.setProperty("clip-path", "none", "important");
+        const card = document.getElementById("cardWrap");
+        if (card) {
+            card.style.setProperty("animation", "none", "important");
+            card.style.setProperty("opacity", "1", "important");
+            card.style.setProperty("transform", "none", "important");
+            card.style.setProperty("visibility", "visible", "important");
+            card.style.setProperty("pointer-events", "auto", "important");
+        }
+        skip.hidden = true;
+        skip.style.setProperty("display", "none", "important");
+        document.getElementById("email")?.focus({ preventScroll: true });
+        if (instant && card) card.scrollIntoView({ block: "center", behavior: "instant" });
+    };
+    skip.addEventListener("click", () => window.stockMindFinishIntro(true));
+    document.addEventListener("keydown", event => {
+        if (event.key === "Escape" && !document.body.classList.contains("done"))
+            window.stockMindFinishIntro(true);
+    });
+    // Keep the form reachable if optional animation scripts fail or load slowly.
+    window.__stockMindIntroTimers ||= [];
+    window.__stockMindIntroTimers.push(window.setTimeout(() => {
+        if (!document.body.classList.contains("done")) window.stockMindFinishIntro(true);
+    }, 6500));
+})();
+</script>

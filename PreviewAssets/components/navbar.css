@@ -627,7 +627,7 @@ html[dir="rtl"] .profile-menu .menu-currency {
 .notification-item[data-kind="delivered"] .notification-item__icon { background:#e9f8ef; color:#168b69; }
 .notification-item__copy strong,.notification-item__copy small,.notification-item__copy time { display:block; }
 .notification-item__copy strong { color:#1a2543; font-size:13px; line-height:1.5; }
-.notification-item__copy small { margin-top:3px; color:#66728b; font-size:12px; line-height:1.55; }
+.notification-item__copy small { margin-top:3px; color:#66728b; font-size:12px; line-height:1.55; white-space:pre-line; overflow-wrap:anywhere; }
 .notification-item__copy time { margin-top:6px; color:#78849a; font-size:11px; }
 .notification-item__action { display:block; margin-top:7px; color:#673ac6; font-size:12px; font-weight:750; }
 .notification-item__arrow { display:inline-block; margin-inline-start:6px; }

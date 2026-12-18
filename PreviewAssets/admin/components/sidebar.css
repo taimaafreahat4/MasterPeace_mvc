@@ -80,6 +80,69 @@
 }
 @media (prefers-reduced-motion: reduce) { .admin-sidebar { transition: none; } }
 
+/* Keep the two global controls easy to find before the admin navigation. */
+.sidebar-quick-preferences {
+    display: grid;
+    gap: 7px;
+    margin: 2px 2px 24px;
+    padding: 11px;
+    border: 1px solid rgba(255,255,255,.09);
+    border-radius: 15px;
+    background: linear-gradient(145deg, rgba(255,255,255,.065), rgba(255,255,255,.025));
+}
+.sidebar-quick-label {
+    padding: 0 3px;
+    color: #8797b6;
+    font-size: 8px;
+    font-weight: 850;
+    letter-spacing: 1.35px;
+}
+.sidebar-quick-controls { display: grid; gap: 3px; }
+.sidebar-quick-controls .stockmind-theme-control--admin,
+.sidebar-quick-controls .stockmind-language-control--admin { width: 100%; }
+.sidebar-quick-controls .stockmind-theme-control--admin .stockmind-theme-trigger,
+.sidebar-quick-controls .stockmind-language-control--admin .language-toggle {
+    width: 100%;
+    min-height: 39px;
+    height: auto;
+    justify-content: flex-start;
+    padding-inline: 10px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: transparent;
+    color: #c1cbe0;
+    box-shadow: none;
+}
+.sidebar-quick-controls .stockmind-theme-control--admin .stockmind-theme-trigger:hover,
+.sidebar-quick-controls .stockmind-language-control--admin .language-toggle:hover,
+.sidebar-quick-controls :is(.stockmind-theme-trigger,.language-toggle)[aria-expanded="true"] {
+    transform: none;
+    border-color: rgba(255,255,255,.1);
+    background: rgba(255,255,255,.07);
+    color: #fff;
+    box-shadow: none;
+}
+.sidebar-quick-controls .stockmind-theme-visible-label,
+.sidebar-quick-controls .language-toggle .language-visible-label { display: inline; flex: 1; text-align: start; }
+.sidebar-quick-controls .stockmind-theme-caret,
+.sidebar-quick-controls .language-toggle .language-caret { display: block; }
+.sidebar-quick-controls .stockmind-theme-menu,
+.sidebar-quick-controls .language-menu { z-index: 1200; }
+.admin-sidebar.is-compact .sidebar-quick-preferences { align-self: center; width: 50px; margin: 0 0 14px; padding: 4px; }
+.admin-sidebar.is-compact .sidebar-quick-label,
+.admin-sidebar.is-compact .sidebar-quick-controls .stockmind-theme-visible-label,
+.admin-sidebar.is-compact .sidebar-quick-controls .language-visible-label,
+.admin-sidebar.is-compact .sidebar-quick-controls .stockmind-theme-caret,
+.admin-sidebar.is-compact .sidebar-quick-controls .language-caret { display: none; }
+.admin-sidebar.is-compact .sidebar-quick-controls .stockmind-theme-trigger,
+.admin-sidebar.is-compact .sidebar-quick-controls .language-toggle { width: 40px; min-width: 40px; height: 40px; justify-content: center; padding: 0; border-radius: 50%; }
+@media (max-width: 800px) {
+    #sidebar .sidebar-quick-preferences { width: 100%; margin: 0 0 12px; }
+    #sidebar .sidebar-quick-controls { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    #sidebar .sidebar-quick-controls :is(.stockmind-theme-control--admin,.stockmind-language-control--admin) { min-width: 0; }
+    #sidebar .sidebar-quick-controls :is(.stockmind-theme-visible-label,.language-visible-label) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
 /* Keep the mobile menu control and sign-out action styled across partial and MVC layouts. */
 .admin-sidebar .sidebar-toggle {
     width: 42px;

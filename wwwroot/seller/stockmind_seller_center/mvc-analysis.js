@@ -13,18 +13,22 @@ if (summary) {
 
     function updateSummary() {
         const read = name => form.elements.namedItem(name).valueAsNumber;
-        const cost = read("UnitCost");
+        const rawCost = read("UnitCost");
         const price = read("SellingPrice");
         const quantity = read("Quantity");
         const inboundTotal = read("Planning.InboundTotal");
+        const extra = ["Planning.CustomsTotal", "Planning.TaxesTotal", "Planning.PackagingTotal"].reduce((sum, name) => sum + (read(name) || 0), 0);
+        const minimum = read("Planning.MinimumOrderQuantity");
+        const discount = minimum > 0 && quantity >= minimum ? (read("Planning.QuantityDiscountPercent") || 0) / 100 : 0;
+        const cost = Math.round(rawCost * (1 - discount) * 100) / 100;
         const returns = read("Planning.ReturnRatePercent");
         const online = channel?.value === "StockMind";
         const delivery = online ? read("Planning.DeliveryPerUnit") : 0;
         const hasOrder = quantity > 0 && cost > 0 && inboundTotal >= 0;
         const allCostsKnown = hasOrder && price > 0 && returns >= 0 && delivery >= 0 && !!channel?.value;
-        const inboundPerUnit = quantity > 0 ? Math.round(cents(inboundTotal) / quantity) : 0;
+        const inboundPerUnit = quantity > 0 ? Math.round(cents(inboundTotal + extra) / quantity) : 0;
         const upfrontPerUnit = cents(cost) + inboundPerUnit;
-        const orderInvestment = quantity * cents(cost) + cents(inboundTotal);
+        const orderInvestment = quantity * cents(cost) + cents(inboundTotal + extra);
         const gross = cents(price);
         const fee = online ? Math.round(gross * Number(summary.dataset.platformRate)) : 0;
         const reserves = Math.round(gross * returns / 100);
@@ -45,7 +49,7 @@ if (summary) {
         const online = channel?.value === "StockMind";
         onlineFields.hidden = !online;
         for (const input of onlineFields.querySelectorAll("[data-required-online]")) input.required = online;
-        if (stock) stock.required = !substitute.value;
+        if (stock) stock.required = false;
         updateSummary();
     }
     form.addEventListener("input", updateInputs);

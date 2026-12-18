@@ -1,0 +1,17 @@
+@model DeliveryPage
+@{Layout="_SellerWorkspace";var ar=Context.Request.Cookies["stockMindLanguage"]=="ar";ViewData["Title"]=ar?"حالة إثبات الاستلام":"Delivery proof";}
+@section Styles{<link rel="stylesheet" href="~/css/delivery-ui.css" asp-append-version="true">}
+<div class="delivery-page" dir="@(ar?"rtl":"ltr")">
+    <header class="delivery-hero"><h1>@ViewData["Title"]</h1><p>@Model.OrderNumber</p></header>
+    <section class="delivery-card"><h2>@(Model.Receipt.Status=="Signed"?(ar?"تم التسليم والتحقق":"Delivered · Verified"):ar?"لم يتم توقيع الاستلام بعد":"Receipt not signed yet")</h2>
+        <p>@Model.Receipt.SignedAtUtc?.ToString("yyyy-MM-dd HH:mm") UTC</p>
+        <partial name="_Lines" model="Model.Lines" />
+        @if(Model.Receipt.Status=="Signed"){<a class="button" asp-action="SellerProof" asp-route-orderId="@Model.Receipt.OrderId" asp-route-download="true">@(ar?"تنزيل نسخة المتجر":"Download store copy")</a>}
+    </section>
+    @foreach(var thread in Model.Messages.GroupBy(m=>m.IssueId)){
+        <section class="delivery-card"><h2>@(ar?"متابعة مع الأدمن":"Admin thread") #@thread.Key</h2>
+        @foreach(var m in thread){<p><b>@m.ActorRole</b> · @m.Message</p>}
+        <form asp-action="SellerReply" method="post" class="delivery-form"><input name="issueId" type="hidden" value="@thread.Key">
+        <label>@(ar?"رد للأدمن":"Reply to Admin")<textarea name="message" maxlength="2000" required></textarea></label><button>@(ar?"إرسال للأدمن":"Send to Admin")</button></form></section>
+    }
+</div>

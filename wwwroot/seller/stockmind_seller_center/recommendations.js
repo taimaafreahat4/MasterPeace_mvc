@@ -48,7 +48,9 @@
     const bundleDifference = document.querySelector("[data-bundle-difference]");
     if (bundlePrice && bundleDifference) {
         const separateCents = Math.round(Number(bundleDifference.dataset.bundleDifference) * 100);
-        const format = new Intl.NumberFormat(document.documentElement.lang || "en", {
+        const bundleLocale = document.querySelector("[data-bundle-review]")?.dataset.locale || document.documentElement.lang || "en";
+        const arabic = bundleLocale.startsWith("ar");
+        const format = new Intl.NumberFormat(bundleLocale, {
             minimumFractionDigits: 2,
             maximumFractionDigits: 2
         });
@@ -62,13 +64,36 @@
             }
             const difference = separateCents - Math.round(bundlePrice.valueAsNumber * 100);
             const amount = format.format(Math.abs(difference) / 100);
-            bundleDifference.textContent = difference === 0 ? "Same total"
+            bundleDifference.textContent = difference === 0 ? (arabic ? "نفس المجموع" : "Same total")
+                : arabic ? `${amount} دينار ${difference > 0 ? "أقل" : "أكثر"}`
                 : `JOD ${amount} ${difference > 0 ? "less" : "more"}`;
             row.dataset.priceTone = difference > 0 ? "saving" : difference < 0 ? "premium" : "even";
         }
 
         bundlePrice.addEventListener("input", updateBundleDifference);
         updateBundleDifference();
+    }
+
+    const review = document.querySelector("[data-bundle-review]");
+    if (review) {
+        const quantity = review.querySelector("[data-bundle-quantity]");
+        const price = review.querySelector("[data-bundle-price]");
+        const money = new Intl.NumberFormat(review.dataset.locale, {
+            style: "currency", currency: "JOD", minimumFractionDigits: 2, maximumFractionDigits: 2
+        });
+        function updateBundleSummary() {
+            const count = quantity.validity.valid && Number.isInteger(quantity.valueAsNumber) ? quantity.valueAsNumber : null;
+            const amount = price.validity.valid && Number.isFinite(price.valueAsNumber) ? price.valueAsNumber : null;
+            review.querySelector("[data-bundle-quantity-summary]").textContent = count ?? "—";
+            review.querySelector("[data-bundle-price-summary]").textContent = amount === null ? "—" : money.format(amount);
+            review.querySelector("[data-bundle-total]").textContent = count === null || amount === null ? "—" : money.format(Math.round(amount * 100) * count / 100);
+            for (const units of review.querySelectorAll("[data-reserved-units]"))
+                units.textContent = count === null ? "—" : String(count * Number(units.dataset.reservedUnits));
+        }
+        quantity.addEventListener("input", updateBundleSummary);
+        price.addEventListener("input", updateBundleSummary);
+        window.addEventListener("pageshow", updateBundleSummary);
+        updateBundleSummary();
     }
 
     const filters = document.querySelector("[data-bundle-filters]");

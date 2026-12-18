@@ -121,6 +121,8 @@ public sealed class PurchaseController(StockMindDb db, IWebHostEnvironment envir
             ModelState.AddModelError(nameof(form.SubstituteProductId), "Choose the equivalent product your customers accept.");
         if (form.Planning.Channel is not (PurchaseChannel.InStore or PurchaseChannel.StockMind))
             ModelState.AddModelError("Planning.Channel", "Choose where you plan to sell the product.");
+        if (form.Planning.MinimumOrderQuantity is int minimum && form.Quantity < minimum)
+            ModelState.AddModelError(nameof(form.Quantity), "Planned quantity must meet the supplier's minimum order quantity.");
         if (form.Planning.Channel == PurchaseChannel.StockMind)
         {
             if (!form.Planning.DeliveryPerUnit.HasValue)
@@ -153,11 +155,16 @@ public sealed class PurchaseController(StockMindDb db, IWebHostEnvironment envir
                     product!.HasStockRecord ? Math.Max(0, report.Available - report.Reserved) : null,
                     report.HasSalesEvidence ? report.SalesLast30Days : null);
         }
-        if (substitute?.FreeUnits is null && !form.Planning.CurrentStockUnits.HasValue)
-            ModelState.AddModelError("Planning.CurrentStockUnits", "Enter your unreserved equivalent stock. Use 0 if you have none.");
+        if (substitute?.FreeUnits is null)
+        {
+            var stock = await db.ProductLocationInventories.AsNoTracking()
+                .Where(i => i.Product.SellerId == sellerId && i.Product.CategoryId == form.CategoryId
+                    && i.Product.Status != "archived" && i.Location.IsActive && (form.LocationId == null || i.LocationId == form.LocationId))
+                .SumAsync(i => i.AvailableQuantity > i.ReservedQuantity
+                    ? (long)i.AvailableQuantity - i.ReservedQuantity : 0L, cancellationToken);
+            form.Planning.CurrentStockUnits = (int)Math.Min(1000000, stock);
+        }
         var (photo, type) = await SellerAnalysisPhoto.ReadAsync(form.Photo, cancellationToken);
-        if (form.Photo is null)
-            ModelState.AddModelError(nameof(form.Photo), "Add a product photo before running the analysis.");
         if (form.Photo is not null && type is null)
             ModelState.AddModelError(nameof(form.Photo), "Choose a JPG, PNG or WEBP image up to 1.5 MB.");
         if (!ModelState.IsValid) return await Show(form, sellerId, storeCategory);

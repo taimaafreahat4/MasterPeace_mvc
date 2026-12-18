@@ -9,6 +9,7 @@ let imageData = "https://i.pravatar.cc/150";
 
 const form       = document.getElementById("signupForm");
 const databaseSeller = form.elements.Seller;
+const googleRole = document.getElementById("googleRequestedRole");
 const card       = document.getElementById("signupCard");
 const cardWrap   = document.getElementById("cardWrap");
 const errorBox   = document.getElementById("formError");
@@ -53,6 +54,7 @@ function setRole(r) {
 
     role = r;
     if (databaseSeller) databaseSeller.value = String(r === "Seller");
+    if (googleRole) googleRole.value = r.toLowerCase();
 
     buyer.classList.toggle("active", r === "Buyer");
     seller.classList.toggle("active", r === "Seller");
@@ -71,6 +73,7 @@ seller.addEventListener("click", () => setRole("Seller"));
     const r = (new URLSearchParams(location.search).get("role") || "").toLowerCase();
 
     if (databaseSeller?.value === "true" || r === "seller") setRole("Seller");
+    else setRole("Buyer");
 
 })();
 

@@ -57,6 +57,7 @@ internal sealed class PasswordRecoveryTestHost : IAsyncDisposable
         HandleCookies = true
     });
     public FakePasswordResetEmailSender EmailSender { get; }
+    public FakeDeliveryEmailSender DeliveryMail => (FakeDeliveryEmailSender)Services.GetRequiredService<IDeliveryEmailSender>();
     public CapturedLogs Logs { get; }
 
     public static async Task<PasswordRecoveryTestHost> StartAsync()
@@ -94,6 +95,9 @@ internal sealed class PasswordRecoveryTestHost : IAsyncDisposable
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<StockMindDb>();
         await db.Database.EnsureCreatedAsync();
+        await db.Database.ExecuteSqlRawAsync(DeliveryEvidenceGuards.ReceiptTrigger);
+        await db.Database.ExecuteSqlRawAsync(DeliveryEvidenceGuards.AuditTrigger);
+        await db.Database.ExecuteSqlRawAsync(DeliveryEvidenceGuards.OrderTrigger);
         var role = new Role { RoleName = "buyer" };
         var user = new User
         {
@@ -150,12 +154,18 @@ internal sealed class PasswordRecoveryTestHost : IAsyncDisposable
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
+            using var signingKey=System.Security.Cryptography.ECDsa.Create(System.Security.Cryptography.ECCurve.NamedCurves.nistP256);
+            var privateKey=Convert.ToBase64String(signingKey.ExportPkcs8PrivateKey());
             builder.UseEnvironment("Testing");
             builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(
                 new Dictionary<string, string?>
                 {
                     ["SitePreview"] = "false",
-                    ["PasswordRecovery:PublicOrigin"] = "https://localhost"
+                    ["PasswordRecovery:PublicOrigin"] = "https://localhost",
+                    ["DeliverySignature:PrivateKey"]=privateKey,
+                    ["DeliverySignature:KeyId"]="test",
+                    ["DeliverySignature:OtpPepper"]=Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)),
+                    ["DeliverySignature:PublicOrigin"]="https://localhost"
                 }));
             builder.ConfigureLogging(logging => logging.AddProvider(logs));
             builder.ConfigureTestServices(services =>
@@ -166,8 +176,10 @@ internal sealed class PasswordRecoveryTestHost : IAsyncDisposable
                     sql => sql.MigrationsHistoryTable("__StockMindMvc2MigrationsHistory")));
                 services.RemoveAll<IPasswordResetEmailSender>();
                 services.AddSingleton<IPasswordResetEmailSender>(emailSender);
+                services.RemoveAll<IDeliveryEmailSender>();
+                services.AddSingleton<IDeliveryEmailSender,FakeDeliveryEmailSender>();
                 foreach (var descriptor in services.Where(descriptor => descriptor.ServiceType == typeof(IHostedService)
-                    && descriptor.ImplementationType == typeof(RevenueMaintenanceHostedService)).ToArray())
+                    && (descriptor.ImplementationType == typeof(RevenueMaintenanceHostedService) || descriptor.ImplementationType == typeof(DeliveryMaintenance))).ToArray())
                     services.Remove(descriptor);
             });
         }

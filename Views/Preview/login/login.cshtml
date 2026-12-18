@@ -5,7 +5,7 @@
     var error = ViewData.ModelState.Values.SelectMany(value => value.Errors).FirstOrDefault()?.ErrorMessage;
     var noticeCode = Context.Request.Query["notice"].ToString();
     var notice = StockMind.Models.OperationNotice.Text(noticeCode);
-    var googleError = noticeCode is "google-unavailable" or "google-failed";
+    var googleError = noticeCode is "google-unavailable" or "google-failed" or "google-role-required" or "google-role-mismatch";
     var requestedRole = Model?.RequestedRole?.Trim().ToLowerInvariant();
     var buyerSelected = requestedRole == "buyer";
     var sellerSelected = requestedRole == "seller";
@@ -223,6 +223,7 @@ else
 <!-- skip / replay -->
 <button type="button" class="skip" id="skipBtn">Skip intro <span>⏭</span></button>
 <button type="button" class="replay" id="replayBtn" title="Replay intro" aria-label="Replay intro">↻</button>
+<partial name="_LoginIntroControls" />
 
 
 <!-- success overlay -->
@@ -249,7 +250,7 @@ else
 </script>
 <script src="@Asset("../components/site-validation.js", "components/site-validation.js")"></script>
 <script src="@Asset("../seller/stockmind_seller_center/store-profile-data.js?v=store-category-filter-1", "seller/stockmind_seller_center/store-profile-data.js?v=store-category-filter-1")"></script>
-<script src="@Asset("login.js?v=auth-3", "login/login.js?v=auth-3")"></script>
-<script src="@Asset("../components/language.js?v=photo-editor-1", "components/language.js?v=photo-editor-1")"></script>
+    <script src="@Asset("login.js?v=intro-4", "login/login.js?v=intro-4")"></script>
+<script src="@Asset("../components/language.js?v=photo-editor-2", "components/language.js?v=photo-editor-2")"></script>
 </body>
 </html>

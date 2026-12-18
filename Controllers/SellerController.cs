@@ -282,6 +282,15 @@ public sealed partial class SellerController(StockMindDb db, IWebHostEnvironment
     public async Task<IActionResult> Sales() => View("~/Views/Preview/seller/stockmind_seller_center/seller-orders.cshtml", await db.OrderItems.Include(i => i.Order)
         .Where(i => i.Seller.UserId == UserId).OrderByDescending(i => i.Order.CreatedAt).Take(100).ToListAsync());
 
+    [HttpGet]
+    public async Task<IActionResult> SaleDetails(string orderNumber, CancellationToken cancellationToken)
+    {
+        var items = await db.OrderItems.AsNoTracking().Include(i => i.Order)
+            .Where(i => i.Seller.UserId == UserId && i.Order.OrderNumber == orderNumber)
+            .OrderBy(i => i.ListingId).ThenBy(i => i.OrderItemId).ToListAsync(cancellationToken);
+        return items.Count == 0 ? NotFound() : View(items);
+    }
+
     public async Task<IActionResult> StoreProfile()
     {
         var seller = await db.SellerProfiles.SingleAsync(s => s.UserId == UserId);

@@ -15,6 +15,7 @@ const title      = document.getElementById("loginType");
 const rolesBox   = document.getElementById("roles");
 const loginForm  = document.getElementById("loginForm");
 const databaseRole = loginForm.elements.RequestedRole;
+const googleRole = document.getElementById("googleRequestedRole");
 const emailInput = document.getElementById("email");
 const passInput  = document.getElementById("password");
 const loginBtn   = document.getElementById("loginBtn");
@@ -32,6 +33,7 @@ function setRole(newRole, animate = true) {
 
     role = newRole;
     if (databaseRole && animate) databaseRole.value = newRole ? newRole.toLowerCase() : "";
+    if (googleRole) googleRole.value = newRole ? newRole.toLowerCase() : "";
 
     buyer.classList.toggle("active", newRole === "Buyer");
     seller.classList.toggle("active", newRole === "Seller");
@@ -58,6 +60,12 @@ function setRole(newRole, animate = true) {
 
 buyer.addEventListener("click",  () => setRole("Buyer"));
 seller.addEventListener("click", () => setRole("Seller"));
+
+document.querySelector(".google-choice-form")?.addEventListener("submit", event => {
+    if (role) return;
+    event.preventDefault();
+    showError("Choose Buyer or Seller before continuing with Google.");
+});
 
 /* role coming from the home page (?role=seller or localStorage) */
 
@@ -651,14 +659,22 @@ function fxLoop() {
    box arrives → shakes → opens → form pops out → done
 ===================================================== */
 
-let timers = [];
+let timers = window.__stockMindIntroTimers || (window.__stockMindIntroTimers = []);
 
-function at(ms, fn) { timers.push(setTimeout(fn, ms)); }
+function at(ms, fn) {
+    timers.push(setTimeout(() => {
+        if (!body.classList.contains("done")) fn();
+    }, ms));
+}
 
 function finish(instant) {
+    if (window.stockMindFinishIntro) {
+        window.stockMindFinishIntro(instant);
+        return;
+    }
 
     timers.forEach(clearTimeout);
-    timers = [];
+    timers.length = 0;
 
     body.classList.remove("shake");
     body.classList.remove("belt-paused");
@@ -672,6 +688,7 @@ function finish(instant) {
 }
 
 function runIntro() {
+    if (body.classList.contains("done")) return;
 
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
         document.querySelector(".login-success, .form-error.show") || new URLSearchParams(location.search).has("notice")) {

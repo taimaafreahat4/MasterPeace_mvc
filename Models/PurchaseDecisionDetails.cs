@@ -10,12 +10,19 @@ public sealed class PurchasePlanningInput
 {
     [Required] public PurchaseChannel? Channel { get; set; }
     [Required, Range(0, 100000)] public decimal? InboundTotal { get; set; }
+    [Range(0, 100000)] public decimal? CustomsTotal { get; set; }
+    [Range(0, 100000)] public decimal? TaxesTotal { get; set; }
+    [Range(0, 100000)] public decimal? PackagingTotal { get; set; }
+    [Range(1, 100000)] public int? MinimumOrderQuantity { get; set; }
+    [Range(0, 100)] public decimal? QuantityDiscountPercent { get; set; }
+    [StringLength(20)] public string? PaymentTerms { get; set; }
+    [Range(0, 365)] public int? PaymentDays { get; set; }
     // Read historical analyses whose JSON used the former per-unit property name.
     [JsonPropertyName("inboundPerUnit"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public decimal? LegacyInboundPerUnit { get => null; init { if (!InboundTotal.HasValue) InboundTotal = value; } }
     [Range(0, 100000)] public decimal? DeliveryPerUnit { get; set; }
     [Range(0, 365)] public int? DeliveryDays { get; set; }
-    [Required, Range(0, 100)] public decimal? ReturnRatePercent { get; set; }
+    [Required, Range(0, 100)] public decimal? ReturnRatePercent { get; set; } = 5;
     [Range(0, 1000000)] public int? CurrentStockUnits { get; set; }
     [Range(0, 100000000)] public decimal? BuyingBudget { get; set; }
     [Range(0, 100000000)] public decimal? CashInSlowStock { get; set; }

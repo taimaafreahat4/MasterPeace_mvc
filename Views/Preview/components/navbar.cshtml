@@ -550,12 +550,12 @@ html[dir="rtl"] .profile-menu .menu-currency {
 .stockmind-nav #username { max-width: 9ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stockmind-nav :is(a,button):focus-visible { outline: 2px solid #c4aaff; outline-offset: 2px; }
 
-@@media (min-width: 861px) {
+@@media (min-width: 993px) {
     .stockmind-nav .nav-inner { width: min(1160px, calc(100% - 36px)); height: calc(100% - 4px); padding-inline: 22px; }
     .stockmind-nav .navbar-logo-image { width: 38px; height: 38px; }
 }
 
-@@media (max-width: 860px) {
+@@media (max-width: 992px) {
     .stockmind-nav .nav-inner { grid-template-columns: 1fr auto; width: calc(100% - 28px); padding-inline: 11px; }
     .stockmind-nav .navbar-logo { padding-right: 0; border-right: 0; }
     .stockmind-nav .mobile-menu {
@@ -739,7 +739,7 @@ html[dir="rtl"] .profile-menu .menu-currency {
     pointer-events: none;
 }
 .stockmind-nav #navActions .notification-count[hidden] { display: none; }
-@@media (max-width: 860px) {
+@@media (max-width: 992px) {
     .stockmind-nav .notification-panel { top: calc(100% + 9px); right: 0; width: 100%; }
 }
 @@media (max-height: 490px) {
@@ -929,4 +929,4 @@ html[dir="rtl"] .profile-menu .menu-currency {
     </div>
 </header>
 @await Html.PartialAsync("~/Views/Preview/components/customer-ai-launcher.cshtml")
-<script src="/github-assets/components/language.js?v=photo-editor-1"></script>
+<script src="/github-assets/components/language.js?v=photo-editor-2"></script>

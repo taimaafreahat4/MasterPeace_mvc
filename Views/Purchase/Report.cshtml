@@ -302,6 +302,7 @@
                 @if (decision is not null)
                 {
                     <div><dt>Inbound shipping for the full shipment</dt><dd>@Money(decision.Economics.InboundShipmentCost)</dd></div>
+                    <div><dt>Customs, taxes and packaging</dt><dd>@Money(decision.Inputs.CustomsTotal.GetValueOrDefault() + decision.Inputs.TaxesTotal.GetValueOrDefault() + decision.Inputs.PackagingTotal.GetValueOrDefault())</dd></div>
                     <div><dt>Shipping allocated per unit</dt><dd>@Money(decision.Economics.InboundPerUnit)</dd></div>
                     <div><dt>Platform fee per unit (@decision.Economics.PlatformRatePercent.ToString("N0")%)</dt><dd>@Money(decision.Economics.PlatformFeePerUnit)</dd></div>
                     <div><dt>Seller delivery cost per unit</dt><dd>@Money(decision.Economics.DeliveryPerUnit)</dd></div>

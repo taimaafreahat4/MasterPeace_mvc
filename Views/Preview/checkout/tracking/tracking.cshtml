@@ -20,6 +20,7 @@
     <link rel="stylesheet" href="@Asset("tracking.css?v=shipment-layout-1", "checkout/tracking/tracking.css?v=shipment-layout-1")">
     <link rel="stylesheet" href="@Asset("tracking-polish.css?v=shipment-layout-1", "checkout/tracking/tracking-polish.css?v=shipment-layout-1")">
     <link rel="stylesheet" href="/orders/delivery-schedule.css" asp-append-version="true">
+    <link rel="stylesheet" href="/orders/delivery-popup.css?v=1">
 </head>
 <body class="tracking-body">
     <div id="navbar-container">
@@ -30,6 +31,18 @@
     </div>
 
     <main class="tracking-page">
+        @if(Model is not null && User.IsInRole("buyer") && Model.BuyerId==long.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)!.Value)
+            && Model.OrderStatus is "delivered" or "shipped" or "out_for_delivery"){
+            <section class="receipt-cta">
+                <div class="receipt-cta__icon" aria-hidden="true"><i class="bi bi-patch-check"></i></div>
+                <div><strong>Confirm your delivery</strong><p>Review your order and sign securely after receiving it.</p></div>
+                <a class="tracking-primary-button" data-delivery-popup href="@Url.Action("Confirm", "Delivery", new { orderId = Model.OrderId })" data-popup-url="@Url.Action("Confirm", "Delivery", new { orderId = Model.OrderId, popup = true })">Confirm receipt · تأكيد الاستلام</a>
+            </section>
+            <dialog class="receipt-dialog" id="receipt-dialog" aria-labelledby="receipt-dialog-title">
+                <header class="receipt-dialog__header"><div><span>STOCKMIND</span><h2 id="receipt-dialog-title">Confirm receipt · تأكيد الاستلام</h2></div><button type="button" data-close-delivery aria-label="Close · إغلاق">×</button></header>
+                <iframe title="Confirm delivery · تأكيد الاستلام" data-delivery-frame></iframe>
+            </dialog>
+        }
         <a href="../../category/category.html" class="tracking-back" id="trackingBack">
             <i class="bi bi-arrow-left" aria-hidden="true"></i>
             <span id="trackingBackLabel">Back to marketplace</span>
@@ -109,5 +122,6 @@
     }
     @if (Model is null) { <script src="@Asset("tracking.js?v=shipment-layout-1", "checkout/tracking/tracking.js?v=shipment-layout-1")"></script> }
     else { <script src="@Url.Content("~/orders/order-refresh.js?v=delivery-1")" defer></script> }
+    <script src="/orders/delivery-popup.js?v=1" defer></script>
 </body>
 </html>

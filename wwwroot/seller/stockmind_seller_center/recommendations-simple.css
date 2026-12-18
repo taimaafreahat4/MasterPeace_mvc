@@ -1,0 +1,26 @@
+.rec-simple{gap:20px}
+.rec-simple .rd-hero{padding:clamp(20px,3vw,36px);border-radius:22px;background:linear-gradient(115deg,#0b1c38,#183469 60%,#5025af);gap:24px;grid-template-columns:minmax(0,1.2fr) minmax(240px,.75fr)}
+.rec-simple .rd-hero-copy{gap:10px}
+.rec-simple .rd-hero h1{color:#fff;max-width:24ch;font-size:clamp(1.9rem,3.5vw,3.2rem);letter-spacing:normal}
+.rec-simple .rd-hero .rd-eyebrow{color:#c5acff}
+.rec-simple .rd-hero-copy>p:last-child{color:#d3ddf5;font-size:1rem}
+.rec-simple .rd-scan{padding:18px;background:#fff;border-radius:16px;gap:9px}
+.rec-simple .rd-scan-icon{width:32px;height:32px}
+.rec-simple .rd-scan h2{font-size:1.25rem;margin:0 0 4px}
+.rec-simple .rd-scan p{font-size:.9rem;line-height:1.45}
+.rec-simple .rd-pills{gap:5px}
+.rec-simple .rd-pills li{font-size:.72rem}
+.rd-simple-details{padding:15px 20px}
+.rd-simple-details>summary{cursor:pointer;font-weight:750;color:#5433ae}
+.rd-simple-details>p{margin:10px 0;color:#536381;line-height:1.55}
+.rd-simple-details>.rd-section,.rd-simple-details>.rd-steps,.rd-simple-details>.rd-metrics{margin-top:15px}
+.rec-simple .rd-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+.rec-simple .rd-section-head h2{font-size:clamp(1.25rem,2vw,1.7rem)}
+.rec-simple .rd-bundle{border-radius:16px;box-shadow:0 4px 14px #1729520b}
+.rec-simple .rd-bundle-grid{gap:14px;align-items:start}
+.rec-simple .rd-stock-disclosure .rd-section{margin-top:16px}
+.rec-simple .rd-card-details{border-block:1px solid #e5e0ef;padding:9px 0}
+.rec-simple .rd-card-details>summary{cursor:pointer;color:#5634b1;font-size:.85rem;font-weight:700;margin-bottom:5px}
+.rec-simple .rd-section{scroll-margin-top:100px}
+@media(max-width:760px){.rec-simple .rd-hero{grid-template-columns:1fr}}
+@media(max-width:480px){.rec-simple .rd-metrics{grid-template-columns:1fr}}

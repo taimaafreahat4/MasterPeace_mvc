@@ -120,6 +120,7 @@ public sealed record RecommendationCenterPageModel(
     public IReadOnlyList<RecommendationActivity> Activity { get; init; } = [];
     public IReadOnlyDictionary<long, string?> ProductPhotos { get; init; } = new Dictionary<long, string?>();
     public bool HasDemoCatalog { get; init; }
+    public bool IncludesSimulatedSales { get; init; }
 }
 
 public sealed class SellerProductComplementForm
@@ -158,7 +159,12 @@ public sealed class BundleReviewForm
 public sealed record BundleReviewPage(string ProductName, string ComplementName, string LocationName,
     int ProductAvailable, int ProductReserved, int ComplementAvailable, int ComplementReserved,
     int ProductUnitsPerBundle, int ComplementUnitsPerBundle, string ConfirmedReason,
-    BundlePricing Pricing, BundleReviewForm Form);
+    BundlePricing Pricing, BundleReviewForm Form)
+{
+    public string? ProductPhotoUrl { get; init; }
+    public string? ComplementPhotoUrl { get; init; }
+    public int? MaximumBundles { get; init; }
+}
 
 public sealed class BulkListingReviewForm
 {

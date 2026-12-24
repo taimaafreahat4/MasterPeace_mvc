@@ -1,109 +1,104 @@
-# Stock Mind
+# StockMind
 
-### Multi-vendor marketplace and revenue management platform
+### Smarter inventory. Stronger business.
 
-[![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
-[![ASP.NET Core MVC](https://img.shields.io/badge/ASP.NET_Core-MVC-512BD4)](https://learn.microsoft.com/aspnet/core/)
-[![SQL Server](https://img.shields.io/badge/Database-SQL_Server-CC2927?logo=microsoftsqlserver&logoColor=white)](https://www.microsoft.com/sql-server)
+[![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/) ![ASP.NET Core MVC](https://img.shields.io/badge/ASP.NET_Core-MVC-512BD4) ![SQL Server](https://img.shields.io/badge/Database-SQL_Server-CC2927)
 
-Stock Mind is a multi-vendor commerce platform for browsing and purchasing products, managing seller storefronts, reviewing listings, tracking orders, and monitoring marketplace revenue. The application combines an ASP.NET Core MVC experience with a SQL Server-backed commerce and accounting system.
+StockMind is a multi-vendor marketplace and inventory decision platform. Buyers discover products and track orders. Sellers manage listings, stock and sales, then use explainable analysis to evaluate a new purchase, forecast demand and find a way to sell surplus. Administrators oversee approvals and marketplace operations.
 
-## Contents
+![StockMind home page](docs/media/home.png)
 
-- [Platform overview](#platform-overview)
-- [Features](#features)
-- [Roles and access](#roles-and-access)
-- [Technology stack](#technology-stack)
-- [Project structure](#project-structure)
-- [Requirements](#requirements)
-- [Getting started](#getting-started)
-- [Database setup](#database-setup)
-- [Administrator account](#administrator-account)
-- [Application routes](#application-routes)
-- [Security and deployment notes](#security-and-deployment-notes)
+## The problem and the solution
 
-## Platform overview
+Small merchants make connected decisions with scattered information: a supplier quote may hide the full cost of an order; sales history may not make future demand obvious; and slow-moving stock may sit without a clear next step. StockMind brings those records and workflows together so a seller can review the evidence before acting.
 
-Stock Mind supports three core workflows:
-
-1. **Buyers** discover approved products, manage a multi-item cart, place orders, and follow delivery updates.
-2. **Sellers** manage their stores, inventory, listings, orders, analysis tools, subscriptions, and financial statements.
-3. **Administrators** review stores and products, manage platform activity, oversee revenue, and communicate with sellers.
-
-Operational data—including accounts, products, inventory, carts, orders, shipments, payments, subscriptions, messages, commissions, and statements—is stored in SQL Server. MVC pages are rendered with Razor. A separate static preview mode is available for reviewing the interface without connecting to a database.
-
-## Features
-
-### Marketplace and checkout
-
-- Browse products by category, search listings, apply filters, sort results, and view product details.
-- Display approved and active listings in the marketplace. Newly submitted products remain pending until approved by an administrator.
-- Add multiple products to the cart, adjust quantities, remove items, and review totals before checkout.
-- Save order items and their prices, delivery details, payment records, and shipment status.
-- Track order progress and submit feedback after delivery.
-- Maintain a buyer dashboard and favorites list.
-
-### Seller workspace
-
-- Create a storefront and manage store details, product listings, photos, prices, and quantities.
-- Submit products for review; listings become visible in the marketplace only after administrative approval.
-- Manage inventory, surplus listings, incoming orders, and sales activity.
-- Use purchase evaluation and surplus recommendation tools based on store inputs and internal analysis rules.
-- Review subscription plans and payment status for seller tools.
-- View monthly statements with product sales, marketplace commission, seller earnings, and settlements.
-- Exchange support and account messages with administrators.
-
-### Administration and revenue reporting
-
-- Manage user accounts and seller stores.
-- Review and approve stores and product listings before publication.
-- Review orders, delivery progress, and payment records.
-- Filter reports by date range and order status, and export report data as CSV.
-- Review commission ledger entries, monthly seller statements, settlements, and adjustments.
-- Report marketplace sales and seller subscription revenue.
-- Manage support messages and seller communications.
-
-Marketplace commission is calculated on the server and recorded in the accounting ledger. Orders currently use cash on delivery. Seller subscription payments follow a manual review workflow; this repository does not include a production card-payment provider.
-
-## Roles and access
-
-| Role | Primary access |
+| Merchant question | StockMind workflow |
 | --- | --- |
-| Visitor | Public pages, categories, and approved marketplace listings |
-| Buyer | Cart, checkout, orders, profile, and feedback |
-| Seller | Store workspace, listings, inventory, orders, analysis tools, subscriptions, finance, and seller communications |
-| Administrator | User and store management, product approvals, orders, reports, and communications |
+| **Should I buy this new product?** | Enter the product, supplier quote, selling price, costs, timing and demand evidence. Review landed cost, margin, recovery units and an explained recommendation. |
+| **How much might I sell?** | Forecast demand from recorded delivered sales for a selected location and 7, 30, 60 or 90 day period, alongside available stock and stated assumptions. |
+| **What should I do with surplus?** | Review pricing and demand signals, consider discounts or complementary products, and confirm a bundle for publication. |
+| **How do customers find the right offer?** | Browse the marketplace or ask the catalog-aware assistant in natural language, including product and image-based questions. |
 
-Authorization is enforced on the server for protected requests. Visitors can browse the marketplace, while confirming a purchase requires an account. Submitting a product does not publish it; the listing must pass administrative review first.
+Recommendations support the merchant's decision. Calculated figures and their inputs remain visible, and a forecast depends on the quality of recorded sales.
 
-## Technology stack
+## Explore the project
 
-- **.NET 10** and **ASP.NET Core MVC** for application hosting and request handling.
-- **Razor Views** for server-rendered application pages.
-- **Entity Framework Core 10** with the **SQL Server** provider for database access.
-- **HTML, CSS, and JavaScript** for marketplace, seller, and administration interfaces.
-- Cookie authentication with role and account state checked against the database.
+- [**Project presentation**](docs/StockMind_Project_Presentation_English_Professional_Complete.pptx) — a 10-slide English overview of the merchant problem, the solution and the main AI ideas.
+- [**Project documentation**](docs/StockMind_Project_Documentation_Condensed.docx) — the condensed graduation project report with requirements, architecture and workflows.
+- [**Customer AI setup**](CUSTOMER_AI_SETUP.md) — assistant capabilities and provider configuration.
 
-## Project structure
+## Main capabilities
+
+### For buyers
+
+- Search and filter approved marketplace offers, including bundles.
+- Use a cart and checkout, then view orders, delivery progress and invoices.
+- Ask the AI assistant about real catalog items and navigate to relevant offers.
+
+### For sellers
+
+- Manage a storefront, product photos, listings, branch inventory, incoming orders and sales.
+- Evaluate a proposed purchase using product and quote details, with costs, margin and a reasoned recommendation.
+- Forecast demand from delivered sales and compare it with available inventory.
+- Review surplus recommendations, pair complementary products and confirm bundle offers.
+- Review monthly earnings, marketplace commission, statements and settlements.
+- Optionally improve a product photo's background and lighting before using it in an analysis.
+
+### For administrators
+
+- Review seller and product approvals, orders and delivery activity.
+- Monitor marketplace reports, finance records and support conversations.
+
+## Screenshots
+
+| Marketplace | Seller AI tools |
+| --- | --- |
+| <img src="docs/media/marketplace.png" alt="StockMind marketplace and categories" width="500"> | <img src="docs/media/seller_tools.png" alt="Purchase analysis, recommendations and demand forecast tools" width="500"> |
+| Bundle review | AI assistant |
+| <img src="docs/media/bundle_review.png" alt="Seller reviewing the products and price in a bundle" width="500"> | <img src="docs/media/chatbot.png" alt="StockMind assistant answering a user question" width="500"> |
+
+## How a decision becomes an action
 
 ```text
-Controllers/       MVC controllers and marketplace, seller, and admin workflows
-Data/              EF Core context, accounting services, and maintenance jobs
-Models/            View models, forms, and database entities
-Migrations/        EF Core migrations and model snapshot
-Views/             Razor pages and shared layouts/components
-wwwroot/           Application CSS, JavaScript, and public assets
-PreviewAssets/     Static interface preview pages and their assets
-Database/          SQL setup scripts and database restore utility
-docs/proposals/    Additive revenue and messaging schema script
+Supplier quote or sales records
+            ↓
+Cost, margin, demand and availability calculations
+            ↓
+AI-supported explanation or suggestion
+            ↓
+Merchant reviews and decides
+            ↓
+Listing, purchase plan, bundle or stock action
+```
+
+Core commerce rules, stock reservations and payment verification run on the server. AI assists with explanation, discovery and suggestions; it does not replace those checks.
+
+## Technology and project structure
+
+| Layer | Technologies and responsibility |
+| --- | --- |
+| Web application | .NET 10, ASP.NET Core MVC, Razor, HTML, CSS and JavaScript |
+| Data | Entity Framework Core 10 and SQL Server |
+| AI | Configured customer AI providers; optional local Ollama for seller analysis; local ONNX background removal for product photos |
+| Operations | Role-based access, server-side validation, order and inventory records, reports and PDF output |
+
+```text
+Controllers/      MVC routes and workflows
+Services/         Business rules, AI integrations and reports
+Data/             EF Core context and data services
+Models/           Entities and view models
+Views/            Razor pages and shared components
+wwwroot/          Public styles, scripts and assets
+Database/         SQL setup and restore scripts
+docs/             Project files and README screenshots
 ```
 
 ## Requirements
 
-- .NET 10 SDK.
-- SQL Server with permission to access and update the application database.
-- `sqlcmd` for restoring a database backup or applying SQL setup scripts.
-- Visual Studio 2022 with .NET 10 support is optional for IDE-based development.
+- .NET 10 SDK and a SQL Server instance for the database-backed application.
+- `sqlcmd` when restoring a backup or applying the SQL setup scripts.
+- Optional AI, email and payment providers require their own configuration and credentials.
+
 
 ## Getting started
 
@@ -269,8 +264,8 @@ Protected routes may require authentication and a specific role.
 - Store connection strings in User Secrets locally and in a protected secret manager or environment variables in deployed environments.
 - Use HTTPS and a least-privilege SQL Server identity in production.
 - Verify the target database and retain a backup before applying schema changes to an existing environment.
-- Payment and subscription flows are manual or development-oriented; no production payment gateway is configured here.
-- Analysis tools provide estimates based on application data and internal rules. They do not connect to a live external market-data service.
+- Online payment and subscription flows require configured provider credentials and should be verified in the target environment.
+- Analysis tools provide estimates based on entered data and recorded activity; they do not guarantee sales or use a live external market-data feed.
 
 ## Repository
 

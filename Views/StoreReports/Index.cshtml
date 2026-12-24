@@ -1,85 +1,99 @@
 @model StockMind.Models.StoreReportsPage
 @{
-    ViewData["Title"] = "Store Reports & Analytics";
-    var peak = Math.Max(1m, Model.MonthlyRevenue.Select(x => x.Sales).DefaultIfEmpty().Max());
+    ViewData["Title"] = "Store reports";
+    var from = Model.Filters.From.ToString("yyyy-MM-dd");
+    var to = Model.Filters.To.ToString("yyyy-MM-dd");
+    string Money(decimal value) => $"JOD {value:N2}";
 }
 
-<div id="store-report" data-snapshot-url="@Url.Action("Snapshot", "StoreReports")" data-refresh-seconds="60">
-<div class="report-print-brand" aria-hidden="true"><strong>Stock Mind</strong><span>Marketplace revenue report</span></div>
-<header class="page-header report-page-header">
-    <div>
-        <span class="admin-page-eyebrow">REVENUE MANAGEMENT</span>
-        <h1>Store reports</h1>
-        <p>Track approved stores, paid marketplace sales, commission, seller earnings, and subscription revenue.</p>
-        <small class="report-update-note"><span class="bi bi-info-circle" aria-hidden="true"></span>New sales appear after delivery and payment confirmation are recorded.</small>
-    </div>
-    <div class="report-header-actions"><div class="report-live-status" role="status"><span class="report-live-dot"></span><span>Live report</span><small>Refreshes every 60 seconds</small><small>Last updated <time id="report-last-updated">—</time></small></div><button class="report-button report-button-light report-refresh-button" type="button" id="report-refresh"><span class="bi bi-arrow-clockwise" aria-hidden="true"></span>Refresh now</button><button class="report-button report-pdf-button" type="button" onclick="window.print()"><span class="bi bi-file-earmark-pdf" aria-hidden="true"></span>Download PDF</button></div>
-</header>
-
-<form class="controls report-filters" method="get" aria-label="Filter store reports">
-    <div class="report-filter-intro">
-        <span class="report-filter-icon"><span class="bi bi-calendar3" aria-hidden="true"></span></span>
-        <div><strong>Report period</strong><small>Select dates and order status to update the report.</small></div>
-    </div>
-    <div class="report-filter-controls">
-        <label for="report-from">From<input id="report-from" type="date" name="from" value="@Model.Filters.From.ToString("yyyy-MM-dd")"></label>
-        <label for="report-to">To<input id="report-to" type="date" name="to" value="@Model.Filters.To.ToString("yyyy-MM-dd")"></label>
-        <label for="report-status">Order status<select id="report-status" name="orderStatus"><option value="">All paid orders</option>@foreach (var status in new[] { "processing", "shipped", "delivered", "cancelled" }) { <option value="@status" selected="@(Model.Filters.OrderStatus == status)">@status</option> }</select></label>
-        <div class="report-filter-actions">
-            <button class="report-button" type="submit"><span class="bi bi-funnel" aria-hidden="true"></span>Apply filters</button>
-            <a class="report-button report-button-light" asp-action="Export" asp-route-from="@Model.Filters.From.ToString("yyyy-MM-dd")" asp-route-to="@Model.Filters.To.ToString("yyyy-MM-dd")" asp-route-orderStatus="@Model.Filters.OrderStatus"><span class="bi bi-download" aria-hidden="true"></span>Export CSV</a>
+<div id="store-report" class="simple-store-report"
+     data-snapshot-url="@Url.Action("Snapshot", "StoreReports")" data-refresh-seconds="60"
+     data-from="@from" data-to="@to" data-order-status="@Model.Filters.OrderStatus">
+    <div class="report-print-brand" aria-hidden="true"><strong>Stock Mind</strong><span>Marketplace revenue report</span></div>
+    <header class="simple-report-heading">
+        <div>
+            <h1>Store reports</h1>
+            <p>Review paid sales and commissions by store.</p>
         </div>
-    </div>
-</form>
-
-<section class="stats report-stats" aria-label="Marketplace totals">
-    <article class="stat-card"><div class="icon"><i class="bi bi-shop" aria-hidden="true"></i></div><div class="report-stat-copy"><p>Registered stores</p><h2 data-report-value="storeCount">@Model.StoreCount</h2><small data-report-note="stores">@Model.ActiveStores approved · @Model.PendingStores pending</small></div></article>
-    <article class="stat-card"><div class="icon"><i class="bi bi-box-seam" aria-hidden="true"></i></div><div class="report-stat-copy"><p>Active products</p><h2 data-report-value="productCount">@Model.ProductCount</h2><small data-report-note="inventory">@Model.AvailableUnits.ToString("N0") available units</small></div></article>
-    <article class="stat-card"><div class="icon"><i class="bi bi-currency-exchange" aria-hidden="true"></i></div><div class="report-stat-copy"><p>Net paid product sales</p><h2 data-report-value="sales">JOD @Model.NetProductSales.ToString("N2")</h2><small data-report-note="orders">@Model.PaidOrders paid orders · @Model.SoldUnits sold units</small></div></article>
-    <article class="stat-card"><div class="icon"><i class="bi bi-percent" aria-hidden="true"></i></div><div class="report-stat-copy"><p>Accrued marketplace commission</p><h2 data-report-value="commission">JOD @Model.Commission.ToString("N2")</h2><small>30% of eligible ledgered sales</small></div></article>
-    <article class="stat-card"><div class="icon"><i class="bi bi-stars" aria-hidden="true"></i></div><div class="report-stat-copy"><p>Verified AI subscription revenue</p><h2 data-report-value="subscriptions">JOD @Model.AiSubscriptionRevenue.ToString("N2")</h2><small>Demo payments excluded</small></div></article>
-</section>
-
-<section class="report-panel report-revenue-panel" id="report-revenue">
-    <div class="report-panel-heading">
-        <div><span class="toolbar-eyebrow">ACTUAL LEDGER ACTIVITY</span><h2>Monthly platform income</h2><p>Sales and commission are shown separately from paid subscription revenue.</p></div>
-        <span class="report-panel-period"><span class="bi bi-calendar-range" aria-hidden="true"></span>@Model.Filters.From.ToString("MMM d, yyyy") – @Model.Filters.To.ToString("MMM d, yyyy")</span>
-    </div>
-    @if (Model.MonthlyRevenue.Count == 0)
-    {
-        <div class="report-empty-state" role="status"><span class="bi bi-graph-up" aria-hidden="true"></span><strong>No paid activity for this period</strong><p>Try a wider date range to see marketplace sales and commission trends.</p></div>
-    }
-    else
-    {
-        <div class="report-chart" id="report-chart" role="img" aria-label="Monthly net sales and commission chart">
-            @foreach (var point in Model.MonthlyRevenue)
-            {
-                var height = Math.Max(4, (double)(point.Sales / peak * 100));
-                <div class="report-chart-column" title="@point.Label: JOD @point.Sales.ToString("N2") net sales, JOD @point.Commission.ToString("N2") commission, JOD @point.SubscriptionRevenue.ToString("N2") subscriptions">
-                    <div class="report-bar" style="height:@height.ToString("0", System.Globalization.CultureInfo.InvariantCulture)%"><i style="height:@(point.Sales == 0 ? 0 : (point.Commission / point.Sales * 100).ToString("0", System.Globalization.CultureInfo.InvariantCulture))%"></i></div>
-                    <small>@point.Label</small>
-                </div>
-            }
+        <div class="report-header-actions">
+            <a class="report-button report-button-light" asp-action="Export" asp-route-from="@from" asp-route-to="@to" asp-route-orderStatus="@Model.Filters.OrderStatus">
+                <i class="bi bi-download" aria-hidden="true"></i> Export CSV
+            </a>
+            <button class="report-button report-pdf-button" type="button" onclick="window.print()">
+                <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Download PDF
+            </button>
         </div>
-        <div class="report-legend"><span><i class="legend-sales"></i>Net product sales</span><span><i class="legend-commission"></i>30% commission portion</span><span>Subscription revenue is listed separately by store</span></div>
-    }
-</section>
+    </header>
 
-<section class="table-container report-table-container">
-    <div class="table-header"><div><span class="toolbar-eyebrow">SELLER PERFORMANCE</span><h2>All stores</h2><p>Revenue is based on recorded eligible commission entries for the selected period.</p></div><span class="report-store-count">@Model.Stores.Count @(Model.Stores.Count == 1 ? "store" : "stores")</span></div>
-    <div class="table-wrap">
-        <table><thead><tr><th>Store / seller</th><th>Status</th><th>Products</th><th>Inventory</th><th>Sold</th><th>Paid orders</th><th>Net sales</th><th>30% commission</th><th>Seller 70%</th><th>Commission due</th><th>AI revenue</th><th>Report</th></tr></thead><tbody id="report-stores">
-        @foreach (var store in Model.Stores)
-        {
-            <tr><td><strong>@store.StoreName</strong><small>@store.SellerName · @store.Email</small></td><td><span class="report-status">@store.VerificationStatus</span></td><td>@store.ProductCount</td><td>@store.AvailableUnits.ToString("N0")</td><td>@store.SoldUnits.ToString("N0")</td><td>@store.PaidOrders</td><td>JOD @store.NetProductSales.ToString("N2")</td><td>JOD @store.Commission.ToString("N2")</td><td>JOD @store.SellerEarnings.ToString("N2")</td><td>JOD @store.OutstandingCommission.ToString("N2")</td><td>JOD @store.AiSubscriptionRevenue.ToString("N2")</td><td><a class="report-link" asp-action="Store" asp-route-id="@store.SellerId" asp-route-from="@Model.Filters.From.ToString("yyyy-MM-dd")" asp-route-to="@Model.Filters.To.ToString("yyyy-MM-dd")" asp-route-orderStatus="@Model.Filters.OrderStatus">View report <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a></td></tr>
-        }
-        </tbody></table>
-    </div>
-    @if (Model.Stores.Count == 0)
-    {
-        <div class="report-empty-state report-empty-table" role="status"><span class="bi bi-shop-window" aria-hidden="true"></span><strong>No stores found</strong><p>There are no registered stores in the current database.</p></div>
-    }
-</section>
-<footer class="report-print-footer"><span>Stock Mind · Marketplace revenue report</span><span>Generated <time id="report-print-date">@DateTime.Now.ToString("yyyy-MM-dd HH:mm")</time></span></footer>
+    <form class="simple-report-filters" method="get" aria-label="Filter store reports">
+        <label for="report-from">From<input id="report-from" type="date" name="from" value="@from"></label>
+        <label for="report-to">To<input id="report-to" type="date" name="to" value="@to"></label>
+        <label for="report-status">Order status
+            <select id="report-status" name="orderStatus">
+                <option value="">All paid orders</option>
+                @foreach (var status in new[] { "processing", "shipped", "delivered", "cancelled" })
+                {
+                    <option value="@status" selected="@(Model.Filters.OrderStatus == status)">@status</option>
+                }
+            </select>
+        </label>
+        <button class="report-button" type="submit">Apply filters</button>
+    </form>
+
+    <section class="simple-report-sheet" aria-labelledby="simple-report-title">
+        <div class="simple-report-summary">
+            <h2 id="simple-report-title">Financial summary</h2>
+            <dl class="simple-report-totals">
+                <div><dt>Net paid product sales</dt><dd data-report-value="sales">@Money(Model.NetProductSales)</dd></div>
+                <div><dt>Platform commission · 30%</dt><dd data-report-value="commission">@Money(Model.Commission)</dd></div>
+                <div><dt>Verified AI subscription revenue</dt><dd data-report-value="subscriptions">@Money(Model.AiSubscriptionRevenue)</dd></div>
+            </dl>
+            <p class="simple-report-note">Sales appear after delivery and payment confirmation.</p>
+        </div>
+
+        <div class="simple-report-list-heading">
+            <div>
+                <h2>All stores <span class="simple-report-store-count">(<span data-report-value="storeCount">@Model.Stores.Count</span>)</span></h2>
+                <p>Open a store report for transactions, monthly statements and settlements.</p>
+            </div>
+            <button class="simple-report-refresh" type="button" id="report-refresh" aria-label="Refresh now" title="Refresh now">
+                <i class="bi bi-arrow-clockwise" aria-hidden="true"></i><span>Refresh now</span>
+            </button>
+        </div>
+        <div class="simple-report-table-wrap" role="region" aria-label="Store financial reports" tabindex="0">
+            <table class="simple-report-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Store / seller</th>
+                        <th scope="col">Net sales</th>
+                        <th scope="col">30% commission</th>
+                        <th scope="col">Seller 70%</th>
+                        <th scope="col">Commission due</th>
+                        <th scope="col">Report</th>
+                    </tr>
+                </thead>
+                <tbody id="report-stores">
+                    @foreach (var store in Model.Stores)
+                    {
+                        <tr>
+                            <td><strong>@store.StoreName</strong><small>@store.SellerName</small></td>
+                            <td class="simple-report-money">@Money(store.NetProductSales)</td>
+                            <td class="simple-report-money">@Money(store.Commission)</td>
+                            <td class="simple-report-money">@Money(store.SellerEarnings)</td>
+                            <td class="simple-report-money @(store.OutstandingCommission > 0 ? "is-due" : "")">@Money(store.OutstandingCommission)</td>
+                            <td><a class="report-link" asp-action="Store" asp-route-id="@store.SellerId" asp-route-from="@from" asp-route-to="@to" asp-route-orderStatus="@Model.Filters.OrderStatus">View report</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <p id="report-empty" class="simple-report-empty" hidden="@(Model.Stores.Count != 0)">No stores found</p>
+        </div>
+        <div class="simple-report-footnote">
+            <p>Commission due is the unpaid balance of the monthly statements covered by these dates.</p>
+            <p class="simple-report-updated" role="status"><span>Last updated</span> <time id="report-last-updated">—</time></p>
+            <p class="simple-report-error" role="status">Refresh failed. Showing the last available report.</p>
+        </div>
+    </section>
+    <footer class="report-print-footer"><span>Stock Mind · Marketplace revenue report</span><span>Generated <time id="report-print-date">@DateTime.Now.ToString("yyyy-MM-dd HH:mm")</time></span></footer>
 </div>
 <script src="~/admin/store-reports/store-reports.js" asp-append-version="true"></script>

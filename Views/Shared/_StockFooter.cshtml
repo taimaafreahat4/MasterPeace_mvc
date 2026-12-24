@@ -1,9 +1,9 @@
 @{
-    var startUrl = User.IsInRole("seller") ? "/Seller"
-        : User.IsInRole("admin") ? "/Admin"
-        : User.IsInRole("buyer") ? "/Buyer" : "/login/signup.html";
-    var sellUrl = User.IsInRole("seller") ? "/Seller/Listings?add=true" : "/login/signup.html?role=seller";
-    var featuresUrl = User.IsInRole("seller") ? "/Seller/Tools" : "/home/index.html#about";
+    var startUrl = User.IsInRole("seller") ? "/Seller/Index"
+        : User.IsInRole("admin") ? "/Admin/Index"
+        : User.IsInRole("buyer") ? "/Buyer/Index" : "/Account/Register";
+    var sellUrl = User.IsInRole("seller") ? "/Seller/Listings?add=true" : "/Account/Register?role=seller";
+    var featuresUrl = User.IsInRole("seller") ? "/Seller/Tools" : "/Home/Index#about";
 }
 <footer class="site-footer sm-footer" id="contact">
     <div class="sm-footer__shell">
@@ -13,14 +13,14 @@
                 <p data-i18n="Forecast demand, manage stock and trade surplus with confidence.">Forecast demand, manage stock and trade surplus with confidence.</p>
             </div>
             <div class="sm-footer__actions">
-                <a href="/category/category.html" data-i18n="Explore Marketplace">Explore Marketplace</a>
+                <a href="/Market/Index" data-i18n="Explore Marketplace">Explore Marketplace</a>
                 <a href="@startUrl" data-i18n="Get Started">Get Started</a>
             </div>
         </div>
 
         <div class="sm-footer__columns">
             <div class="sm-footer__brand">
-                <a class="sm-footer__logo" href="/home/index.html" aria-label="StockMind home" data-i18n-aria="StockMind home" dir="ltr">
+                <a class="sm-footer__logo" href="/Home/Index" aria-label="StockMind home" data-i18n-aria="StockMind home" dir="ltr">
                     <svg viewBox="0 0 84 84" aria-hidden="true" fill="none">
                         <rect width="84" height="84" rx="22" fill="#6d28d9"/>
                         <path d="M42 17 64 29.5v25L42 67 20 54.5v-25L42 17Zm0 50V42L20 29.5M42 42l22-12.5" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/>
@@ -40,18 +40,18 @@
 
             <nav class="sm-footer__column" aria-labelledby="footer-company">
                 <h3 id="footer-company" class="sm-footer__label keep-ui-type" data-i18n="Company">Company</h3>
-                <a href="/home/about.html#our-idea" data-i18n="About">About</a>
-                <a href="/home/index.html#categories" data-i18n="Categories">Categories</a>
-                <a href="/home/about.html#how-it-works" data-i18n="How It Works">How It Works</a>
-                <a href="/home/feedback.html" data-i18n="Feedback">Feedback</a>
+                <a href="/Home/About#our-idea" data-i18n="About">About</a>
+                <a href="/Home/Index#categories" data-i18n="Categories">Categories</a>
+                <a href="/Home/Index#steps" data-i18n="How It Works">How It Works</a>
+                <a href="/Home/Feedback" data-i18n="Feedback">Feedback</a>
             </nav>
 
             <nav class="sm-footer__column" aria-labelledby="footer-platform">
                 <h3 id="footer-platform" class="sm-footer__label keep-ui-type" data-i18n="Platform">Platform</h3>
-                <a href="/category/category.html" data-i18n="Buy Products">Buy Products</a>
+                <a href="/Market/Index" data-i18n="Buy Products">Buy Products</a>
                 <a href="@sellUrl" data-i18n="Sell Your Stock">Sell Your Stock</a>
                 <a href="@featuresUrl" data-i18n="AI Features">AI Features</a>
-                <a href="/home/contact.html" data-i18n="Contact Us">Contact Us</a>
+                <a href="/Home/Contact" data-i18n="Contact Us">Contact Us</a>
             </nav>
         </div>
 
@@ -92,9 +92,9 @@
         <div class="sm-footer__legal">
             <p>© @DateTime.UtcNow.Year <bdi>StockMind</bdi>. <span data-i18n="All rights reserved.">All rights reserved.</span></p>
             <div>
-                <a href="/home/policies.html#privacy" data-i18n="Privacy Policy">Privacy Policy</a>
-                <a href="/home/policies.html#terms" data-i18n="Terms of Service">Terms of Service</a>
-                <a href="/home/help.html" data-i18n="Help">Help</a>
+                <a href="/Home/Policies#privacy" data-i18n="Privacy Policy">Privacy Policy</a>
+                <a href="/Home/Policies#terms" data-i18n="Terms of Service">Terms of Service</a>
+                <a href="/Home/Help" data-i18n="Help">Help</a>
             </div>
         </div>
     </div>

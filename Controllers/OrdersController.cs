@@ -13,7 +13,7 @@ public sealed class OrdersController(StockMindDb db, BusinessCalendar calendar) 
 
     public async Task<IActionResult> Index() => View(await Orders.OrderByDescending(o => o.CreatedAt).Take(100).ToListAsync());
 
-    [Authorize(Roles = "admin"), HttpGet("/admin/orders/orders.html")]
+    [Authorize(Roles = "admin"), HttpGet]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> AdminList(bool rowsOnly = false, CancellationToken cancellationToken = default)
     {

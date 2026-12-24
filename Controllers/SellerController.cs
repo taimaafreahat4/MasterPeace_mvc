@@ -75,7 +75,7 @@ public sealed partial class SellerController(StockMindDb db, IWebHostEnvironment
             {
                 Id = product.ProductId, Name = product.ProductName, Description = product.Description,
                 CategoryId = product.CategoryId, Condition = product.ProductCondition ?? "New",
-                Price = listing?.UnitPrice ?? listing?.LotPrice ?? 0, Quantity = product.Inventory?.AvailableQuantity ?? 0,
+                Price = listing is null ? 0 : Commerce.UnitPrice(listing), Quantity = product.Inventory?.AvailableQuantity ?? 0,
                 Minimum = listing?.MinOrderQuantity ?? 1, WholeLot = listing?.SellingMethod == "whole_lot",
                 LotUnits = listing?.LotUnits, ReorderLevel = product.Inventory?.ReorderLevel ?? 0,
                 ImageUrl = null
@@ -95,7 +95,7 @@ public sealed partial class SellerController(StockMindDb db, IWebHostEnvironment
         q = q?.Trim();
         offer = offer is "regular" or "whole_lot" ? offer : null;
         var otherStores = scope == "market" && form is null;
-        status = !otherStores && (status is "approved" or "pending" or "out-of-stock") ? status : null;
+        status = !otherStores && (status is "approved" or "pending" or "out-of-stock" or "slow") ? status : null;
 
         var own = db.Listings.AsNoTracking().Include(l => l.Product.Category).Include(l => l.Product.Seller)
             .Include(l => l.Product.ProductImages.Where(i => i.IsPrimary))
@@ -108,7 +108,11 @@ public sealed partial class SellerController(StockMindDb db, IWebHostEnvironment
                 ? l.LotUnits <= l.ListingQuantity && l.LotUnits <= l.Product.Inventory.AvailableQuantity - l.Product.Inventory.ReservedQuantity
                 : l.MinOrderQuantity <= l.ListingQuantity && l.MinOrderQuantity <= l.Product.Inventory.AvailableQuantity - l.Product.Inventory.ReservedQuantity));
         var listings = otherStores ? available : own;
-        if (selectedCategory != 0) listings = listings.Where(l => l.Product.CategoryId == selectedCategory);
+        if (selectedCategory != 0)
+        {
+            var categoryIds = CategoryTree.Descendants(categories, selectedCategory);
+            listings = listings.Where(l => categoryIds.Contains(l.Product.CategoryId));
+        }
         if (!string.IsNullOrWhiteSpace(q))
         {
             listings = listings.Where(l => l.Product.ProductName.Contains(q) ||
@@ -136,7 +140,12 @@ public sealed partial class SellerController(StockMindDb db, IWebHostEnvironment
                 availableUnits = Math.Min(availableUnits, branchUnits.GetValueOrDefault((listing.ProductId, branchId)));
             return new SellerListingCard(listing, storeUnits, availableUnits);
         }).ToList();
-        if (form is { Id: 0 }) form.CategoryId = storeCategory!.CategoryId;
+        if (status == "slow")
+        {
+            var stockRows = await CustomerAIService.ReadStockAsync(db, seller.SellerId, rows.Select(l => l.Product), HttpContext.RequestAborted);
+            ViewData["SlowProducts"] = stockRows.Where(row => row.Slow).Select(row => row.Product.ProductId).ToHashSet();
+        }
+        if (form is { Id: 0, CategoryId: 0 }) form.CategoryId = storeCategory!.CategoryId;
         var productCategory = form is null ? null
             : await db.Categories.AsNoTracking().SingleOrDefaultAsync(c => c.CategoryId == form.CategoryId);
         if (photo != PhotoUrl(form?.Id ?? 0) && (photo is null || !SafeImage(photo))) photo = null;
@@ -160,6 +169,7 @@ public sealed partial class SellerController(StockMindDb db, IWebHostEnvironment
         if (storeCategory is null) return RedirectToAction(nameof(StoreProfile));
 
         Product? existingProduct = null;
+        var validCategory = true;
         if (form.Id != 0)
         {
             existingProduct = await Products.AsNoTracking().SingleOrDefaultAsync(p => p.ProductId == form.Id && p.Status != "archived");
@@ -170,16 +180,19 @@ public sealed partial class SellerController(StockMindDb db, IWebHostEnvironment
         }
         else
         {
-            // New products always belong to the category selected in the store profile.
-            form.CategoryId = storeCategory.CategoryId;
+            if (form.CategoryId == 0) form.CategoryId = storeCategory.CategoryId;
+            validCategory = CategoryTree.Descendants(categories, storeCategory.CategoryId).Contains(form.CategoryId);
         }
         ModelState.Remove(nameof(form.CategoryId));
+        if (!validCategory) ModelState.AddModelError(nameof(form.CategoryId), "Choose a category within your store department.");
         if (!string.IsNullOrWhiteSpace(form.ImageUrl))
             ModelState.AddModelError(nameof(form.ImageUrl), "Upload the photo so it is stored in the database.");
         if (!form.WholeLot && form.Quantity > 0 && form.Minimum > form.Quantity)
             ModelState.AddModelError(nameof(form.Minimum), "The minimum order cannot exceed available stock.");
         if (form.WholeLot && (form.Quantity < 1 || form.LotUnits > form.Quantity))
             ModelState.AddModelError(nameof(form.Quantity), "Available quantity must cover one complete lot.");
+        if (form.WholeLot && form.Price * (form.LotUnits ?? form.Quantity) > 9999999999.99m)
+            ModelState.AddModelError(nameof(form.Price), "The total lot price must not exceed JOD 9,999,999,999.99.");
         var (bytes, contentType) = await SellerAnalysisPhoto.ReadAsync(form.Photo, HttpContext.RequestAborted, 5 * 1024 * 1024, allowGif: true);
         if (form.Photo is not null && bytes is null)
             ModelState.AddModelError(nameof(form.Photo), "Choose a PNG, JPEG, WEBP, or GIF image up to 5 MB.");
@@ -232,7 +245,7 @@ public sealed partial class SellerController(StockMindDb db, IWebHostEnvironment
         listing.ExpiresAt = null;
         listing.SellingMethod = form.WholeLot ? "whole_lot" : "regular";
         listing.UnitPrice = form.WholeLot ? null : form.Price;
-        listing.LotPrice = form.WholeLot ? form.Price : null;
+        listing.LotPrice = form.WholeLot ? decimal.Round(form.Price * (form.LotUnits ?? form.Quantity), 2) : null;
         listing.LotUnits = form.WholeLot ? form.LotUnits ?? form.Quantity : null;
         listing.MinOrderQuantity = form.WholeLot ? 1 : form.Minimum;
         listing.ListingQuantity = form.Quantity;

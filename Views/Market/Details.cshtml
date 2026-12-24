@@ -23,14 +23,9 @@
     <bdi aria-current="page">@product.ProductName</bdi>
 </nav>
 <article class="shop-detail-card shop-surface">
-    <div class="mp-product-photo shop-gallery">
-        @if (image is not null)
-        {
-            <img class="mp-photo-backdrop" src="@image" referrerpolicy="no-referrer" alt="">
-        }
-        <img src="@(image ?? "/github-assets/Images/product-placeholder.svg")" referrerpolicy="no-referrer"
-             data-market-image data-fallback="/github-assets/Images/product-placeholder.svg" alt="@product.ProductName" fetchpriority="high">
-        <span class="mp-offer-badge @(wholeLot ? "is-lot" : null)">@(wholeLot ? "Whole lot" : "Per unit")</span>
+    <div class="mp-product-photo shop-gallery @(image?.StartsWith("/catalog/photography/", StringComparison.Ordinal) == true ? "is-photographic" : null)">
+        <partial name="_OfferPhotos" model="(product, image, true)" />
+        <span class="mp-offer-badge @(wholeLot ? "is-lot" : null)">@(SellerBundleStock.IsBundle(product) ? "Bundle" : wholeLot ? "Whole lot" : "Per unit")</span>
         <form asp-action="Favorite" method="post" data-market-favorite="toggle">
             <input type="hidden" name="id" value="@Model.ListingId">
             <input type="hidden" name="returnUrl" value="@returnUrl">
@@ -39,10 +34,6 @@
                 <i class="bi @(liked ? "bi-heart-fill" : "bi-heart")" aria-hidden="true"></i>
             </button>
         </form>
-        @if (image?.StartsWith("/catalog/demo/", StringComparison.Ordinal) == true)
-        {
-            <span class="mp-demo-photo">Sample catalog photo</span>
-        }
     </div>
     <section class="shop-detail-info" aria-labelledby="shop-title">
         <div class="shop-tags">
@@ -63,6 +54,7 @@
             <p class="shop-description" dir="auto">@description</p>
         }
         <div class="mp-product-price"><bdi>JOD @price.ToString("N2", CultureInfo.InvariantCulture)</bdi><small>/ <span>@(wholeLot ? "lot" : "unit")</span></small></div>
+        @if (wholeLot) { <p class="shop-muted" dir="ltr">@Commerce.UnitsPerPurchase(Model) × JOD @Commerce.UnitPrice(Model).ToString("N2", CultureInfo.InvariantCulture) / <span>unit</span></p> }
         <ul class="mp-stock">
             <li class="@(maximum >= minimum ? "is-available" : "is-unavailable")">
                 <i class="bi @(maximum >= minimum ? "bi-check-circle-fill" : "bi-exclamation-circle")" aria-hidden="true"></i>
@@ -73,6 +65,11 @@
         @if (maximum < minimum)
         {
             <p class="shop-notice">This listing does not have enough stock for the minimum order.</p>
+        }
+        else if (User.IsInRole("seller") && SellerBundleStock.IsBundle(product)
+            && User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value == product.Seller.UserId.ToString())
+        {
+            <a asp-controller="Seller" asp-action="Listings" class="mp-button mp-outline">Manage bundle</a>
         }
         else if (User.IsInRole("buyer") || User.IsInRole("seller") || User.Identity?.IsAuthenticated != true)
         {

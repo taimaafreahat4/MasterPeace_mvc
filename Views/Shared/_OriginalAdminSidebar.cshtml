@@ -8,26 +8,25 @@
         : action == "Index" ? "dashboard" : action == "Support" ? "feedback" : action == "Messages" ? "contact-messages" : action?.ToLowerInvariant();
 }
 <aside class="admin-sidebar" aria-label="Administrator navigation">
+  <div class="admin-brand-row">
   <a href="/" class="admin-logo">
     <img src="/components/logo.png" alt="">
     <span class="admin-brand-copy"><span class="admin-brand-name">Stock <b>Mind</b></span><small>ADMIN CONSOLE</small></span>
   </a>
 
-  <div class="sidebar-quick-preferences" aria-label="Quick preferences">
-    <span class="sidebar-quick-label">QUICK PREFERENCES</span>
-    <div class="sidebar-quick-controls"></div>
+    <div class="sidebar-quick-controls" aria-label="Quick preferences"></div>
   </div>
 
   <div class="sidebar-section-label">WORKSPACE</div>
   <nav class="sidebar-menu">
     <a href="/Delivery/Admin" class="@(controller=="Delivery"?"active":null)"><i class="bi bi-pen" aria-hidden="true"></i><span>Delivery confirmations</span></a>
-    <a href="/Admin" data-admin-link="dashboard" class="@(current == "dashboard" ? "active" : null)"><i class="bi bi-grid-1x2" aria-hidden="true"></i><span>Overview</span></a>
+    <a href="/Admin/Index" data-admin-link="dashboard" class="@(current == "dashboard" ? "active" : null)"><i class="bi bi-grid-1x2" aria-hidden="true"></i><span>Overview</span></a>
     <a href="/Admin/Users" data-admin-link="users" class="@(current == "users" ? "active" : null)"><i class="bi bi-people" aria-hidden="true"></i><span>Users</span></a>
     <a href="/Admin/Sellers" data-admin-link="sellers" class="@(current == "sellers" ? "active" : null)"><i class="bi bi-shop" aria-hidden="true"></i><span>Sellers</span></a>
     <a href="/Admin/Products" data-admin-link="products" class="@(current == "products" ? "active" : null)"><i class="bi bi-box-seam" aria-hidden="true"></i><span>Product approvals</span><em class="sidebar-count" id="admin-pending-products" hidden="@(pendingProductCount == 0)" aria-label="@pendingProductCount products waiting for review">@(pendingProductCount > 99 ? "99+" : pendingProductCount.ToString())</em></a>
     <a href="/Admin/Support" data-admin-link="feedback" class="@(current == "feedback" ? "active" : null)"><i class="bi bi-chat-left-text" aria-hidden="true"></i><span>Feedback</span><em class="sidebar-count" id="admin-pending-feedback" hidden>0</em></a>
-    <a href="/admin/messages/messages.html" data-admin-link="contact-messages" class="@(current == "contact-messages" ? "active" : null)"><i class="bi bi-envelope" aria-hidden="true"></i><span>Customer contact</span></a>
-    <a href="/admin/orders/orders.html" data-admin-link="orders" class="@(current == "orders" ? "active" : null)">
+    <a href="/Admin/Messages" data-admin-link="contact-messages" class="@(current == "contact-messages" ? "active" : null)"><i class="bi bi-envelope" aria-hidden="true"></i><span>Customer contact</span></a>
+    <a href="/Orders/AdminList" data-admin-link="orders" class="@(current == "orders" ? "active" : null)">
         <i class="bi bi-bag" aria-hidden="true"></i><span>Orders</span>
         <em class="sidebar-count" data-order-count data-order-refresh="@Url.Action("PendingDeliveryCount", "Orders")" hidden></em>
     </a>
@@ -40,6 +39,7 @@
     <form asp-controller="Account" asp-action="Logout" method="post"><button type="submit" class="workspace-logout"><i class="bi bi-box-arrow-right" aria-hidden="true"></i><span>Log out</span></button></form>
   </div>
 </aside>
+@await Html.PartialAsync("~/Views/Preview/components/customer-ai-launcher.cshtml")
 <script src="~/orders/order-refresh.js" asp-append-version="true" defer></script>
 
 

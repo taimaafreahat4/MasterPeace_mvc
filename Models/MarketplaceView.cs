@@ -5,6 +5,7 @@ namespace StockMind.Models;
 public sealed class MarketplaceFilters
 {
     public string? Q { get; set; }
+    public string? Photo { get; set; }
     public int? Category { get; set; }
     public string? Offer { get; set; }
     public decimal? MinPrice { get; set; }
@@ -17,7 +18,7 @@ public sealed class MarketplaceFilters
     public int Page { get; set; } = 1;
 }
 
-public sealed record MarketCategory(int Id, string Name, int Count);
+public sealed record MarketCategory(int Id, string Name, int Count, int? ParentId = null);
 public sealed record MarketCity(string Name, int Count);
 public sealed record MarketSellerRating(decimal Average, int Count);
 public sealed record MarketCard(Listing Listing, int AvailableUnits, MarketSellerRating? Rating);

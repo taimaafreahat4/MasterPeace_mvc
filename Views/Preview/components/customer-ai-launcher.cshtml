@@ -1,4 +1,4 @@
-<link rel="stylesheet" href="/github-assets/customer-ai/customer-ai.css?v=17">
+<link rel="stylesheet" href="/github-assets/customer-ai/customer-ai.css?v=18">
     <div id="stockmind-ai-app" data-customer-ai>
         <button class="customer-ai-launcher" type="button" aria-label="Open StockMind AI" data-ai-label="open" popovertarget="customer-ai-panel">
             <span class="customer-ai-launcher-caption"><i class="bi bi-chat-dots" aria-hidden="true"></i><span data-ai-copy="launcher">Ask StockMind</span></span>
@@ -37,6 +37,13 @@
                         <button type="button" data-ai-suggestion="compare"><i class="bi bi-arrow-left-right" aria-hidden="true"></i><span data-ai-copy="compare">Compare options</span></button>
                         <button type="button" data-ai-suggestion="orders"><i class="bi bi-box-seam" aria-hidden="true"></i><span data-ai-copy="orders">Track my order</span></button>
                         <button type="button" data-ai-suggestion="listings" hidden><i class="bi bi-shop" aria-hidden="true"></i><span data-ai-copy="listings">My listings</span></button>
+                        <button type="button" data-ai-suggestion="forecast" hidden><i class="bi bi-graph-up-arrow" aria-hidden="true"></i><span data-ai-copy="forecast">Demand forecast</span></button>
+                        <button type="button" data-ai-suggestion="copilotAdd" data-ai-merchant hidden><i class="bi bi-plus-square" aria-hidden="true"></i><span data-ai-copy="copilotAdd">Add product</span></button>
+                        <button type="button" data-ai-suggestion="copilotSlow" data-ai-merchant hidden><i class="bi bi-boxes" aria-hidden="true"></i><span data-ai-copy="copilotSlow">Slow stock</span></button>
+                        <button type="button" data-ai-suggestion="copilotCount" data-ai-merchant hidden><i class="bi bi-mic" aria-hidden="true"></i><span data-ai-copy="copilotCount">Count stock</span></button>
+                        <button type="button" data-ai-suggestion="copilotPurchase" data-ai-merchant hidden><i class="bi bi-clipboard-check" aria-hidden="true"></i><span data-ai-copy="copilotPurchase">Purchase advice</span></button>
+                        <button type="button" data-ai-suggestion="approvals" hidden><i class="bi bi-box-seam" aria-hidden="true"></i><span data-ai-copy="approvals">Product approvals</span></button>
+                        <button type="button" data-ai-suggestion="reports" hidden><i class="bi bi-bar-chart" aria-hidden="true"></i><span data-ai-copy="reports">Store reports</span></button>
                         <button type="button" data-ai-mode="generate" hidden><i class="bi bi-stars" aria-hidden="true"></i><span data-ai-copy="generate">Create an image</span></button>
                     </div>
                 </div>
@@ -60,6 +67,8 @@
                     </div>
                     <div class="customer-ai-composer">
                         <button type="button" class="customer-ai-tool" data-ai-upload data-ai-label="attach" aria-label="Attach image"><i class="bi bi-paperclip" aria-hidden="true"></i></button>
+                        <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" data-ai-camera-file hidden>
+                        <button type="button" class="customer-ai-tool" data-ai-camera aria-label="Take a product photo" title="Take a product photo"><i class="bi bi-camera" aria-hidden="true"></i></button>
                         <textarea rows="1" maxlength="10000" placeholder="Write a message…" data-ai-input data-ai-label="message" aria-label="Message" dir="auto"></textarea>
                         <button type="button" class="customer-ai-tool" data-ai-mic data-ai-label="mic" aria-label="Start microphone" aria-pressed="false"><i class="bi bi-mic" aria-hidden="true"></i></button>
                         <button type="submit" class="customer-ai-send" data-ai-send data-ai-label="send" aria-label="Send message" disabled><i class="bi bi-arrow-up" aria-hidden="true"></i></button>

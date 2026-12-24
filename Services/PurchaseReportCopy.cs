@@ -47,11 +47,8 @@ public static class PurchaseReportCopy
         return assessment.Outcome switch
         {
             FirstPurchaseOutcome.AvoidOrder => $"After costs, your profit would be {Percent(details.Economics.MarginPercent)} of the selling price. This check needs at least {PurchaseDecisionEngine.MinimumMargin}%.",
-            FirstPurchaseOutcome.UseExistingStock when report.Fit?.UnitsCoveredByStock is > 0
-                && report.Fit.UnitsCoveredByStock == assessment.ConfirmedCustomerUnits =>
-                    $"The {report.Fit.UnitsCoveredByStock:N0} similar items you have can fill your confirmed customer requests.",
             FirstPurchaseOutcome.UseExistingStock =>
-                $"You already have similar items for about {details.StockDays:N0} days of sales. Use that stock first.",
+                "This saved analysis used older inventory rules. Run it again for a recommendation based on the entered product details.",
             FirstPurchaseOutcome.HoldCapital => $"One item costs {Money(details.Economics.LandedUnitCost)} with shipping in. That is more than {PurchaseDecisionEngine.MaximumCapitalShare:P0} of your buying budget.",
             FirstPurchaseOutcome.ValidateDemand => "Check how many customers would buy this item before you place an order.",
             _ => assessment.Reason
@@ -64,7 +61,7 @@ public static class PurchaseReportCopy
         if (report.Details is not { } details) return fit.Factors;
         var inputs = details.Inputs;
         var profit = details.Economics.NetPerUnit;
-        var remainingRequests = Math.Max(0, (report.FirstPurchase?.ConfirmedCustomerUnits ?? 0) - (fit.UnitsCoveredByStock ?? 0));
+        var remainingRequests = Math.Max(0, report.FirstPurchase?.ConfirmedCustomerUnits ?? 0);
 
         return fit.Factors.Select(factor => factor.Label switch
         {
@@ -80,11 +77,8 @@ public static class PurchaseReportCopy
                 ? $"At about {Items(details.DailyPace.GetValueOrDefault())} a day, the full order could take {days:N0} {(days == 1 ? "day" : "days")} to sell."
                 : (remainingRequests > 0 ? $"Customers have asked for {remainingRequests:N0} items you still need to supply. " : "")
                     + "There’s too little sales data to tell how fast this order would sell."),
-            "Stock coverage" => With(factor, "Stock you already have",
-                (details.StockIsRecorded ? "Your stock records show " : "Based on what you entered, you have ") +
-                (details.StockUnits == 0 ? "no similar items available to sell."
-                    : $"{details.StockUnits:N0} similar items available to sell." +
-                        (details.StockDays is decimal stockDays ? $" That could cover about {stockDays:N0} days of sales." : ""))),
+            "Store inventory" => With(factor, "Store inventory",
+                "Current store inventory is excluded from this purchase recommendation."),
             "Trend and season" => With(factor, "Season and demand", SeasonText(fit, details.TrendPercent)),
             "Competition" => With(factor, "Other sellers’ prices", PriceText(report, details)),
             "Location and channel" => With(factor, "Where you sell", LocationText(report, details)),
@@ -144,8 +138,6 @@ public static class PurchaseReportCopy
         var online = inputs.Channel == PurchaseChannel.StockMind;
         var area = details.Evidence.Area is { Length: > 0 } name ? $" in {name}" : "";
         var text = online ? $"You plan to sell online on Stock Mind{area}." : $"You plan to sell in a shop{area}.";
-        if (details.Evidence.RegionalCategory is { } region)
-            text += $" Stock Mind recorded {region.Orders90:N0} orders for this type of item in your area over 90 days.";
         if (online && inputs.DeliveryDays is int deliveryDays)
             text += $" You entered {Money(details.Economics.DeliveryPerUnit)} to ship each item and about {deliveryDays:N0} days for delivery.";
         var visits = online ? inputs.DailyProductViews : report.Scenario?.StoreVisitorsPerDay ?? report.Analysis.VisitorsPerDay;
@@ -164,11 +156,6 @@ public static class PurchaseReportCopy
         else
             text += details.Inputs.BuyingBudget == 0 ? " You entered a buying budget of zero." : " You haven’t entered a buying budget.";
 
-        if (details.Inputs.CashInSlowStock is decimal tied)
-            text += $" You also have {Money(tied)} tied up in slow-selling items, based on what you entered.";
-        else if (details.Evidence.SlowInventory is { } slow)
-            text += $" Your records show {Money(slow.KnownValue)} tied up in older stock."
-                + (slow.ProductsWithoutCost > 0 ? $" {slow.ProductsWithoutCost:N0} items are missing a purchase cost." : "");
         return text;
     }
 

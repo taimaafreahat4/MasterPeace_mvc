@@ -42,7 +42,7 @@ public sealed class DeliveryController(StockMindDb db, DeliveryCryptography cryp
         db.DeliveryReceipts.Add(receipt); await db.SaveChangesAsync(ct);
         Audit(receipt.Id,"Created"); await db.SaveChangesAsync(ct); return receipt;
     }
-    [Authorize(Roles="buyer"), HttpGet]
+    [Authorize(Roles="buyer,seller"), HttpGet]
     public async Task<IActionResult> Confirm(long orderId, bool popup, CancellationToken ct)
     {
         ViewData["Popup"] = popup;
@@ -67,7 +67,7 @@ public sealed class DeliveryController(StockMindDb db, DeliveryCryptography cryp
             await db.DeliveryTicketMessages.Where(m=>m.ActorRole!="seller" && m.VisibleToSellerId==null
                 && db.DeliveryIssues.Any(i=>i.Id==m.IssueId && i.ReceiptId==receipt.Id)).OrderBy(m=>m.Id).ToListAsync(ct)));
     }
-    [Authorize(Roles="buyer"), HttpPost, EnableRateLimiting("delivery")]
+    [Authorize(Roles="buyer,seller"), HttpPost, EnableRateLimiting("delivery")]
     public async Task<IActionResult> SendOtp(long orderId, CancellationToken ct)
     {
         if (!crypto.Ready) return Back(orderId,"Delivery signing is not configured yet.");
@@ -101,7 +101,7 @@ public sealed class DeliveryController(StockMindDb db, DeliveryCryptography cryp
         }
         return Back(orderId,"A verification code was sent to your registered email.");
     }
-    [Authorize(Roles="buyer"), HttpPost, EnableRateLimiting("delivery")]
+    [Authorize(Roles="buyer,seller"), HttpPost, EnableRateLimiting("delivery")]
     public async Task<IActionResult> VerifyOtp(long orderId,string code,CancellationToken ct)
     {
         await using var transaction=await Commerce.Lock(db);
@@ -122,7 +122,7 @@ public sealed class DeliveryController(StockMindDb db, DeliveryCryptography cryp
         otp.TokenExpiresAtUtc=now.AddMinutes(10);
         Audit(receipt.Id,"OtpVerified");await db.SaveChangesAsync(ct);await transaction.CommitAsync(ct);return Back(orderId);
     }
-    [Authorize(Roles="buyer"), HttpPost, RequestSizeLimit(300000), EnableRateLimiting("delivery")]
+    [Authorize(Roles="buyer,seller"), HttpPost, RequestSizeLimit(300000), EnableRateLimiting("delivery")]
     public async Task<IActionResult> Sign(long orderId,string signatureImage,bool received,decimal? latitude,decimal? longitude,CancellationToken ct)
     {
         await using var transaction=await Commerce.Lock(db);
@@ -164,7 +164,7 @@ public sealed class DeliveryController(StockMindDb db, DeliveryCryptography cryp
         await db.SaveChangesAsync(ct);await transaction.CommitAsync(ct);
         HttpContext.Session.Remove(TokenKey(receipt.Id));return Back(orderId);
     }
-    [Authorize(Roles="buyer"),HttpPost,EnableRateLimiting("delivery")]
+    [Authorize(Roles="buyer,seller"),HttpPost,EnableRateLimiting("delivery")]
     public async Task<IActionResult> ReportIssue(long orderId,string message,CancellationToken ct)
     {
         if(string.IsNullOrWhiteSpace(message)||message.Trim().Length>2000)return BadRequest();
@@ -252,7 +252,7 @@ public sealed class DeliveryController(StockMindDb db, DeliveryCryptography cryp
             .Where(m=>m.VisibleToSellerId==seller && m.ActorRole!="buyer" && db.DeliveryIssues.Any(i=>i.Id==m.IssueId&&i.ReceiptId==receipt.Id)).OrderBy(m=>m.Id).ToListAsync(ct);
         return View(new DeliveryPage(safeReceipt,number,lines,false,false,null,[],[],messages));
     }
-    [Authorize(Roles="buyer,admin"),HttpGet]
+    [Authorize(Roles="buyer,seller,admin"),HttpGet]
     public async Task<IActionResult> Signature(long id,CancellationToken ct)
     {
         var r=await db.DeliveryReceipts.AsNoTracking().SingleOrDefaultAsync(r=>r.Id==id
@@ -261,7 +261,7 @@ public sealed class DeliveryController(StockMindDb db, DeliveryCryptography cryp
         Audit(id,"SignatureViewed");await db.SaveChangesAsync(ct);
         return File(crypto.Decrypt(r.SignatureImage),"image/png");
     }
-    [Authorize(Roles="buyer,admin"),HttpGet]
+    [Authorize(Roles="buyer,seller,admin"),HttpGet]
     public async Task<IActionResult> Download(long id,CancellationToken ct)
     {
         var r=await db.DeliveryReceipts.AsNoTracking().SingleOrDefaultAsync(r=>r.Id==id

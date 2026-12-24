@@ -3,6 +3,7 @@
 @inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment Environment
 @{
     var isAdmin = User.IsInRole("admin");
+    var canReview = (User.IsInRole("buyer") || User.IsInRole("seller")) && Model.OrderStatus == "delivered";
     if (isAdmin) Layout = "_AdminWorkspace";
     ViewData["Title"] = "Order details";
     var estimatedLocal = Model.EstimatedDeliveryAt is DateTime eta ? BusinessCalendar.ToLocal(eta) : (DateTime?)null;
@@ -61,11 +62,11 @@ else if (!User.IsInRole("admin") && Model.OrderStatus == "processing")
 </section>
 }
 <h2>Items</h2>
-<div class="table-wrap"><table><thead><tr><th>Product</th><th>Quantity</th><th>Total</th>@if (User.IsInRole("buyer") && Model.OrderStatus == "delivered") { <th>Review</th> }</tr></thead><tbody>
+<div class="table-wrap"><table><thead><tr><th>Product</th><th>Quantity</th><th>Total</th>@if (canReview) { <th>Review</th> }</tr></thead><tbody>
 @foreach (var item in Model.OrderItems)
 {
 <tr><td>@item.ProductNameSnapshot</td><td>@item.Quantity @(item.UnitsPerLot is int units ? $"lot(s) of {units}" : "units")</td><td>@item.LineTotal.ToString("N2") JOD</td>
-@if (User.IsInRole("buyer") && Model.OrderStatus == "delivered")
+@if (canReview)
 {
 <td>
 @if (item.Review is not null) { <span class="pill">@item.Review.ApprovalStatus</span> }

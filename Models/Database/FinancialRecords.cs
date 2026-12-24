@@ -72,6 +72,20 @@ public sealed class SettlementReceipt
     public DateTime? ConfirmedAt { get; set; }
 }
 
+public sealed class CommissionPaymentBatch
+{
+    public Guid CommissionPaymentBatchId { get; set; }
+    public long SellerId { get; set; }
+    public decimal JodAmount { get; set; }
+    public decimal PayPalAmount { get; set; }
+    public string PayPalCurrency { get; set; } = "USD";
+    public string PaymentStatus { get; set; } = "Creating";
+    public string? PayPalOrderId { get; set; }
+    public string? PayPalCaptureId { get; set; }
+    public DateTime CreatedAtUtc { get; set; }
+    public DateTime? CapturedAtUtc { get; set; }
+}
+
 public sealed class SellerConversation
 {
     public long ConversationId { get; set; }

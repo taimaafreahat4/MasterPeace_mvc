@@ -43,6 +43,7 @@ public sealed class PasswordRecoveryIntegrationTests
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Contains("valid", body, StringComparison.OrdinalIgnoreCase);
+        Assert.Matches("""(?is)<input\b(?=[^>]*\bname="Email")(?=[^>]*\bdata-server-validation="[^"]+")[^>]*>""", body);
         Assert.Empty(app.EmailSender.Emails);
         await using var scope = app.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<StockMindDb>();

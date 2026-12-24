@@ -153,16 +153,135 @@
 }
 .admin-sidebar .sidebar-toggle:hover { transform: translateY(-1px); border-color: #7565a8; box-shadow: 0 8px 18px rgba(2, 9, 24, .3); }
 .admin-sidebar .sidebar-toggle[aria-expanded="false"] { background: #211b47; color: #d9c7ff; }
-.admin-sidebar .sidebar-bottom :is(a, button.workspace-logout) {
+.admin-sidebar .sidebar-bottom a {
     box-sizing: border-box;
     min-height: 44px;
     border-radius: 11px;
     font: inherit;
     text-decoration: none;
 }
-.admin-sidebar .sidebar-bottom button.workspace-logout { appearance: none; -webkit-appearance: none; background: transparent; text-align: left; cursor: pointer; }
-.admin-sidebar .sidebar-bottom button.workspace-logout:hover { background: rgba(220, 73, 92, .12); color: #ffc1c8; }
 @media (max-width: 800px) {
     #sidebar .admin-sidebar .sidebar-toggle { width: 40px; height: 40px; }
-    #sidebar .admin-sidebar .sidebar-bottom button.workspace-logout { width: auto; min-height: 39px; }
+}
+
+/* Sign out follows the alignment and spacing of the workspace navigation. */
+.admin-sidebar .sidebar-bottom > form {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+}
+.admin-sidebar .sidebar-bottom button.workspace-logout {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 13px;
+    width: 100%;
+    min-height: 48px;
+    margin: 0;
+    padding: 0 13px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    appearance: none;
+    background: transparent;
+    color: #eef1f9;
+    font-family: var(--admin-font);
+    font-size: 12.5px;
+    font-weight: 750;
+    line-height: 1.3;
+    text-align: start;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: none;
+    transition: background .18s, border-color .18s, color .18s;
+}
+.admin-sidebar .sidebar-bottom button.workspace-logout .bi {
+    display: grid;
+    width: var(--admin-icon-size);
+    height: var(--admin-icon-size);
+    flex: none;
+    place-items: center;
+    color: currentColor;
+    font-size: var(--admin-icon-size);
+    line-height: 1;
+}
+.admin-sidebar .sidebar-bottom button.workspace-logout:hover {
+    border-color: rgba(255, 112, 128, .24);
+    background: rgba(220, 73, 92, .12);
+    color: #ffc1c8;
+}
+.admin-sidebar .sidebar-bottom button.workspace-logout:focus-visible {
+    outline: 2px solid #d0b8ff;
+    outline-offset: -2px;
+}
+.admin-sidebar.is-compact .sidebar-bottom button.workspace-logout {
+    justify-content: center;
+    padding-inline: 0;
+}
+.admin-sidebar.is-compact .sidebar-bottom button.workspace-logout span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+@media (max-width: 700px) {
+    .admin-sidebar .sidebar-bottom > form { width: auto; }
+    .admin-sidebar .sidebar-bottom button.workspace-logout {
+        min-height: 39px;
+        gap: 8px;
+        padding-inline: 9px;
+    }
+}
+
+/* Small preference icons beside the brand in the MVC admin rail. */
+.admin-sidebar .admin-brand-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    margin: 0 0 24px;
+    flex: none;
+}
+.admin-sidebar .admin-brand-row .admin-logo {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 46px;
+    padding: 0;
+    margin: 0;
+    gap: 8px;
+}
+.admin-sidebar .admin-brand-row .admin-logo img { width: 34px; height: 34px; border-radius: 10px; }
+.admin-sidebar .admin-brand-row .admin-brand-name { font-size: 17px; }
+.admin-sidebar .admin-brand-row .admin-logo small { font-size: 8px; letter-spacing: 1px; }
+.admin-sidebar .admin-brand-row .sidebar-quick-controls {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 2px;
+    grid-template-columns: none;
+}
+.admin-sidebar .admin-brand-row .sidebar-quick-controls > :is(.stockmind-theme-control--admin,.stockmind-language-control--admin) { width: 26px; flex: none; }
+.admin-sidebar .admin-brand-row .sidebar-quick-controls :is(.stockmind-theme-trigger,.language-toggle) {
+    width: 26px;
+    min-width: 26px;
+    height: 26px;
+    min-height: 26px;
+    padding: 0;
+    border: 0;
+    border-radius: 7px;
+    justify-content: center;
+    background: transparent;
+    box-shadow: none;
+}
+.admin-sidebar .admin-brand-row .sidebar-quick-controls :is(.stockmind-theme-visible-label,.language-visible-label,.stockmind-theme-caret,.language-caret) { display: none; }
+.admin-sidebar .admin-brand-row .sidebar-quick-controls :is(svg,.bi) { width: 16px; height: 16px; font-size: 16px; }
+.admin-sidebar .admin-brand-row .sidebar-quick-controls :is(.stockmind-theme-menu,.language-menu) {
+    top: calc(100% + 7px);
+    bottom: auto;
+    inset-inline-start: auto;
+    inset-inline-end: 0;
+}
+@media (max-width: 700px) {
+    .admin-sidebar .admin-brand-row { margin: 0; }
 }

@@ -1,0 +1,722 @@
+[
+  {
+    "category": "Clothing",
+    "variant": 1,
+    "image": "/catalog/photography/clothing-1.jpg",
+    "source": "https://unsplash.com/photos/black-and-white-crew-neck-t-shirt-u6n1HrW0sdQ",
+    "caption": "black and white crew neck t-shirt",
+    "url": "https://images.unsplash.com/photo-1618354691438-25bc04584c23?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Clothing",
+    "variant": 2,
+    "image": "/catalog/photography/clothing-2.webp",
+    "source": "Existing project photo: catalog/demo/cotton-tshirt.webp",
+    "caption": "Existing product photography reviewed visually",
+    "url": null,
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Accessories",
+    "variant": 1,
+    "image": "/catalog/photography/accessories-1.jpg",
+    "source": "https://unsplash.com/photos/a-collection-of-jewelry-including-bracelets-and-rings-eW4f9QBxT8k",
+    "caption": "A collection of jewelry including bracelets and rings",
+    "url": "https://images.unsplash.com/photo-1727404602610-a62b430e285c?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Accessories",
+    "variant": 2,
+    "image": "/catalog/photography/accessories-2.jpg",
+    "source": "https://unsplash.com/photos/a-close-up-of-a-womans-gold-jewelry--lpL_EoKMyI",
+    "caption": "A close up of a woman's gold jewelry",
+    "url": "https://images.unsplash.com/photo-1740416649851-e16cff7d4f9a?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Electronics",
+    "variant": 1,
+    "image": "/catalog/photography/electronics-1.jpg",
+    "source": "https://unsplash.com/photos/black-and-white-headphones-on-white-background-Q2RIZtBTtaI",
+    "caption": "black and white headphones on white background",
+    "url": "https://images.unsplash.com/photo-1599669454515-1b2e0173f302?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Electronics",
+    "variant": 2,
+    "image": "/catalog/photography/electronics-2.jpg",
+    "source": "https://unsplash.com/photos/white-and-silver-headphones-9CMeMJHRRn4",
+    "caption": "white and silver headphones",
+    "url": "https://images.unsplash.com/photo-1559743345-24713f59f5e3?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Groceries",
+    "variant": 1,
+    "image": "/catalog/photography/groceries-1.jpg",
+    "source": "https://unsplash.com/photos/olive-oil-being-poured-over-cheese-and-tomatoes-umXJFfBHIm8",
+    "caption": "Olive oil being poured over cheese and tomatoes",
+    "url": "https://images.unsplash.com/photo-1760445530180-d1fac10402f9?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Groceries",
+    "variant": 2,
+    "image": "/catalog/photography/groceries-2.jpg",
+    "source": "https://unsplash.com/photos/olive-oil-being-poured-into-a-bowl-of-herbs-102NToxkJFA",
+    "caption": "Olive oil being poured into a bowl of herbs",
+    "url": "https://images.unsplash.com/photo-1765118527220-da9c7a560b13?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Home & Kitchen",
+    "variant": 1,
+    "image": "/catalog/photography/homekitchen-1.jpg",
+    "source": "https://unsplash.com/photos/white-ceramic-mug-tKxb4RfsuB0",
+    "caption": "white ceramic mug",
+    "url": "https://images.unsplash.com/photo-1576317474848-49d340f9ea3e?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Home & Kitchen",
+    "variant": 2,
+    "image": "/catalog/photography/homekitchen-2.jpg",
+    "source": "https://unsplash.com/photos/white-ceramic-mug-on-white-table-lfaqs0ZjmGo",
+    "caption": "white ceramic mug on white table",
+    "url": "https://images.unsplash.com/photo-1608764796781-35e7ce805822?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Office Supplies",
+    "variant": 1,
+    "image": "/catalog/photography/officesupplies-1.jpg",
+    "source": "https://unsplash.com/photos/white-spiral-notebook-WDNRd72gF4s",
+    "caption": "white spiral notebook",
+    "url": "https://images.unsplash.com/photo-1568150279679-d16bc9eb9eb1?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Office Supplies",
+    "variant": 2,
+    "image": "/catalog/photography/officesupplies-2.jpg",
+    "source": "https://unsplash.com/photos/an-open-empty-notebook-on-a-white-desk-next-to-an-iphone-and-a-macbook-pUAM5hPaCRI",
+    "caption": "An open empty notebook on a white desk next to an iPhone and a MacBook",
+    "url": "https://images.unsplash.com/photo-1488998427799-e3362cec87c3?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Beauty & Personal Care",
+    "variant": 1,
+    "image": "/catalog/photography/beautypersonalcare-1.jpg",
+    "source": "https://unsplash.com/photos/a-bottle-of-sunscreen-and-a-tube-of-sunscreen-on-a-pink-and-yellow-yhV-vhZyLNw",
+    "caption": "A bottle of sunscreen and a tube of sunscreen on a pink and yellow",
+    "url": "https://images.unsplash.com/photo-1738721797050-f4f1fb63acd7?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Beauty & Personal Care",
+    "variant": 2,
+    "image": "/catalog/photography/beautypersonalcare-2.jpg",
+    "source": "https://unsplash.com/photos/a-bottle-of-sunscreen-and-a-box-of-sunscreen-C5M8S9WuSjE",
+    "caption": "A bottle of sunscreen and a box of sunscreen",
+    "url": "https://images.unsplash.com/photo-1738721796968-bc0c4a55960d?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Sports & Outdoors",
+    "variant": 1,
+    "image": "/catalog/photography/sportsoutdoors-1.jpg",
+    "source": "https://unsplash.com/photos/a-black-and-white-photo-of-a-water-bottle-mFDpoeMn_Kc",
+    "caption": "a black and white photo of a water bottle",
+    "url": "https://images.unsplash.com/photo-1694372451859-385b400d3609?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Sports & Outdoors",
+    "variant": 2,
+    "image": "/catalog/photography/sportsoutdoors-2.jpg",
+    "source": "https://unsplash.com/photos/a-black-and-white-photo-of-a-water-bottle-mFDpoeMn_Kc",
+    "caption": "a black and white photo of a water bottle",
+    "url": "https://images.unsplash.com/photo-1694372451859-385b400d3609?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Kids & Baby",
+    "variant": 1,
+    "image": "/catalog/photography/kidsbaby-1.jpg",
+    "source": "https://unsplash.com/photos/child-in-blue-denim-button-up-shirt-avUniWbuiu4",
+    "caption": "child in blue denim button up shirt",
+    "url": "https://images.unsplash.com/photo-1599103892985-253246c5558e?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Kids & Baby",
+    "variant": 2,
+    "image": "/catalog/photography/kidsbaby-2.jpg",
+    "source": "https://unsplash.com/photos/smiling-child-in-white-collared-shirt-9NwZKnlZ7Ng",
+    "caption": "A smiling child in a white collared shirt with a purple ribbon pin",
+    "url": "https://images.unsplash.com/photo-1796517573895-ef13195afdfb?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Toys",
+    "variant": 1,
+    "image": "/catalog/photography/toys-1.jpg",
+    "source": "https://unsplash.com/photos/a-close-up-of-a-group-of-wooden-toys-dWIaGRVnXjo",
+    "caption": "a close up of a group of wooden toys",
+    "url": "https://images.unsplash.com/photo-1708362895685-b3355977d844?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Toys",
+    "variant": 2,
+    "image": "/catalog/photography/toys-2.jpg",
+    "source": "https://unsplash.com/photos/a-child-is-playing-with-wooden-toys-on-the-floor-Lo7gjhusG4Q",
+    "caption": "a child is playing with wooden toys on the floor",
+    "url": "https://images.unsplash.com/photo-1685358262919-4694aab99015?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Automotive",
+    "variant": 1,
+    "image": "/catalog/photography/automotive-1.jpg",
+    "source": "https://unsplash.com/photos/grayscale-photo-of-car-steering-wheel-IMSWtPmpaYg",
+    "caption": "grayscale photo of car steering wheel",
+    "url": "https://images.unsplash.com/photo-1598819672343-59f4fdde9cd7?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Automotive",
+    "variant": 2,
+    "image": "/catalog/photography/automotive-2.jpg",
+    "source": "https://unsplash.com/photos/a-person-holding-a-steering-wheel-A2QXHBBz8p0",
+    "caption": "a person holding a steering wheel",
+    "url": "https://images.unsplash.com/photo-1654961137264-8d174075cf4d?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Pet Supplies",
+    "variant": 1,
+    "image": "/catalog/photography/petsupplies-1.jpg",
+    "source": "https://unsplash.com/photos/pet-collar-on-birch-branch-66WUVYd9Uxg",
+    "caption": "A red and black pet collar with paw prints hanging from a birch branch",
+    "url": "https://images.unsplash.com/photo-1789477024462-de4555754ee5?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Pet Supplies",
+    "variant": 2,
+    "image": "/catalog/photography/petsupplies-2.jpg",
+    "source": "https://unsplash.com/photos/pet-collar-on-birch-branch-66WUVYd9Uxg",
+    "caption": "A red and black pet collar with paw prints hanging from a birch branch",
+    "url": "https://images.unsplash.com/photo-1789477024462-de4555754ee5?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Customization",
+    "variant": 1,
+    "image": "/catalog/photography/customization-1.jpg",
+    "source": "https://unsplash.com/photos/canvas-tote-bag-in-retail-store-gDd6uv7jAcI",
+    "caption": "A canvas tote bag with green straps in a retail clothing store",
+    "url": "https://images.unsplash.com/photo-1790427663698-4bc15e928515?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Customization",
+    "variant": 2,
+    "image": "/catalog/photography/customization-2.jpg",
+    "source": "https://unsplash.com/photos/person-holding-canvas-tote-bag-6SNJgorifu0",
+    "caption": "A person in a dark shirt holding a canvas tote bag against a blue sea",
+    "url": "https://images.unsplash.com/photo-1792568718280-06a838f537a8?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Women",
+    "variant": 1,
+    "image": "/catalog/photography/women-1.jpg",
+    "source": "https://unsplash.com/photos/a-woman-wearing-a-dress-M8KxfhQXEaQ",
+    "caption": "a woman wearing a dress",
+    "url": "https://images.unsplash.com/photo-1649172850684-4ccdd44127e6?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Women",
+    "variant": 2,
+    "image": "/catalog/photography/women-2.jpg",
+    "source": "https://unsplash.com/photos/woman-in-red-strapless-dress-VUgfo7PKuCo",
+    "caption": "woman in red strapless dress",
+    "url": "https://images.unsplash.com/photo-1567290290527-b553f4d97960?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Men",
+    "variant": 1,
+    "image": "/catalog/photography/men-1.jpg",
+    "source": "https://unsplash.com/photos/black-and-white-crew-neck-t-shirt-u6n1HrW0sdQ",
+    "caption": "black and white crew neck t-shirt",
+    "url": "https://images.unsplash.com/photo-1618354691438-25bc04584c23?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Men",
+    "variant": 2,
+    "image": "/catalog/photography/men-2.webp",
+    "source": "Existing project photo: catalog/demo/cotton-tshirt.webp",
+    "caption": "Existing product photography reviewed visually",
+    "url": null,
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Curve & Plus Size",
+    "variant": 1,
+    "image": "/catalog/photography/curveplussize-1.jpg",
+    "source": "https://unsplash.com/photos/a-woman-wearing-a-purple-dress-FONSFAukctM",
+    "caption": "a woman wearing a purple dress",
+    "url": "https://images.unsplash.com/photo-1657550853396-31a0082c52c7?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Curve & Plus Size",
+    "variant": 2,
+    "image": "/catalog/photography/curveplussize-2.jpg",
+    "source": "https://unsplash.com/photos/a-woman-wearing-a-purple-dress-2s4PeRbxrSY",
+    "caption": "a woman wearing a purple dress",
+    "url": "https://images.unsplash.com/photo-1657550853399-19c48e1baed2?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Autumn & Winter",
+    "variant": 1,
+    "image": "/catalog/photography/autumnwinter-1.jpg",
+    "source": "https://unsplash.com/photos/a-woman-standing-in-the-snow-with-her-back-to-the-camera-S7GNDDIHSaU",
+    "caption": "a woman standing in the snow with her back to the camera",
+    "url": "https://images.unsplash.com/photo-1708604014105-f5af2bca7fc9?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Autumn & Winter",
+    "variant": 2,
+    "image": "/catalog/photography/autumnwinter-2.jpg",
+    "source": "https://unsplash.com/photos/young-woman-in-winter-coat-and-scarf-in-snow-r9OwWGBU5_8",
+    "caption": "Young woman in winter coat and scarf in snow",
+    "url": "https://images.unsplash.com/photo-1764973637451-c7fbc0f1e173?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Sleepwear & Underwear",
+    "variant": 1,
+    "image": "/catalog/photography/sleepwearunderwear-1.jpg",
+    "source": "https://unsplash.com/photos/cream-colored-pajamas-with-black-trim-hanging-zpDige-c4Z8",
+    "caption": "Cream colored pajamas with black trim hanging",
+    "url": "https://images.unsplash.com/photo-1768696083097-600943ad9d05?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Sleepwear & Underwear",
+    "variant": 2,
+    "image": "/catalog/photography/sleepwearunderwear-2.jpg",
+    "source": "https://unsplash.com/photos/woman-in-floral-print-pajamas-standing-against-white-wall-uKjOOSNew9g",
+    "caption": "Woman in floral print pajamas standing against white wall",
+    "url": "https://images.unsplash.com/photo-1766556513700-40bdbaecf45e?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Tops",
+    "variant": 1,
+    "image": "/catalog/photography/tops-1.jpg",
+    "source": "https://unsplash.com/photos/woman-wearing-white-blouse-WPpTNJnhgWs",
+    "caption": "woman wearing white blouse",
+    "url": "https://images.unsplash.com/photo-1565544758282-1582ed828211?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Tops",
+    "variant": 2,
+    "image": "/catalog/photography/tops-2.webp",
+    "source": "Existing project photo: catalog/pullover.webp",
+    "caption": "Existing product photography reviewed visually",
+    "url": null,
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Dresses",
+    "variant": 1,
+    "image": "/catalog/photography/dresses-1.jpg",
+    "source": "https://unsplash.com/photos/a-woman-wearing-a-dress-M8KxfhQXEaQ",
+    "caption": "a woman wearing a dress",
+    "url": "https://images.unsplash.com/photo-1649172850684-4ccdd44127e6?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Dresses",
+    "variant": 2,
+    "image": "/catalog/photography/dresses-2.jpg",
+    "source": "https://unsplash.com/photos/woman-in-red-strapless-dress-VUgfo7PKuCo",
+    "caption": "woman in red strapless dress",
+    "url": "https://images.unsplash.com/photo-1567290290527-b553f4d97960?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Denim",
+    "variant": 1,
+    "image": "/catalog/photography/denim-1.jpg",
+    "source": "https://unsplash.com/photos/womens-blue-denim-bottoms-i227dPHaQ7s",
+    "caption": "Blue denim jeans worn by a model",
+    "url": "https://images.unsplash.com/photo-1577210897949-1f56f943bf82",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Denim",
+    "variant": 2,
+    "image": "/catalog/photography/denim-2.jpg",
+    "source": "https://unsplash.com/photos/person-in-blue-jeans-and-sneakers-IGqOpOAlDR0",
+    "caption": "Blue denim jeans worn by a model",
+    "url": "https://images.unsplash.com/photo-1789110854382-9d558da235ef",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Knitwear",
+    "variant": 1,
+    "image": "/catalog/photography/knitwear-1.webp",
+    "source": "Existing project photo: catalog/pullover.webp",
+    "caption": "Existing product photography reviewed visually",
+    "url": null,
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Knitwear",
+    "variant": 2,
+    "image": "/catalog/photography/knitwear-2.webp",
+    "source": "Existing project photo: Images/clothes/G74258s2.webp",
+    "caption": "Existing product photography reviewed visually",
+    "url": null,
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Women's Sleepwear",
+    "variant": 1,
+    "image": "/catalog/photography/womenssleepwear-1.jpg",
+    "source": "https://unsplash.com/photos/cream-colored-pajamas-with-black-trim-hanging-zpDige-c4Z8",
+    "caption": "Cream colored pajamas with black trim hanging",
+    "url": "https://images.unsplash.com/photo-1768696083097-600943ad9d05?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Women's Sleepwear",
+    "variant": 2,
+    "image": "/catalog/photography/womenssleepwear-2.jpg",
+    "source": "https://unsplash.com/photos/woman-in-floral-print-pajamas-standing-against-white-wall-uKjOOSNew9g",
+    "caption": "Woman in floral print pajamas standing against white wall",
+    "url": "https://images.unsplash.com/photo-1766556513700-40bdbaecf45e?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Matching Sets",
+    "variant": 1,
+    "image": "/catalog/photography/matchingsets-1.webp",
+    "source": "Existing project photo: Images/clothes/G74258s2.webp",
+    "caption": "Existing product photography reviewed visually",
+    "url": null,
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Matching Sets",
+    "variant": 2,
+    "image": "/catalog/photography/matchingsets-2.webp",
+    "source": "Existing project photo: Images/clothes/G74258s.webp",
+    "caption": "Existing product photography reviewed visually",
+    "url": null,
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Jumpsuits & Bodysuits",
+    "variant": 1,
+    "image": "/catalog/photography/jumpsuitsbodysuits-1.jpg",
+    "source": "https://unsplash.com/photos/woman-in-leaf-print-jumpsuit-rFZ9BtQEmOw",
+    "caption": "A woman wearing a white jumpsuit with a black leaf pattern against a grey background",
+    "url": "https://images.unsplash.com/photo-1790502041526-3efb765ce2d6?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Jumpsuits & Bodysuits",
+    "variant": 2,
+    "image": "/catalog/photography/jumpsuitsbodysuits-2.jpg",
+    "source": "https://unsplash.com/photos/woman-in-leaf-print-jumpsuit-rFZ9BtQEmOw",
+    "caption": "A woman wearing a white jumpsuit with a black leaf pattern against a grey background",
+    "url": "https://images.unsplash.com/photo-1790502041526-3efb765ce2d6?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Outerwear & Suits",
+    "variant": 1,
+    "image": "/catalog/photography/outerwearsuits-1.jpg",
+    "source": "https://unsplash.com/photos/black-blazer-IWG2lp7tKBw",
+    "caption": "black blazer",
+    "url": "https://images.unsplash.com/photo-1575473970760-b50a70461e1a?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Outerwear & Suits",
+    "variant": 2,
+    "image": "/catalog/photography/outerwearsuits-2.jpg",
+    "source": "https://unsplash.com/photos/a-woman-poses-in-a-large-beige-blazer-hnAWDdHSgSI",
+    "caption": "A woman poses in a large beige blazer",
+    "url": "https://images.unsplash.com/photo-1747814965209-2301e535f209?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Children",
+    "variant": 1,
+    "image": "/catalog/photography/children-1.jpg",
+    "source": "https://unsplash.com/photos/childrens-t-shirt-and-shorts-hanging-on-display-60X-XJ5YBuk",
+    "caption": "Children's t-shirt and shorts hanging on display",
+    "url": "https://images.unsplash.com/photo-1774874017217-c441aa77c73b?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Children",
+    "variant": 2,
+    "image": "/catalog/photography/children-2.jpg",
+    "source": "https://unsplash.com/photos/child-in-patterned-traditional-clothing-a4g5pwy7k7I",
+    "caption": "A child in a patterned fabric top and skirt standing outdoors with other children",
+    "url": "https://images.unsplash.com/photo-1791774023235-b7b5628d671e?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Girls",
+    "variant": 1,
+    "image": "/catalog/photography/girls-1.jpg",
+    "source": "https://unsplash.com/photos/young-girl-in-white-floral-dress-fGBadeQQZEk",
+    "caption": "A young girl in a white floral dress walking barefoot on a gravel path",
+    "url": "https://images.unsplash.com/photo-1793918890678-7abf38d69f87?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Girls",
+    "variant": 2,
+    "image": "/catalog/photography/girls-2.jpg",
+    "source": "https://unsplash.com/photos/young-girl-in-pink-embroidered-dress-57wjb9vxkUI",
+    "caption": "A young girl with long dark hair wearing a pink embroidered dress",
+    "url": "https://images.unsplash.com/photo-1793984572417-ce28c71281b4?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Toddler Girls",
+    "variant": 1,
+    "image": "/catalog/photography/toddlergirls-1.jpg",
+    "source": "https://unsplash.com/photos/toddler-in-red-dress-among-leaves-eqjHeu2IrY8",
+    "caption": "A toddler in a red and white dress sitting among fallen autumn leaves",
+    "url": "https://images.unsplash.com/photo-1790009336277-b8e1ed3627d1?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Toddler Girls",
+    "variant": 2,
+    "image": "/catalog/photography/toddlergirls-2.jpg",
+    "source": "https://unsplash.com/photos/toddler-with-teal-dress-on-green-grass-field-during-daytime-T2S4CatGdfQ",
+    "caption": "toddler with teal dress on green grass field during daytime",
+    "url": "https://images.unsplash.com/photo-1507250671672-b76f9dde4188?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Baby & Maternity",
+    "variant": 1,
+    "image": "/catalog/photography/babymaternity-1.jpg",
+    "source": "https://unsplash.com/photos/baby-clothes-in-a-woven-basket-AkPas1rErdE",
+    "caption": "Baby clothes in a woven basket",
+    "url": "https://images.unsplash.com/photo-1768693602418-260d828b878d?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Baby & Maternity",
+    "variant": 2,
+    "image": "/catalog/photography/babymaternity-2.jpg",
+    "source": "https://unsplash.com/photos/baby-clothes-in-a-woven-basket-AkPas1rErdE",
+    "caption": "Baby clothes in a woven basket",
+    "url": "https://images.unsplash.com/photo-1768693602418-260d828b878d?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Jewelry",
+    "variant": 1,
+    "image": "/catalog/photography/jewelry-1.jpg",
+    "source": "https://unsplash.com/photos/a-close-up-of-a-person-wearing-a-necklace-l2CyJ94qJ7c",
+    "caption": "A close up of a person wearing a necklace",
+    "url": "https://images.unsplash.com/photo-1727430522198-69a12bd2e969?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Jewelry",
+    "variant": 2,
+    "image": "/catalog/photography/jewelry-2.jpg",
+    "source": "https://unsplash.com/photos/a-man-wearing-a-necklace-1IJKUUGFEkk",
+    "caption": "a man wearing a necklace",
+    "url": "https://images.unsplash.com/photo-1668380298208-de2df24d3a54?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Shoes",
+    "variant": 1,
+    "image": "/catalog/photography/shoes-1.jpg",
+    "source": "https://unsplash.com/photos/a-pair-of-white-and-black-sneakers-on-a-black-background-JOMSYmKizcQ",
+    "caption": "a pair of white and black sneakers on a black background",
+    "url": "https://images.unsplash.com/photo-1713603577861-3c87c076e117?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Shoes",
+    "variant": 2,
+    "image": "/catalog/photography/shoes-2.jpg",
+    "source": "https://unsplash.com/photos/a-pair-of-white-sneakers-on-a-black-surface-ZDOu-1DQxrg",
+    "caption": "A pair of white sneakers on a black surface",
+    "url": "https://images.unsplash.com/photo-1724934968260-d1fd16ea5a0c?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Bags & Luggage",
+    "variant": 1,
+    "image": "/catalog/photography/bagsluggage-1.jpg",
+    "source": "https://unsplash.com/photos/black-and-white-leather-handbag-Y1Yjp0zY8ss",
+    "caption": "black and white leather handbag",
+    "url": "https://images.unsplash.com/photo-1590739169125-a9438401596a?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Bags & Luggage",
+    "variant": 2,
+    "image": "/catalog/photography/bagsluggage-2.jpg",
+    "source": "https://unsplash.com/photos/black-and-brown-leather-handbag-OpJJT0VK-Mw",
+    "caption": "black and brown leather handbag",
+    "url": "https://images.unsplash.com/photo-1630348051269-9cc9fb1852a5?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Home Textiles",
+    "variant": 1,
+    "image": "/catalog/photography/hometextiles-1.jpg",
+    "source": "https://unsplash.com/photos/striped-cushion-in-textile-shop-PM34RhkANow",
+    "caption": "A striped cushion with red, green, blue, and yellow fabric in a shop",
+    "url": "https://images.unsplash.com/photo-1791042959569-1893d9522c32?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Home Textiles",
+    "variant": 2,
+    "image": "/catalog/photography/hometextiles-2.jpg",
+    "source": "https://unsplash.com/photos/cushions-and-plant-by-window-hpSu0ABPB6A/",
+    "caption": "Three blue cushions on a window ledge beside a potted plant and stool",
+    "url": "https://images.unsplash.com/photo-1790404231284-70ca4837eca1?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Tools & Home Improvement",
+    "variant": 1,
+    "image": "/catalog/photography/toolshomeimprovement-1.webp",
+    "source": "Existing project photo: catalog/demo/desk-lamp.webp",
+    "caption": "Existing product photography reviewed visually",
+    "url": null,
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Tools & Home Improvement",
+    "variant": 2,
+    "image": "/catalog/photography/toolshomeimprovement-2.jpg",
+    "source": "https://unsplash.com/photos/grey-desk-lamp-on-top-of-office-desk-U6EXlQCZ938",
+    "caption": "grey desk lamp on top of office desk",
+    "url": "https://images.unsplash.com/photo-1524820801657-fd59673fbb05?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Home Appliances",
+    "variant": 1,
+    "image": "/catalog/photography/homeappliances-1.jpg",
+    "source": "https://unsplash.com/photos/black-and-silver-electric-kettle-mdrDZpt1RrA",
+    "caption": "black and silver electric kettle",
+    "url": "https://images.unsplash.com/photo-1630617867674-3905ea203152?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Home Appliances",
+    "variant": 2,
+    "image": "/catalog/photography/homeappliances-2.jpg",
+    "source": "https://unsplash.com/photos/black-and-silver-electric-kettle-mdrDZpt1RrA",
+    "caption": "black and silver electric kettle",
+    "url": "https://images.unsplash.com/photo-1630617867674-3905ea203152?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Phones & Accessories",
+    "variant": 1,
+    "image": "/catalog/photography/phonesaccessories-1.jpg",
+    "source": "https://unsplash.com/photos/smartphone-in-clear-case-j-5d2X612q0",
+    "caption": "A hand holding a smartphone with a clear protective case against a blurred green background",
+    "url": "https://images.unsplash.com/photo-1793128043796-789df3e5190d?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Phones & Accessories",
+    "variant": 2,
+    "image": "/catalog/photography/phonesaccessories-2.jpg",
+    "source": "https://unsplash.com/photos/smartphone-in-clear-case-j-5d2X612q0",
+    "caption": "A hand holding a smartphone with a clear protective case against a blurred green background",
+    "url": "https://images.unsplash.com/photo-1793128043796-789df3e5190d?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Nail Care",
+    "variant": 1,
+    "image": "/catalog/photography/nailcare-1.jpg",
+    "source": "https://unsplash.com/photos/a-bottle-of-nail-polish-sitting-on-top-of-a-shelf-DdgiB-B6QIc",
+    "caption": "A bottle of nail polish sitting on top of a shelf",
+    "url": "https://images.unsplash.com/photo-1735382506678-bef7d7c6d40d?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Nail Care",
+    "variant": 2,
+    "image": "/catalog/photography/nailcare-2.jpg",
+    "source": "https://unsplash.com/photos/person-applying-light-purple-nail-polish--4NEiqOhNrU",
+    "caption": "A person applying light purple nail polish to a fingernail with a small brush",
+    "url": "https://images.unsplash.com/photo-1790787064834-4431bdeb031d?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Makeup",
+    "variant": 1,
+    "image": "/catalog/photography/makeup-1.jpg",
+    "source": "https://unsplash.com/photos/selective-colors-photography-of-red-lipstick-oEpUUCO_ru0",
+    "caption": "selective colors photography of red lipstick",
+    "url": "https://images.unsplash.com/photo-1518144997139-00a56cb502ba?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Makeup",
+    "variant": 2,
+    "image": "/catalog/photography/makeup-2.jpg",
+    "source": "https://unsplash.com/photos/selective-colors-photography-of-red-lipstick-oEpUUCO_ru0",
+    "caption": "selective colors photography of red lipstick",
+    "url": "https://images.unsplash.com/photo-1518144997139-00a56cb502ba?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Office & School Supplies",
+    "variant": 1,
+    "image": "/catalog/photography/officeschoolsupplies-1.jpg",
+    "source": "https://unsplash.com/photos/white-notebook-with-pen-on-top-1ixT36dfuSQ",
+    "caption": "white notebook with pen on top",
+    "url": "https://images.unsplash.com/photo-1611079830811-865ff4428d17?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "category": "Office & School Supplies",
+    "variant": 2,
+    "image": "/catalog/photography/officeschoolsupplies-2.jpg",
+    "source": "https://unsplash.com/photos/white-click-pen-on-white-spiral-notebook-MQtdbRHnoxI",
+    "caption": "white click pen on white spiral notebook",
+    "url": "https://images.unsplash.com/photo-1611079830522-dc0c6e5f85ab?fit=max&w=1000&q=85&fm=jpg",
+    "license": "https://unsplash.com/license"
+  }
+]

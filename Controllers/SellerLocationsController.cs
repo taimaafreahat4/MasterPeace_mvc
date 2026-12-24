@@ -33,20 +33,20 @@ public sealed class SellerLocationsController(StockMindDb db) : StockController
             Name = string.IsNullOrWhiteSpace(seller.City) ? "Main location" : $"{seller.City} main location",
             City = seller.City, Country = seller.Country
         };
-        return View(new SellerLocationPageModel(locations, stock, products, form, locations.Count == 0));
+        return View(nameof(Index), new SellerLocationPageModel(locations, stock, products, form, locations.Count == 0));
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(SellerLocationSetupForm form, CancellationToken cancellationToken)
+    public async Task<IActionResult> Create([Bind(Prefix = "Setup")] SellerLocationSetupForm form, CancellationToken cancellationToken)
     {
         var seller = await db.SellerProfiles.SingleOrDefaultAsync(s => s.UserId == UserId, cancellationToken);
         if (seller is null) return NotFound();
         if (seller.VerificationStatus != "approved") return RedirectToAction("Index", "Seller", new { notice = "seller-approval-required" });
         var count = await db.SellerLocations.CountAsync(l => l.SellerId == seller.SellerId, cancellationToken);
-        if (count >= 10) ModelState.AddModelError(nameof(form.Name), "You can configure up to 10 active and inactive locations.");
+        if (count >= 10) ModelState.AddModelError("", "You can configure up to 10 active and inactive locations.");
         if (count > 0 && !string.IsNullOrWhiteSpace(form.SecondLocationName))
-            ModelState.AddModelError(nameof(form.SecondLocationName), "Add extra locations one at a time below.");
-        if (!ModelState.IsValid) return RedirectToAction(nameof(Index));
+            ModelState.AddModelError("Setup.SecondLocationName", "Add extra locations one at a time below.");
+        if (!ModelState.IsValid) return await Index(cancellationToken);
 
         await using var transaction = await Commerce.Lock(db);
         var primary = new SellerLocation
@@ -83,13 +83,14 @@ public sealed class SellerLocationsController(StockMindDb db) : StockController
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Add(SellerLocationSetupForm form, CancellationToken cancellationToken)
+    public async Task<IActionResult> Add([Bind(Prefix = "Setup")] SellerLocationSetupForm form, CancellationToken cancellationToken)
     {
         var seller = await db.SellerProfiles.SingleOrDefaultAsync(s => s.UserId == UserId, cancellationToken);
         if (seller is null) return NotFound();
         if (seller.VerificationStatus != "approved") return RedirectToAction("Index", "Seller", new { notice = "seller-approval-required" });
         var count = await db.SellerLocations.CountAsync(l => l.SellerId == seller.SellerId, cancellationToken);
-        if (count == 0 || count >= 10 || !ModelState.IsValid) return RedirectToAction(nameof(Index));
+        if (count == 0 || count >= 10) return RedirectToAction(nameof(Index));
+        if (!ModelState.IsValid) return await Index(cancellationToken);
         await using var transaction = await Commerce.Lock(db);
         db.SellerLocations.Add(new SellerLocation
         {
@@ -105,8 +106,11 @@ public sealed class SellerLocationsController(StockMindDb db) : StockController
     public async Task<IActionResult> UpdateStock(long productId, long locationId, int available,
         int reserved, int incoming, CancellationToken cancellationToken)
     {
-        if (available < 0 || reserved < 0 || incoming < 0 || reserved > available)
-            return BadRequest("Stock and reservations must be non-negative, and reservations cannot exceed stock.");
+        if (available < 0) ModelState.AddModelError(nameof(available), "Enter a value of at least 0.");
+        if (reserved < 0) ModelState.AddModelError(nameof(reserved), "Enter a value of at least 0.");
+        else if (reserved > available) ModelState.AddModelError(nameof(reserved), "Reserved quantity cannot exceed available quantity.");
+        if (incoming < 0) ModelState.AddModelError(nameof(incoming), "Enter a value of at least 0.");
+        if (!ModelState.IsValid) return await Index(cancellationToken);
         var seller = await db.SellerProfiles.AsNoTracking().SingleOrDefaultAsync(s => s.UserId == UserId, cancellationToken);
         if (seller is null || seller.VerificationStatus != "approved") return Forbid();
         await using var transaction = await Commerce.Lock(db);

@@ -147,7 +147,7 @@ else
                     <p class="@(googleError ? "form-error show" : "login-success")" role="@(googleError ? "alert" : "status")">@notice</p>
                 }
 
-                <div class="roles @(buyerSelected || sellerSelected ? "has-selection" : null)" id="roles" role="group" aria-label="Choose your account role">
+                <div class="roles @(buyerSelected || sellerSelected ? "has-selection" : null)" id="roles" role="group" aria-label="Choose your account role" data-validation-anchor="RequestedRole">
                     <div class="role-slider" aria-hidden="true"></div>
 
                     <button type="button" class="role @(buyerSelected ? "active" : null)" id="buyerRole" aria-pressed="@buyerSelected.ToString().ToLowerInvariant()">
@@ -221,7 +221,7 @@ else
 
 
 <!-- skip / replay -->
-<button type="button" class="skip" id="skipBtn">Skip intro <span>⏭</span></button>
+<button type="button" class="skip" id="skipBtn" onclick="document.body.classList.add('done', 'skipped'); window.stockMindFinishIntro?.(true)">Skip intro <span>⏭</span></button>
 <button type="button" class="replay" id="replayBtn" title="Replay intro" aria-label="Replay intro">↻</button>
 <partial name="_LoginIntroControls" />
 

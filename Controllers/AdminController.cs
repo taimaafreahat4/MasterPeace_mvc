@@ -85,11 +85,15 @@ public sealed class AdminController(
         ViewBag.Query = q;
         ViewBag.Approval = Request.Query.ContainsKey("approval") ? approval : null;
         if (environment.IsDevelopment())
-            ViewBag.RecommendationDemoSellers = await db.SellerProfiles.AsNoTracking()
+        {
+            var demoSellers = await db.SellerProfiles.AsNoTracking()
                 .Where(seller => seller.VerificationStatus == "approved" && seller.User.AccountStatus == "active")
                 .OrderBy(seller => seller.StoreName).ThenBy(seller => seller.SellerId)
                 .Select(seller => new SelectListItem(seller.User.FullName + " · " + seller.StoreName, seller.SellerId.ToString()))
                 .ToListAsync();
+            ViewBag.RecommendationDemoSellers = demoSellers;
+            ViewBag.AccessoryDemoSellers = demoSellers;
+        }
         var products = db.Products.Include(p => p.Seller).Include(p => p.Category).Include(p => p.Listings)
             .Where(p => p.Status != "archived");
         if (!string.IsNullOrWhiteSpace(q))
@@ -139,6 +143,23 @@ public sealed class AdminController(
             null => "An active, verified seller and an active category are required.",
             0 => "The selected store already has its demo catalog.",
             _ => $"Approved {count} demo products and added sample sales and bundle ideas."
+        };
+        return RedirectToAction(nameof(Products), new { approval = "approved" });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> CreateAccessoryDemo(long sellerId, CancellationToken cancellationToken)
+    {
+        if (!environment.IsDevelopment()) return NotFound();
+        if (sellerId <= 0) return BadRequest();
+        var count = await AccessoryDemoCatalog.CreateAsync(db, sellerId,
+            product => ApplyProductModeration(product, true, "Approved for the local accessory marketplace demo."),
+            cancellationToken);
+        TempData["AccessoryDemoResult"] = count switch
+        {
+            null => "An active, verified seller and an active Accessories category are required.",
+            0 => "This store already has the accessory demo catalog.",
+            _ => $"Approved {count} accessory demo products. They are now visible in the public Marketplace."
         };
         return RedirectToAction(nameof(Products), new { approval = "approved" });
     }
@@ -199,7 +220,7 @@ public sealed class AdminController(
         return RedirectToAction(returnToSellers ? nameof(Sellers) : nameof(Users), new { notice = approve ? "seller-approved" : "seller-rejected" });
     }
 
-    [HttpGet("/admin/messages/messages.html")]
+    [HttpGet]
     public async Task<IActionResult> Messages(string? q, string state = "open")
     {
         var query = db.SupportTickets.AsNoTracking().Include(ticket => ticket.User).AsQueryable();

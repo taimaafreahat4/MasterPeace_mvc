@@ -77,7 +77,7 @@ function initStockMindNavbar() {
 
     const brand = document.querySelector(".navbar-logo");
     const logo = brand?.querySelector(".navbar-logo-image");
-    if (brand) brand.href = NAVBAR_LINK_ROOT + "home/index.html";
+    if (brand) brand.href = NAVBAR_IS_MVC_ASSET ? "/Home/Index" : NAVBAR_LINK_ROOT + "home/index.html";
     if (logo) logo.src = NAVBAR_DEFAULT_AVATAR;
     document.querySelectorAll("[data-nav-route]").forEach(link => {
         link.href = new URL(link.dataset.navRoute, NAVBAR_LINK_ROOT).href;
@@ -97,7 +97,7 @@ function initStockMindNavbar() {
     // Keep Navbar cart working even when served from a nested project folder.
     const cartLink = document.querySelector(".navbar-cart-link");
     if (cartLink) {
-        cartLink.href = NAVBAR_IS_MVC_ASSET ? "/Cart" : NAVBAR_LINK_ROOT + "cart/cart.html";
+        cartLink.href = NAVBAR_IS_MVC_ASSET ? "/Cart/Index" : NAVBAR_LINK_ROOT + "cart/cart.html";
     }
     const favoriteLink = document.querySelector(".favorite-icon a");
     if (favoriteLink) {
@@ -147,7 +147,8 @@ function initStockMindNavbar() {
     if (menuUserName)  menuUserName.textContent  = displayName;
     if (menuUserEmail) menuUserEmail.textContent = user.email || "";
 
-    setupRoleLinks(displayRole);
+    const authenticatedRole = document.querySelector(".stockmind-nav")?.dataset.authRole;
+    setupRoleLinks(authenticatedRole || displayRole);
     setupProfileDropdown();
     setupNavbarLogout();
 }
@@ -164,12 +165,12 @@ function setupRoleLinks(role) {
 
     const normalizedRole = String(role || "buyer").toLowerCase();
 
-    const dash = menu.querySelector('a[href*="dashboard"]');
+    const dash = document.getElementById("dashboardLink");
     const storeProfile = document.getElementById("sellerStoreProfileLink");
     const edit = document.getElementById("editProfileLink");
     const sellerMessages = document.getElementById("sellerMessagesLink");
     const sellerEarnings = document.getElementById("sellerEarningsLink");
-    const settings = menu.querySelector('a[href*="settings.html"]');
+    const settings = document.getElementById("settingsLink");
 
     const setLabel = (link, text) => {
         const label = link && link.querySelector("span:last-child");
@@ -181,36 +182,36 @@ function setupRoleLinks(role) {
 
     // Default routes for a buyer
     let routes = {
-        dashboard: "buyer-dashboard/dashboard.html",
+        dashboard: NAVBAR_IS_MVC_ASSET ? "/Buyer/Index" : NAVBAR_LINK_ROOT + "buyer-dashboard/dashboard.html",
         dashboardLabel: "My Dashboard",
-        profile: "profile/profile.html#edit-profile",
-        settings: "settings/settings.html"
+        profile: NAVBAR_IS_MVC_ASSET ? "/Profile/Edit" : NAVBAR_LINK_ROOT + "profile/profile.html#edit-profile",
+        settings: NAVBAR_IS_MVC_ASSET ? "/Settings/Index" : NAVBAR_LINK_ROOT + "settings/settings.html"
     };
 
     // Admin routes
     if (normalizedRole.includes("admin")) {
         routes = {
-            dashboard: "admin/dashboard/dashboard.html",
+            dashboard: NAVBAR_IS_MVC_ASSET ? "/Admin/Index" : NAVBAR_LINK_ROOT + "admin/dashboard/dashboard.html",
             dashboardLabel: "Admin Dashboard",
-            profile: "admin/profile/profile.html",
-            settings: "admin/settings/settings.html"
+            profile: NAVBAR_IS_MVC_ASSET ? "/Profile/Index" : NAVBAR_LINK_ROOT + "admin/profile/profile.html",
+            settings: NAVBAR_IS_MVC_ASSET ? "/Admin/Settings" : NAVBAR_LINK_ROOT + "admin/settings/settings.html"
         };
     }
 
     // Seller routes
     else if (normalizedRole.includes("seller")) {
         routes = {
-            dashboard: "seller/stockmind_seller_center/dashboard.html",
+            dashboard: NAVBAR_IS_MVC_ASSET ? "/Seller/Index" : NAVBAR_LINK_ROOT + "seller/stockmind_seller_center/dashboard.html",
             dashboardLabel: "Seller Dashboard",
-            profile: "profile/profile.html#edit-profile",
-            settings: "settings/settings.html"
+            profile: NAVBAR_IS_MVC_ASSET ? "/Profile/Edit" : NAVBAR_LINK_ROOT + "profile/profile.html#edit-profile",
+            settings: NAVBAR_IS_MVC_ASSET ? "/Settings/Index" : NAVBAR_LINK_ROOT + "settings/settings.html"
         };
     }
 
     if (storeProfile) {
         const isSeller = normalizedRole.includes("seller");
         storeProfile.hidden = !isSeller;
-        if (isSeller) storeProfile.href = NAVBAR_LINK_ROOT + "seller/stockmind_seller_center/store-profile.html";
+        if (isSeller) storeProfile.href = NAVBAR_IS_MVC_ASSET ? "/Seller/StoreProfile" : NAVBAR_LINK_ROOT + "seller/stockmind_seller_center/store-profile.html";
     }
     if (sellerMessages) {
         const isSeller = normalizedRole.includes("seller");
@@ -225,16 +226,16 @@ function setupRoleLinks(role) {
 
     // Always use absolute project-root URLs
     if (dash) {
-        dash.href = NAVBAR_LINK_ROOT + routes.dashboard;
+        dash.href = routes.dashboard;
         setLabel(dash, routes.dashboardLabel);
     }
 
     if (edit) {
-        edit.href = NAVBAR_LINK_ROOT + routes.profile;
+        edit.href = routes.profile;
     }
 
     if (settings) {
-        settings.href = NAVBAR_LINK_ROOT + routes.settings;
+        settings.href = routes.settings;
     }
 }
 

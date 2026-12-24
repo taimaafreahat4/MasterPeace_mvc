@@ -51,9 +51,16 @@
  @if (Model.Orders.Count == 0) { <p class="report-empty">No paid store orders match these filters.</p> }
 </section>
 <section class="table-container report-table-container report-nested">
- <div class="table-header"><div><h2>Monthly statements</h2><p>Outstanding amounts are commission owed to Stock Mind. A record is not a claim that money was transferred.</p></div></div>
+ <div class="table-header"><div><h2>Monthly statements</h2><p>Outstanding commission is payable by the seller in one monthly PayPal checkout. Confirmed totals below come from the verified PayPal capture.</p></div></div>
  <div class="table-wrap"><table><thead><tr><th>Month</th><th>Net sales</th><th>Commission 30%</th><th>Seller earnings 70%</th><th>Collected</th><th>Outstanding</th><th>Status</th><th>Statement</th></tr></thead><tbody>
  @foreach (var statement in Model.Statements) { <tr><td>@statement.StatementMonth.ToString("MMMM yyyy")</td><td>JOD @statement.NetProductSales.ToString("N2")</td><td>JOD @statement.CommissionAmount.ToString("N2")</td><td>JOD @statement.SellerEarnings.ToString("N2")</td><td>JOD @statement.SettledAmount.ToString("N2")</td><td>JOD @statement.OutstandingAmount.ToString("N2")</td><td>@statement.StatementStatus</td><td><a class="report-link" asp-action="Statement" asp-route-id="@statement.StatementId">Open breakdown</a></td></tr> }
  </tbody></table></div>
  @if (Model.Statements.Count == 0) { <p class="report-empty">Monthly statements are being created from verified payments.</p> }
+</section>
+<section class="table-container report-table-container report-nested">
+ <div class="table-header"><div><h2>Verified commission payments</h2><p>Each row represents one PayPal payment for the full outstanding balance across statements.</p></div></div>
+ <div class="table-wrap"><table><thead><tr><th>Paid at</th><th>Commission paid</th><th>PayPal amount</th><th>Status</th><th>PayPal capture reference</th></tr></thead><tbody>
+ @foreach (var payment in Model.CommissionPayments) { <tr><td>@payment.CapturedAtUtc?.ToString("yyyy-MM-dd HH:mm") UTC</td><td>JOD @payment.JodAmount.ToString("N2")</td><td>@payment.PayPalAmount.ToString("N2") @payment.PayPalCurrency</td><td>@payment.PaymentStatus</td><td>@payment.PayPalCaptureId</td></tr> }
+ </tbody></table></div>
+ @if (Model.CommissionPayments.Count == 0) { <p class="report-empty">No PayPal commission payments were captured for this period.</p> }
 </section>

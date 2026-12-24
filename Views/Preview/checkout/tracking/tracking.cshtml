@@ -31,12 +31,12 @@
     </div>
 
     <main class="tracking-page">
-        @if(Model is not null && User.IsInRole("buyer") && Model.BuyerId==long.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)!.Value)
+        @if(Model is not null && (User.IsInRole("buyer") || User.IsInRole("seller")) && Model.BuyerId==long.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)!.Value)
             && Model.OrderStatus is "delivered" or "shipped" or "out_for_delivery"){
             <section class="receipt-cta">
                 <div class="receipt-cta__icon" aria-hidden="true"><i class="bi bi-patch-check"></i></div>
                 <div><strong>Confirm your delivery</strong><p>Review your order and sign securely after receiving it.</p></div>
-                <a class="tracking-primary-button" data-delivery-popup href="@Url.Action("Confirm", "Delivery", new { orderId = Model.OrderId })" data-popup-url="@Url.Action("Confirm", "Delivery", new { orderId = Model.OrderId, popup = true })">Confirm receipt · تأكيد الاستلام</a>
+                <a class="tracking-primary-button" data-delivery-popup href="@Url.Action("Confirm", "Delivery", new { orderId = Model.OrderId })" data-popup-url="@Url.Action("Confirm", "Delivery", new { orderId = Model.OrderId, popup = "true" })">Confirm receipt · تأكيد الاستلام</a>
             </section>
             <dialog class="receipt-dialog" id="receipt-dialog" aria-labelledby="receipt-dialog-title">
                 <header class="receipt-dialog__header"><div><span>STOCKMIND</span><h2 id="receipt-dialog-title">Confirm receipt · تأكيد الاستلام</h2></div><button type="button" data-close-delivery aria-label="Close · إغلاق">×</button></header>

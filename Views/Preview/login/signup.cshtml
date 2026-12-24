@@ -84,7 +84,7 @@ else
                         </label>
                     </div>
                     <label for="image" class="upload-txt">Upload Photo</label>
-                    <input type="file" id="image" name="@(Model is null ? null : "Photo")" accept="image/*">
+                    <input type="file" id="image" name="@(Model is null ? null : "Photo")" accept="@(Model is null ? "image/*" : "image/png,image/jpeg")" data-max-file-bytes="2097152">
                 </div>
 
                 <div class="field">
@@ -126,7 +126,7 @@ else
                 </div>
 
                 <div class="field">
-                    <input id="password" name="@(Model is null ? null : "Password")" type="password" placeholder=" " autocomplete="new-password" minlength="6" required>
+                    <input id="password" name="@(Model is null ? null : "Password")" type="password" placeholder=" " autocomplete="new-password" minlength="@(Model is null ? 6 : 12)" maxlength="128" required>
                     <label for="password">Password</label>
                     <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
                     <button type="button" class="eye" data-target="password" aria-label="Show password">
@@ -141,7 +141,7 @@ else
                 </div>
 
                 <div class="field">
-                    <input id="confirmPassword" name="@(Model is null ? null : "ConfirmPassword")" type="password" placeholder=" " autocomplete="new-password" minlength="6" required>
+                    <input id="confirmPassword" name="@(Model is null ? null : "ConfirmPassword")" type="password" placeholder=" " autocomplete="new-password" minlength="@(Model is null ? 6 : 12)" maxlength="128" data-validation-match="#password" required>
                     <label for="confirmPassword">Confirm Password</label>
                     <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>
                     <button type="button" class="eye" data-target="confirmPassword" aria-label="Show password">

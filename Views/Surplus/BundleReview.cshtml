@@ -83,8 +83,8 @@
                 <div><dt>@T("Bundle quantity", "عدد التجميعات")</dt><dd data-bundle-quantity-summary>@Model.Form.Quantity</dd></div>
             </dl>
             <div class="br-total"><span>@T("Total asking value", "إجمالي قيمة العرض")</span><strong data-bundle-total>@Money(Model.Form.BundlePrice * Model.Form.Quantity)</strong></div>
-            <p class="br-explanation"><i class="fa-solid fa-lock" aria-hidden="true"></i> @T("Saving reserves stock and creates a private draft. Submit it for approval from recommendations when you're ready.", "الحفظ بحجز الكميات وبنشئ مسودة خاصة. بتقدر ترسلها للموافقة من صفحة التوصيات لما تكون جاهز.")</p>
-            <button type="submit" form="bundle-review-form" class="sm-btn sm-btn-primary br-save" disabled="@(maximum == 0)">@T("Save draft and reserve stock", "حفظ المسودة وحجز المخزون")</button>
+            <p class="br-explanation"><i class="fa-solid fa-lock" aria-hidden="true"></i> @T("Saving reserves the component stock and publishes this bundle in Marketplace → Bundles. One purchase includes all the products shown.", "الحفظ بحجز مكونات الحزمة وبينشرها بقسم Bundles في السوق. شراء حزمة واحدة يشمل كل المنتجات المعروضة.")</p>
+            <button type="submit" form="bundle-review-form" class="sm-btn sm-btn-primary br-save" disabled="@(maximum == 0)">@T("Save and publish bundle", "حفظ ونشر الحزمة")</button>
             <a class="br-cancel" asp-action="Center">@T("Cancel", "إلغاء")</a>
         </aside>
     </div>

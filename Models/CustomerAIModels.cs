@@ -21,6 +21,7 @@ public static class CustomerAIIntents
     public const string AddToFavorites = "ADD_TO_FAVORITES";
     public const string AddToCartAndFavorites = "ADD_TO_CART_AND_FAVORITES";
     public const string UpdateCartQuantity = "UPDATE_CART_QUANTITY";
+    public const string SellerListingDraft = "SELLER_LISTING_DRAFT";
     public const string FollowUp = "FOLLOW_UP";
 }
 
@@ -100,7 +101,7 @@ public sealed class CustomerAIFeedbackRequest
 public sealed record CustomerProductCard(long ListingId, long ProductId, string Name, string Category,
     string Store, decimal Price, string Currency, string ImageUrl, string ProductUrl, bool IsAvailable,
     IReadOnlyList<string> MatchReasons, string? Match = null, int? StockUnits = null,
-    int? MinimumQuantity = null, bool WholeLot = false);
+    int? MinimumQuantity = null, bool WholeLot = false, int? LotUnits = null);
 
 public sealed record CustomerGeneratedImage(string Url, string Prompt, string Model, bool IsAiGenerated);
 public sealed record CustomerUploadedImage(string Url);
@@ -109,11 +110,21 @@ public sealed record CustomerChatLink(string Label, string Url);
 
 public sealed record CustomerCartCommand(string Operation, int? Quantity, bool RequireExisting);
 
+public sealed record CustomerListingDraft(string Name, string Description, decimal? Price, int? Quantity,
+    bool? WholeLot, string? Condition, int? CategoryId = null, string? Category = null);
+
+public sealed record CopilotChange(long ProductId, long? ListingId, string Name, decimal Before, decimal After,
+    int? Quantity = null, long? LocationId = null, bool WholeLot = false);
+public sealed record CopilotProposal(string Kind, string Title, IReadOnlyList<CopilotChange> Changes,
+    CustomerListingDraft? Listing = null, bool Ready = true, string? Missing = null, string? ImageUrl = null);
+public sealed record CopilotActionRequest(long MessageId, bool Undo = false);
+
 public sealed record CustomerChatResponse(long ConversationId, long MessageId, string Intent, string Message,
     IReadOnlyList<CustomerProductCard> Products, IReadOnlyList<CustomerGeneratedImage> GeneratedImages,
     IReadOnlyList<string> SuggestedActions, string Status, string? Notice = null,
     CustomerUploadedImage? UploadedImage = null, IReadOnlyList<CustomerCatalogCategory>? Categories = null,
-    IReadOnlyList<CustomerChatLink>? Links = null, long? AutoApplyListingId = null, CustomerCartCommand? CartCommand = null);
+    IReadOnlyList<CustomerChatLink>? Links = null, long? AutoApplyListingId = null, CustomerCartCommand? CartCommand = null,
+    CustomerListingDraft? ListingDraft = null, CopilotProposal? Proposal = null, string? NavigateUrl = null);
 
 public sealed record CustomerConversationSummary(long ConversationId, string Title, DateTime UpdatedAt);
 public sealed record CustomerConversationMessage(long MessageId, string Role, string Content, string? Intent, DateTime CreatedAt,

@@ -57,7 +57,7 @@ else
                         <div class="shop-tags"><a asp-controller="Market" asp-action="Index" asp-route-category="@product.CategoryId">@product.Category.CategoryName</a></div>
                         <h3><a href="@detailUrl"><bdi>@product.ProductName</bdi></a></h3>
                         <p class="shop-seller"><i class="bi bi-shop" aria-hidden="true"></i><bdi>@product.Seller.StoreName</bdi></p>
-                        <p class="shop-unit-price"><bdi dir="ltr">@Money(linePrice)</bdi> / <span>@(wholeLot ? "lot" : "unit")</span></p>
+                        <p class="shop-unit-price"><bdi dir="ltr">@Money(Commerce.UnitPrice(listing))</bdi> / <span>unit</span></p>
                         @if (wholeLot) { <p class="shop-muted"><span>Units per lot</span> <bdi>@Commerce.UnitsPerPurchase(listing)</bdi></p> }
                         else if (minimum > 1) { <p class="shop-muted"><span>Minimum order</span> <bdi>@minimum</bdi></p> }
                         @if (item.Quantity > max || item.Quantity < minimum)
@@ -65,11 +65,18 @@ else
                             <p class="shop-warning" role="status">This quantity is no longer available.</p>
                         }
                     </div>
+                    @if (wholeLot)
+                    {
+                        <div class="shop-stepper" dir="ltr"><strong>@((long)item.Quantity * Commerce.UnitsPerPurchase(listing)) <span>units</span></strong></div>
+                    }
+                    else
+                    {
                     <form class="shop-stepper" asp-action="Set" asp-route-id="@listing.ListingId" method="post" dir="ltr" aria-label="@product.ProductName">
                         <button name="quantity" value="@(Math.Min(item.Quantity - 1, max))" disabled="@(item.Quantity <= minimum || max < minimum)" aria-label="Decrease quantity">−</button>
                         <strong>@item.Quantity</strong>
                         <button name="quantity" value="@(Math.Max(item.Quantity + 1, minimum))" disabled="@(item.Quantity >= max || max < minimum)" aria-label="Increase quantity">+</button>
                     </form>
+                    }
                     <div class="shop-item-end">
                         <strong dir="ltr">@Money(linePrice * item.Quantity)</strong>
                         <form asp-action="Set" asp-route-id="@listing.ListingId" method="post">

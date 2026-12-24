@@ -1,10 +1,14 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
+using StockMind.Services;
 
 namespace StockMind.Models;
 
 public enum PurchaseChannel { InStore = 1, StockMind = 2 }
 public enum PurchaseConfidence { Low, Medium, High }
+public enum PurchaseVerdict { Buy, TrialOrder, Wait, DoNotBuy }
+public enum PurchaseReason { Margin, Deadline, ExistingStock, AcceptedStock, SlowOrder, Minimum, Budget, Early, Expiry, MissingDemand, Trial, Ready, TrialMargin }
+public enum PurchasePaceSource { None, Equivalent, Category, Comparable, Traffic }
 
 public sealed class PurchasePlanningInput
 {
@@ -13,19 +17,14 @@ public sealed class PurchasePlanningInput
     [Range(0, 100000)] public decimal? CustomsTotal { get; set; }
     [Range(0, 100000)] public decimal? TaxesTotal { get; set; }
     [Range(0, 100000)] public decimal? PackagingTotal { get; set; }
-    [Range(1, 100000)] public int? MinimumOrderQuantity { get; set; }
     [Range(0, 100)] public decimal? QuantityDiscountPercent { get; set; }
-    [StringLength(20)] public string? PaymentTerms { get; set; }
-    [Range(0, 365)] public int? PaymentDays { get; set; }
     // Read historical analyses whose JSON used the former per-unit property name.
     [JsonPropertyName("inboundPerUnit"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public decimal? LegacyInboundPerUnit { get => null; init { if (!InboundTotal.HasValue) InboundTotal = value; } }
     [Range(0, 100000)] public decimal? DeliveryPerUnit { get; set; }
     [Range(0, 365)] public int? DeliveryDays { get; set; }
     [Required, Range(0, 100)] public decimal? ReturnRatePercent { get; set; } = 5;
-    [Range(0, 1000000)] public int? CurrentStockUnits { get; set; }
     [Range(0, 100000000)] public decimal? BuyingBudget { get; set; }
-    [Range(0, 100000000)] public decimal? CashInSlowStock { get; set; }
     [StringLength(100)] public string? CustomerCity { get; set; }
     [Range(0.01, 100000)] public decimal? LocalComparablePrice { get; set; }
     [Range(0, 1000000)] public int? DailyProductViews { get; set; }
@@ -41,12 +40,7 @@ public sealed record PurchaseSalesSample(int Orders90, int Orders30, long Units9
 public sealed record PurchaseMarketOffer(long ListingId, decimal UnitPrice, decimal LotPrice, int LotUnits);
 public sealed record PurchaseMarketSnapshot(int Sellers, int? LocalSellers, decimal? MedianPrice,
     decimal? LocalMedianPrice, int? SellersBelowQuote, int? LocalSellersBelowQuote, PurchaseMarketOffer? CheaperLot);
-public sealed record PurchaseSlowInventory(decimal KnownValue, int ProductsWithoutCost, int Products);
-public sealed record PurchaseEvidenceSnapshot(PurchaseSalesSample? Equivalent, PurchaseSalesSample Category,
-    string? Area, PurchaseSalesSample? RegionalCategory, bool IsRegionalCategory, PurchaseMarketSnapshot Market)
-{
-    public PurchaseSlowInventory? SlowInventory { get; init; }
-}
+public sealed record PurchaseEvidenceSnapshot(PurchaseSalesSample? Equivalent, string? Area, PurchaseMarketSnapshot Market);
 
 public sealed record PurchaseEconomics(decimal LandedUnitCost, decimal InboundShipmentCost,
     decimal InboundPerUnit, decimal UpfrontOrderCost, decimal PlatformRatePercent,
@@ -55,12 +49,22 @@ public sealed record PurchaseEconomics(decimal LandedUnitCost, decimal InboundSh
 
 public sealed record PurchaseDecisionDetails(PurchasePlanningInput Inputs, PurchaseEvidenceSnapshot Evidence,
     PurchaseEconomics Economics, PurchaseConfidence Confidence, string DemandSource, int? EvidenceOrders,
-    decimal? DailyPace, decimal? PlannedSaleDays, decimal? SuggestedSaleDays, int StockUnits, bool StockIsRecorded,
-    decimal? StockDays, decimal? TrendPercent, decimal? MarketPrice, string MarketPriceSource,
+    decimal? DailyPace, decimal? PlannedSaleDays, decimal? SuggestedSaleDays,
+    decimal? TrendPercent, decimal? MarketPrice, string MarketPriceSource,
     IReadOnlyList<PurchaseFitFactor> Reasons)
 {
     public int? UncommittedUnits { get; init; }
+    public PurchaseSnapshot? Snapshot { get; init; }
     public const string Disclaimer = "This is an advisory analysis and does not guarantee sales.";
+}
+
+public sealed record PurchaseSnapshot(int EngineVersion, PurchaseQuoteTotals Totals, PurchaseVerdict Verdict,
+    PurchaseReason Reason, int RecommendedUnits, decimal? RecommendedCost, PurchasePaceSource PaceSource,
+    decimal? ComparedPace, bool PaceConflict, int? DailyTraffic, decimal? ConversionPercent, bool UsesDefaultConversion,
+    int SellingDays, DateOnly CustomerArrival, DateOnly? OrderLaterOn)
+{
+    public string? ExplanationEnglish { get; init; }
+    public string? ExplanationArabic { get; init; }
 }
 
 public sealed class PurchaseOutcomeForm

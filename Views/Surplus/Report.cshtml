@@ -37,10 +37,11 @@
         : recentSales.HasValue ? "Seller-entered sales total · last 30 days" : "No sales evidence supplied";
 }
 
-<section class="analysis-frame surplus-report" aria-labelledby="surplus-report-title">
+<section class="analysis-frame surplus-report" aria-labelledby="surplus-report-title"
+         data-surplus-translation-url="@Url.Action("ReportTranslation", new { id = Model.RecommendationId })">
     <header class="surplus-report-header">
         <div>
-            <p class="sm-eyebrow">SELLER CENTER · STOCK DECISION REPORT · @Model.CreatedAt.ToString("dd MMM yyyy, HH:mm") UTC</p>
+            <p class="sm-eyebrow"><span>SELLER CENTER</span> · <span>STOCK DECISION REPORT</span> · <time>@Model.CreatedAt.ToString("dd MMM yyyy, HH:mm", CultureInfo.InvariantCulture) UTC</time></p>
             <h1 id="surplus-report-title">Surplus &amp; demand report</h1>
             <p>A practical reading of recent sales, available stock, forecast assumptions, and the next action for this item.</p>
         </div>
@@ -48,13 +49,21 @@
     </header>
 
     <div class="surplus-report-body">
+        <div class="surplus-translation-status" data-language-ignore data-surplus-translation-status hidden>
+            <span role="status" aria-live="polite" data-surplus-translation-message></span>
+            <button class="sm-btn sm-btn-secondary" type="button" data-surplus-translation-retry hidden></button>
+        </div>
         <section class="surplus-product-card" aria-label="Product and recommendation">
             @if (!string.IsNullOrWhiteSpace(productPhotoUrl)) { <img alt="Product photo" src="@productPhotoUrl"> }
             else { <div class="surplus-product-placeholder" aria-hidden="true"><i class="fa-solid fa-box-open"></i></div> }
             <div class="surplus-product-copy">
                 <p class="sm-eyebrow">ANALYZED PRODUCT</p>
-                <h2>@Model.ProductName</h2>
-                <p>@(categoryName ?? "Store category not recorded") · @(inputs?.Condition ?? "Condition not recorded") · @(inputs?.AgeDays is int age ? $"{age} days in stock" : "Stock age not recorded")</p>
+                <h2 data-surplus-text="productName" data-language-ignore>@Model.ProductName</h2>
+                <p>
+                    @if (categoryName is not null) { <span data-surplus-text="categoryName" data-language-ignore>@categoryName</span> }
+                    else { <span>Store category not recorded</span> }
+                    · <span>@(inputs?.Condition ?? "Condition not recorded")</span> · <span>@(inputs?.AgeDays is int age ? $"{age} days in stock" : "Stock age not recorded")</span>
+                </p>
                 <span class="surplus-source-pill">@(inputs?.SalesAreFromOrderHistory == true ? "Verified product history" : "Seller-provided analysis")</span>
             </div>
             <div class="surplus-product-price">
@@ -65,7 +74,7 @@
 
         <section class="surplus-action-banner" aria-labelledby="surplus-action-title">
             <span class="surplus-action-icon" aria-hidden="true">✦</span>
-            <div><p class="sm-eyebrow">LOCAL MODEL · @(forecast?.Model ?? "OLLAMA")</p><h2 id="surplus-action-title">@Model.SuggestedAction</h2>
+            <div><p class="sm-eyebrow"><span>LOCAL MODEL</span> · <bdi data-language-ignore>@(forecast?.Model ?? "OLLAMA")</bdi></p><h2 id="surplus-action-title" data-surplus-text="recommendation" data-language-ignore>@Model.SuggestedAction</h2>
                 <p>The recommendation considers product age and condition alongside sales evidence and stock. Use the evidence below to decide whether the proposed action fits your store.</p>
             </div>
         </section>
@@ -164,7 +173,7 @@
             <article class="analysis-card surplus-insight-card">
                 <p class="sm-eyebrow">SALES EVIDENCE</p><h2>What the sales history says</h2>
                 <p>@salesDescription</p>
-                <dl><div><dt>Data source</dt><dd>@salesSource</dd></div><div><dt>Recorded sales</dt><dd>@(recentSales?.ToString("N0") ?? "Not available") units</dd></div><div><dt>Average weekly pace</dt><dd>@(salesPerWeek is > 0 ? $"{salesPerWeek.Value:N1} units" : "Not calculated")</dd></div></dl>
+                <dl><div><dt>Data source</dt><dd>@salesSource</dd></div><div><dt>Recorded sales</dt><dd>@(recentSales.HasValue ? $"{recentSales.Value:N0} units" : "Not available")</dd></div><div><dt>Average weekly pace</dt><dd>@(salesPerWeek is > 0 ? $"{salesPerWeek.Value:N1} units" : "Not calculated")</dd></div></dl>
                 <p class="surplus-detail-note">@(forecast?.SalesAreFromOrderHistory == true
                     ? usesSalesRunRate
                         ? "This figure includes the seller's delivered order units for the product across all locations. Stock Mind uses the shipment delivery date and falls back to the order date for legacy records."
@@ -181,9 +190,9 @@
 
         <section class="surplus-insight-grid surplus-insight-grid--bottom" aria-label="Recommendation and model details">
             <article class="analysis-card surplus-insight-card surplus-recommendation-detail">
-                <p class="sm-eyebrow">NEXT STEP</p><h2>Recommended action</h2><p class="surplus-action-text">@Model.SuggestedAction</p>
-                @if (!string.IsNullOrWhiteSpace(forecast?.Reasoning)) { <h3>Why the model suggested this</h3><p>@forecast.Reasoning</p> }
-                @if (!string.IsNullOrWhiteSpace(forecast?.PricingGuidance)) { <h3>Pricing guidance</h3><p>@forecast.PricingGuidance</p> }
+                <p class="sm-eyebrow">NEXT STEP</p><h2>Recommended action</h2><p class="surplus-action-text" data-surplus-text="recommendation" data-language-ignore>@Model.SuggestedAction</p>
+                @if (!string.IsNullOrWhiteSpace(forecast?.Reasoning)) { <h3>Why the model suggested this</h3><p data-surplus-text="reasoning" data-language-ignore>@forecast.Reasoning</p> }
+                @if (!string.IsNullOrWhiteSpace(forecast?.PricingGuidance)) { <h3>Pricing guidance</h3><p data-surplus-text="pricingGuidance" data-language-ignore>@forecast.PricingGuidance</p> }
                 <a class="sm-btn sm-btn-primary" asp-controller="Seller" asp-action="Listings">Review surplus listings <span aria-hidden="true">→</span></a>
             </article>
             <article class="analysis-card surplus-insight-card surplus-model-detail">
@@ -191,7 +200,7 @@
                 <div class="surplus-confidence"><div><span>@(usesSalesRunRate ? "Model evidence rating" : "Model confidence")</span><strong>@(hasConfidence ? $"{confidence}%" : "Not provided")</strong></div>@if (hasConfidence) { <div class="surplus-confidence-track" role="meter" aria-label="Model evidence rating" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@confidence"><span style="width:@confidence%"></span></div> }</div>
                 <p>@(!hasConfidence ? "The saved result has no confidence rating. Treat the recommendation as guidance and review the evidence shown on this page." : confidence == 0 ? "The model returned zero confidence for this result. Treat its action as a prompt to review the evidence, not as a reliable demand forecast." : "Confidence is the local model's own rating, not a probability that the estimate will be correct.")</p>
                 <ol><li>Read this product's stock, category, condition, and age.</li><li>Use delivered order history when the product is linked to a store item.</li><li>@(usesSalesRunRate ? "Calculate a planning range from the positive sales total and selected horizon." : "Use the range returned by the local model in this saved report.")</li><li>Compare the range with the saved stock snapshot.</li></ol>
-                <p class="surplus-detail-note">Analysis saved @Model.CreatedAt.ToString("dd MMM yyyy, HH:mm") UTC. Ollama runs locally as <strong>@(forecast?.Model ?? "local model")</strong>; it uses the information shown in this report and does not fetch external market sales.</p>
+                <p class="surplus-detail-note"><span>Analysis saved</span> <time>@Model.CreatedAt.ToString("dd MMM yyyy, HH:mm", CultureInfo.InvariantCulture) UTC</time>. <span>Ollama runs locally as</span> <bdi><strong>@(forecast?.Model ?? "local model")</strong></bdi>. <span>It uses the information shown in this report and does not fetch external market sales.</span></p>
             </article>
         </section>
 
@@ -203,3 +212,4 @@
         <footer class="surplus-report-footer"><span>Report ID · @Model.RecommendationId</span><span>All quantities are estimates or saved inventory values as labeled above.</span></footer>
     </div>
 </section>
+<script src="~/seller/stockmind_seller_center/surplus-report-language.js" asp-append-version="true" defer></script>

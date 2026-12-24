@@ -11,10 +11,10 @@ public sealed class PurchaseDecisionTests
         ProductName = "Test product", Quantity = quantity, UnitCost = 3, SellingPrice = 6,
         SupplierLeadTimeDays = 7, TargetSellingSeason = PurchaseSeason.YearRound,
         Planning = new() { Channel = PurchaseChannel.InStore, InboundTotal = 0,
-            ReturnRatePercent = 0, CurrentStockUnits = 0, BuyingBudget = 1000, LocalComparablePrice = 6 }
+            ReturnRatePercent = 0, BuyingBudget = 1000, LocalComparablePrice = 6 }
     };
     private static PurchaseEvidenceSnapshot Evidence(PurchaseSalesSample? own = null) => new(own,
-        new(0,0,0,0,0), null, null, false, new(0,null,null,null,0,null,null));
+        null, new(0,null,null,null,0,null,null));
     private static FirstPurchaseAssessment Evaluate(PurchaseForm quote, PurchaseEvidenceSnapshot? evidence = null) =>
         PurchaseDecisionEngine.Evaluate(quote, Today, "Whole store", null, null, null, evidence ?? Evidence());
 
@@ -24,12 +24,20 @@ public sealed class PurchaseDecisionTests
         var result=Evaluate(q);
         Assert.Equal(FirstPurchaseOutcome.Proceed,result.Outcome); Assert.Equal(10,result.SuggestedUnits);
     }
-    [Fact] public void ExistingStockMustNotEraseUnfilledCustomerRequests()
+    [Fact] public void ComparableProductSalesDoNotEraseConfirmedCustomerRequests()
     {
-        var q=Quote(50);q.ConfirmedCustomerUnits=100;q.CustomerAcceptsSubstitute=true;q.Planning.CurrentStockUnits=50;
+        var q=Quote(50);q.ConfirmedCustomerUnits=100;
         var result=Evaluate(q,Evidence(new(60,30,90,30,1)));
         Assert.NotEqual(FirstPurchaseOutcome.UseExistingStock,result.Outcome);
         Assert.True(result.SuggestedUnits>0);
+    }
+    [Fact] public void ProductSpecificDemandDrivesTheRecommendation()
+    {
+        var q=Quote(50);q.ConfirmedCustomerUnits=25;q.ComparableProduct="Similar item";q.ComparableUnitsSold30Days=30;
+        var result=Evaluate(q,Evidence());
+        Assert.NotEqual(FirstPurchaseOutcome.UseExistingStock,result.Outcome);
+        Assert.True(result.SuggestedUnits>0);
+        Assert.DoesNotContain("1,114",PurchasePresentation.Reason(result,false));
     }
     [Fact] public void LowHistoricalPaceMustNotOverrideExplicitConfirmedRequests()
     {
@@ -53,7 +61,8 @@ public sealed class PurchaseDecisionTests
     {
         var q=Quote();q.ConfirmedCustomerUnits=10;q.Planning.InboundTotal=200;
         var r=Evaluate(q);Assert.Equal(FirstPurchaseOutcome.AvoidOrder,r.Outcome);
-        Assert.Equal(-17,r.Details!.Economics.NetPerUnit);Assert.Equal(-283.33m,r.Details.Economics.MarginPercent);
+        Assert.Equal(-17,r.Details!.Economics.NetPerUnit);
+        Assert.Equal("-283.3%", PurchasePresentation.Percent(r.Details.Economics.MarginPercent));
     }
     [Fact] public void ZeroBudgetCannotFundAConfirmedOrder()
     {
@@ -63,7 +72,7 @@ public sealed class PurchaseDecisionTests
     [Fact] public void MissingBudgetIsNotReportedAsZeroBudget()
     {
         var q=Quote();q.ConfirmedCustomerUnits=10;q.Planning.BuyingBudget=null;
-        var r=Evaluate(q);Assert.Equal(FirstPurchaseOutcome.Pilot,r.Outcome);Assert.Null(r.Details!.Economics.CapitalSharePercent);
+        var r=Evaluate(q);Assert.Equal(FirstPurchaseOutcome.Proceed,r.Outcome);Assert.Null(r.Details!.Economics.CapitalSharePercent);
     }
     [Fact] public void BudgetCapsEvenConfirmedQuantities()
     {
@@ -98,6 +107,6 @@ public sealed class PurchaseDecisionTests
         Assert.Equal(3.20m,economics.LandedUnitCost);
         Assert.Equal(320,economics.UpfrontOrderCost);
         Assert.Equal(2.80m,economics.NetPerUnit);
-        Assert.Equal(46.67m,economics.MarginPercent);
+        Assert.Equal("46.7%", PurchasePresentation.Percent(economics.MarginPercent));
     }
 }

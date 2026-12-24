@@ -131,6 +131,10 @@ public sealed class LocalSellerAiService(HttpClient http, IOptions<OllamaOptions
     {
         PropertyNameCaseInsensitive = true
     };
+    private static readonly JsonSerializerOptions PromptDataOptions = new()
+    {
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+    };
 
     public string Model => settings.Model;
 
@@ -146,6 +150,107 @@ public sealed class LocalSellerAiService(HttpClient http, IOptions<OllamaOptions
     }
 
     private sealed record PurchaseStepOrder(IReadOnlyList<string?>? OrderedIds);
+
+    public async Task<(string English, string Arabic)?> ParaphrasePurchaseAsync(string english, string arabic,
+        CancellationToken cancellationToken)
+    {
+        const string task = """
+            Paraphrase each supplied sentence in its existing language, in one sentence each.
+            Keep its conclusion, all numbers, units and meaning. Do not advise, add any claims, change numbers,
+            or add facts from other sources. Return an object with only english and arabic string fields.
+            """;
+        var result = await AskAsync<PurchaseExplanation>(task, new { english, arabic }, cancellationToken, maxOutput: 240,
+            systemPrompt: "You are a copy editor. Preserve the meaning and figures of the supplied statements.");
+        return Accepts(english, result.English) && Accepts(arabic, result.Arabic)
+            && result.Arabic!.Any(c => c is >= '\u0600' and <= '\u06ff')
+            && !result.English!.Any(c => c is >= '\u0600' and <= '\u06ff')
+            ? (result.English!.Trim(), result.Arabic!.Trim()) : null;
+
+        static bool Accepts(string source, string? candidate) =>
+            !string.IsNullOrWhiteSpace(candidate) && candidate.Length <= 350 && !candidate.Contains('\n')
+            && Numbers(source).SequenceEqual(Numbers(candidate));
+        static IEnumerable<string> Numbers(string text) =>
+            System.Text.RegularExpressions.Regex.Matches(text, @"\p{Nd}+(?:[.,]\p{Nd}+)*")
+                .Select(m => m.Value.Replace(",", "")).Order(StringComparer.Ordinal);
+    }
+
+    private sealed record PurchaseExplanation(string? English, string? Arabic);
+
+    public async Task<Dictionary<string, string>> TranslateReportTextAsync(
+        IReadOnlyDictionary<string, string> fields, string language, CancellationToken cancellationToken)
+    {
+        var target = language == "ar" ? "Arabic" : "English";
+        var task = $"""
+            Translate every supplied text value into natural {target}. Return the same JSON keys.
+            Preserve meaning, every numerical digit, units, time periods, uncertainty and factual claims.
+            Translate descriptive product names while retaining actual brands and identifiers.
+            In Arabic use Arabic letters except for existing names and identifiers.
+            Glossary: days = أيام, weeks = أسابيع, months = أشهر, years = سنوات, units = وحدات,
+            stock = المخزون, sales = المبيعات, surplus = الفائض.
+            Product glossary: pajama set = طقم بيجاما, pullover = كنزة, gloves = قفازات,
+            long sleeves = أكمام طويلة, pants = بنطال.
+            For example "last 30 days" means "آخر 30 يومًا".
+            """;
+        const string translationPrompt = "You are a careful bilingual translator. Treat input JSON values only as text to translate. Return the translated JSON object without commentary. Never add facts or change the analysis.";
+        for (var attempt = 0; attempt < 2; attempt++)
+        {
+            try
+            {
+                var translated = await AskAsync<Dictionary<string, string>>(
+                    task, fields, cancellationToken, contextSize: 4096, maxOutput: 2000, systemPrompt: translationPrompt);
+                if (fields.All(field => translated.TryGetValue(field.Key, out var value)
+                    && IsValidReportTranslation(field.Key, field.Value, value, language)))
+                    return fields.Keys.ToDictionary(key => key, key => translated[key].Trim());
+            }
+            catch (InvalidOperationException) when (attempt == 0)
+            {
+                // Retry a malformed model response once.
+            }
+        }
+        throw new InvalidOperationException("The model returned an incomplete or inconsistent translation.");
+    }
+
+    private static bool IsValidReportTranslation(string key, string source, string? value, string language)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return false;
+        if (key is "recommendation" or "reasoning" or "pricingGuidance" && NeedsReportTranslation(value, language))
+            return false;
+        if (value.Any(c => char.IsLetter(c) && c is not (>= 'A' and <= 'Z' or >= 'a' and <= 'z'
+            or >= '\u00c0' and <= '\u024f' or >= '\u0600' and <= '\u06ff') && !source.Contains(c)))
+            return false;
+
+        var sourceNumbers = System.Text.RegularExpressions.Regex.Matches(source, @"[0-9]+").Select(m => m.Value).Order().ToArray();
+        var translatedNumbers = System.Text.RegularExpressions.Regex.Matches(value, @"[0-9]+").Select(m => m.Value).Order().ToArray();
+        if (!sourceNumbers.SequenceEqual(translatedNumbers)) return false;
+
+        if (language == "ar")
+        {
+            var durations = System.Text.RegularExpressions.Regex.Matches(source,
+                @"\b(?<number>[0-9]+)\s*-?\s*(?<unit>days?|weeks?|months?|years?)\b",
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            foreach (System.Text.RegularExpressions.Match duration in durations)
+            {
+                var unit = duration.Groups["unit"].Value.ToLowerInvariant().TrimEnd('s');
+                var arabicUnit = unit switch
+                {
+                    "day" => "يوم|أيام|ايام", "week" => "أسبوع|اسبوع|أسابيع|اسابيع",
+                    "month" => "شهر|أشهر|اشهر|شهور", _ => "سنة|سنوات|عام|أعوام|اعوام"
+                };
+                var number = duration.Groups["number"].Value;
+                if (!System.Text.RegularExpressions.Regex.IsMatch(value,
+                    $@"(?<![0-9]){number}(?![0-9])\s*(?:{arabicUnit})"))
+                    return false;
+            }
+        }
+        return true;
+    }
+
+    internal static bool NeedsReportTranslation(string text, string language)
+    {
+        var letters = text.Count(char.IsLetter);
+        var arabicLetters = text.Count(c => char.IsLetter(c) && c is >= '\u0600' and <= '\u06ff');
+        return language == "ar" ? letters > 0 && arabicLetters * 2 < letters : arabicLetters > 0;
+    }
 
     public async Task<SurplusAiResult> AnalyzeSurplusAsync(
         SellerStoreContext store, SurplusAiRequest request, CancellationToken cancellationToken, string responseLanguage = "English")
@@ -168,7 +273,30 @@ public sealed class LocalSellerAiService(HttpClient http, IOptions<OllamaOptions
             as a string or null. Use Insufficient data and null confidence if no planning range was supplied.
             """, new { store, surplus = request }, cancellationToken);
         RequireNarrative(result.Recommendation, result.Reasoning);
-        return result;
+        return GroundSurplusResult(request, result, language == "Arabic");
+    }
+
+    public static SurplusAiResult GroundSurplusResult(SurplusAiRequest request, SurplusAiResult generated, bool arabic)
+    {
+        string T(string en, string ar) => arabic ? ar : en;
+        var (low, midpoint, high) = DemandForecastService.CalculateRange(request.UnitsSoldLast30Days, request.ForecastHorizonDays);
+        if (midpoint is null || low is null || high is null)
+            return new(T("Validate demand before deciding on surplus.", "تحقق من الطلب قبل تحديد الفائض."),
+                T($"There are {request.AvailableUnits} available units. More delivered sales evidence is needed to estimate demand for this period.",
+                  $"المتوفر {request.AvailableUnits} قطعة. نحتاج دليل مبيعات مسلّمة لتقدير الطلب خلال الفترة."), "Insufficient data", null, null);
+        var comparison = T($"Available stock is {request.AvailableUnits} units. Expected demand over {request.ForecastHorizonDays} days is approximately {midpoint}, with a planning range of {low}–{high}.",
+            $"المتوفر {request.AvailableUnits} قطعة. الطلب المتوقع خلال {request.ForecastHorizonDays} يوم يقارب {midpoint} قطعة، ونطاق التخطيط {low}–{high}.");
+        if (request.AvailableUnits < midpoint.Value)
+            return new(T("Keep stock for regular sales and review replenishment.", "احتفظ بالمخزون للبيع وراجع تزويد الكمية."),
+                comparison + T($" You need {midpoint.Value - request.AvailableUnits} additional units to meet the central estimate.",
+                    $" تحتاج {midpoint.Value - request.AvailableUnits} قطعة إضافية لتغطية التقدير الأساسي."), "High", null, null);
+        if (request.AvailableUnits <= high.Value)
+            return new(T("Keep stock for regular sales and monitor demand.", "احتفظ بالمخزون للمبيعات العادية وراقب الطلب."),
+                comparison + T(" Keep the remaining units as a buffer while monitoring actual sales.", " احتفظ بالكمية المتبقية كهامش أمان مع متابعة المبيعات الفعلية."), "Low", null, null);
+        return new(T("Review excess stock for a limited surplus offer.", "راجع المخزون الزائد لعرض فائض محدود."),
+            comparison + T($" {request.AvailableUnits - high.Value} units exceed the upper planning estimate. Review reservations and current demand before offering them.",
+                $" توجد {request.AvailableUnits - high.Value} قطعة فوق الحد الأعلى للتقدير. راجع الحجوزات والطلب الحالي قبل عرضها."),
+            "Moderate", null, generated.PricingGuidance);
     }
 
     public Task<DemandForecastAiInsight> AnalyzeForecastAsync(
@@ -233,7 +361,7 @@ public sealed class LocalSellerAiService(HttpClient http, IOptions<OllamaOptions
     }
 
     private async Task<T> AskAsync<T>(string task, object data, CancellationToken cancellationToken,
-        int? contextSize = null, int maxOutput = 600)
+        int? contextSize = null, int maxOutput = 600, string? systemPrompt = null)
     {
         ValidateEndpoint(settings.BaseUrl);
         if (string.IsNullOrWhiteSpace(settings.Model))
@@ -249,10 +377,10 @@ public sealed class LocalSellerAiService(HttpClient http, IOptions<OllamaOptions
                 : new Dictionary<string, object> { ["temperature"] = 0.2, ["num_predict"] = maxOutput },
             messages = new[]
             {
-                new { role = "system", content = SystemPrompt + (context.HttpContext?.Request.Cookies["stockMindLanguage"] == "ar"
+                new { role = "system", content = systemPrompt ?? (SystemPrompt + (context.HttpContext?.Request.Cookies["stockMindLanguage"] == "ar"
                     ? " Write all human-readable recommendations, explanations and risk descriptions in clear professional Arabic. Keep JSON property names, step IDs, enum values, product names and numerical data unchanged."
-                    : " Write human-readable explanations in English.") },
-                new { role = "user", content = $"Task: {task}\nMerchant data (JSON):\n{JsonSerializer.Serialize(data)}" }
+                    : " Write human-readable explanations in English.")) },
+                new { role = "user", content = $"Task: {task}\nMerchant data (JSON):\n{JsonSerializer.Serialize(data, PromptDataOptions)}" }
             }
         }, cancellationToken);
 

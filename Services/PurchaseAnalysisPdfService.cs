@@ -15,10 +15,17 @@ public sealed class PurchaseAnalysisPdfService
     private const string Tint = "#F7F4FF";
     private const string Positive = "#167657";
     private const string Negative = "#A22C48";
+    private static readonly Lazy<bool> ArabicFontReady = new(() =>
+    {
+        using var stream = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "App_Data", "Fonts", "NotoNaskhArabic-Regular.ttf"));
+        QuestPDF.Drawing.FontManager.RegisterFontFromStream(stream);
+        return true;
+    });
 
-    public byte[] Create(AdvisorAnalysis analysis, PurchaseScenario? scenario, string storeName)
+    public byte[] Create(AdvisorAnalysis analysis, PurchaseScenario? scenario, string storeName, bool arabic = false)
     {
         var report = new PurchaseAnalysisReport(analysis, scenario);
+        if (report.Snapshot is not null) return CreateQuote(report, storeName, arabic);
 
         return Document.Create(document => document.Page(page =>
         {
@@ -115,7 +122,6 @@ public sealed class PurchaseAnalysisPdfService
                         details.Item().Text(PurchaseReportCopy.SalesSource(decision)).Bold();
                         if (decision.EvidenceOrders is int count)
                             Detail(details, "Delivered orders counted in 90 days", count.ToString("N0"));
-                        Detail(details, "Category deliveries, 30 / 90 days", $"{decision.Evidence.Category.Units30:N0} / {decision.Evidence.Category.Units90:N0}");
                         if (decision.Evidence.Equivalent is { } own)
                             Detail(details, "Equivalent deliveries, 30 / 90 days", $"{own.Units30:N0} / {own.Units90:N0}");
                         Detail(details, "Matching marketplace sellers", decision.Evidence.Market.Sellers.ToString("N0"));
@@ -188,6 +194,74 @@ public sealed class PurchaseAnalysisPdfService
                     text.Span(" of ");
                     text.TotalPages();
                 });
+            });
+        })).GeneratePdf();
+    }
+
+    private static byte[] CreateQuote(PurchaseAnalysisReport report, string storeName, bool arabic)
+    {
+        var copy = new PurchasePresentation(report, arabic);
+        _ = ArabicFontReady.Value;
+        return Document.Create(doc => doc.Page(page =>
+        {
+            page.Size(PageSizes.A4);
+            page.Margin(32);
+            if (arabic) page.ContentFromRightToLeft();
+            page.DefaultTextStyle(style => (arabic ? style.FontFamily("Noto Naskh Arabic", "Lato") : style.FontFamily("Lato", "Noto Naskh Arabic"))
+                .FontSize(10).FontColor(Ink));
+            page.Header().BorderBottom(1).BorderColor(Border).PaddingBottom(8).Row(row =>
+            {
+                row.RelativeItem().Text("StockMind").Bold().FontColor(Purple);
+                row.RelativeItem().Text(storeName);
+            });
+            page.Content().PaddingVertical(12).Column(column =>
+            {
+                column.Spacing(12);
+                column.Item().Text(report.Analysis.ProductName).FontSize(23).Bold();
+                Rows(copy.T("Supplier quote", "عرض المورّد"), copy.QuoteRows());
+                column.Item().Background(Tint).Padding(10).Column(recommendation =>
+                {
+                    recommendation.Spacing(5);
+                    recommendation.Item().Text(copy.Verdict).FontSize(18).Bold().FontColor(Purple);
+                    recommendation.Item().Text(copy.PrimaryReason);
+                    if (copy.Snapshot.RecommendedUnits > 0)
+                        recommendation.Item().Text($"{PurchasePresentation.Number(copy.Snapshot.RecommendedUnits)} {copy.T("units", "قطعة")} · {copy.Currency(copy.Snapshot.RecommendedCost)}").Bold();
+                    else if (copy.Snapshot.Verdict == PurchaseVerdict.Wait)
+                        recommendation.Item().Text($"{copy.T("Order by", "اطلبي بحلول")} {copy.Day(copy.Snapshot.OrderLaterOn)}").Bold();
+                    foreach (var line in copy.SupportingReasons().Take(3)) recommendation.Item().Text(line);
+                });
+                Rows(copy.T("Key figures", "الأرقام الرئيسية"), copy.Metrics().Select(row =>
+                    (row.Label, row.Note is null ? row.Value : $"{row.Value} · {row.Note}")));
+                Rows(copy.T("Before you buy", "قبل الشراء"), copy.Checks().Select(row => ($"{row.Label} · {copy.Status(row.Level)}", row.Detail)));
+                Rows(copy.T("Where the money goes", "تفاصيل تكاليف الطلب"), copy.MoneyRows());
+                Rows(copy.T("What if only part of the order sells?", "ماذا لو بعتِ جزءًا من الطلب فقط؟"),
+                    new[] { (copy.T("Units to recover cost", "قطع لاسترداد التكلفة"), copy.BreakEven) }
+                        .Concat(report.SellThrough.Select(row => ($"{row.Percent}% · {PurchasePresentation.Number(row.Sold)} {copy.T("sold", "قطعة مباعة")}", copy.Currency(row.NetCash)))));
+                foreach (var evidence in copy.EvidenceSections())
+                    Rows(evidence.Heading, evidence.Rows);
+                if (copy.AiExplanation is { } explanation)
+                    Rows(copy.T("Explanation written with AI", "شرح صيغ بالذكاء الاصطناعي"), [(string.Empty, explanation)]);
+                Rows(copy.T("Next steps", "الخطوات التالية"), copy.NextSteps().Select(line => (string.Empty, line)));
+                if (report.FollowThrough is { } actual)
+                    Rows(copy.T("Actual outcome", "النتيجة الفعلية"),
+                        [(copy.T("Units bought", "القطع المشتراة"), PurchasePresentation.Number(actual.BoughtUnits)),
+                         (copy.T("Units sold", "القطع المباعة"), PurchasePresentation.Number(actual.SoldUnits)),
+                         (copy.T("Date bought", "تاريخ الشراء"), copy.Day(actual.PurchasedOn))]);
+
+                void Rows(string title, IEnumerable<(string Label, string Value)> rows) =>
+                    column.Item().Element(container => Panel(container, title, details =>
+                    {
+                        foreach (var row in rows)
+                        {
+                            if (string.IsNullOrEmpty(row.Label)) details.Item().Text(row.Value);
+                            else Detail(details, row.Label, row.Value);
+                        }
+                    }));
+            });
+            page.Footer().AlignCenter().Text(text =>
+            {
+                text.Span($"{copy.T("Analysis", "التحليل")} #{report.Analysis.AnalysisId} · ");
+                text.CurrentPageNumber();
             });
         })).GeneratePdf();
     }
@@ -270,19 +344,14 @@ public sealed class PurchaseAnalysisPdfService
                 Detail(details, "Comparable product", Empty(assessment.ComparableProduct));
                 Detail(details, "Comparable sales in 30 days", Units(assessment.ComparableUnitsSold30Days));
             }));
-            row.RelativeItem().Element(panel => Panel(panel, "Stock you already have", details =>
+            row.RelativeItem().Element(panel => Panel(panel, "What this recommendation uses", details =>
             {
                 if (assessment.Fit?.Substitute is { } substitute)
                 {
-                    Detail(details, "Existing alternative", substitute.Name);
-                    Detail(details, "Unreserved alternative stock", Units(substitute.FreeUnits));
-                    Detail(details, "Alternative delivered in 30 days", Units(substitute.DeliveredLast30Days));
-                    if (assessment.Fit.UnitsCoveredByStock is int covered)
-                        Detail(details, "Customer units covered by the alternative", Units(covered));
+                    Detail(details, "Selected comparable product", substitute.Name);
+                    Detail(details, "Comparable product sales in 30 days", Units(substitute.DeliveredLast30Days));
                 }
-                var scope = scenario?.CategoryContextIsLocationScoped == true ? "Branch" : "Store";
-                Detail(details, $"{scope} category deliveries in 90 days", Units(scenario?.CategoryUnitsSoldLast90Days));
-                Detail(details, $"{scope} category units on hand", Units(scenario?.CategoryStockOnHand));
+                Detail(details, "Current store inventory", "Not used in this recommendation.");
             }));
         });
     }

@@ -211,3 +211,157 @@ html[data-theme="dark"] body.admin-dashboard-page .financial-group-heading h3 { 
 @media (prefers-reduced-motion: reduce) {
     html[data-theme] *, html[data-theme] *::before, html[data-theme] *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
 }
+
+/* Apply the shared dark palette after page-specific styles. */
+html[data-theme="dark"] {
+    --ui-canvas: #0c1528;
+    --ui-surface: #121f35;
+    --ui-edge: #314361;
+    --ui-ink: #edf2fc;
+    --ui-copy: #bdc8dc;
+    --ui-link: #c7b1ff;
+    --ui-accent-bg: #30234e;
+    --sm-page: #0c1528;
+    --sm-surface: #121f35;
+    --sm-border: #314361;
+    --sm-ink: #edf2fc;
+    --sm-muted: #bdc8dc;
+    --admin-theme-bg: #0c1528;
+    --admin-theme-ink: #edf2fc;
+    --admin-theme-muted: #bdc8dc;
+    --admin-theme-line: #314361;
+}
+html[data-theme="dark"] body :is(.login-card,.signup-card,.recovery-card,.google-choice-form) {
+    --ink: #edf2fc;
+    --muted: #bdc8dc;
+    --line: #314361;
+    --p: #c4a5ff;
+    background: #121f35;
+    color: #edf2fc;
+    border-color: #314361;
+}
+html[data-theme="dark"] body :is(.login-card,.signup-card) .roles { background: #1a2942; }
+html[data-theme="dark"] body :is(.login-card,.signup-card) .role-slider { background: #342552; }
+html[data-theme="dark"] body :is(.login-card,.signup-card) .role { color: #e2e8f5; }
+html[data-theme="dark"] body :is(.login-card,.signup-card) .role[aria-pressed="true"] { color: #dfccff; }
+html[data-theme="dark"] body :is(.login-card,.signup-card) .role-icon { background: #30234e; color: #c7b1ff; }
+html[data-theme="dark"] body :is(.login-card,.signup-card) :is(.field label,.ico,#showPassword) { color: #bdc8dc; }
+html[data-theme="dark"] body :is(.login-card,.signup-card) #loginType { color: #cfb5ff; }
+html[data-theme="dark"] body :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="submit"]):not([type="button"]),textarea,select:not([data-stockmind-theme-select]),.form-control,.form-select) {
+    background-color: var(--sm-theme-input) !important;
+    color: var(--sm-theme-text) !important;
+    border-color: var(--sm-theme-border);
+    caret-color: var(--sm-theme-text);
+}
+html[data-theme="dark"] body input:is(:-webkit-autofill,:-webkit-autofill:hover,:-webkit-autofill:focus) {
+    -webkit-text-fill-color: #edf2fc !important;
+    -webkit-box-shadow: 0 0 0 1000px #0f1a2e inset !important;
+    caret-color: #edf2fc;
+}
+html[data-theme="dark"] body :is(input,textarea,select):disabled { opacity: .65; }
+html[data-theme="dark"] body select option { background: #0f1a2e; color: #edf2fc; }
+html[data-theme="dark"] body :is(.login-card,.signup-card) .field input:is(:focus,:not(:placeholder-shown),:-webkit-autofill) + label { color: #c7b1ff; }
+html[data-theme="dark"] body :is(.login-card,.signup-card) :is(.google-btn,.google-button,.google-login-btn) { background: #1a2942; color: #edf2fc; border-color: #526385; }
+
+html[data-theme="dark"] body :is(.df-page,.df-simple,.buy-page,.rec-workspace,.surplus-report,.seller-mvc-content) {
+    --df-ink: #edf2fc;
+    --df-muted: #bdc8dc;
+    --df-border: #314361;
+    --df-purple: #c7b1ff;
+    --buy-ink: #edf2fc;
+    --buy-muted: #bdc8dc;
+    --buy-line: #314361;
+    --buy-purple: #c7b1ff;
+    color: #edf2fc;
+}
+html[data-theme="dark"] body :is(.df-panel,.buy-panel,.buy-fit,.buy-order-strip,.analysis-card,.analysis-callout,.surplus-metrics article,.surplus-report-header,.rec-panel,.rec-stat,.rec-bundle-card,.rec-stock-card,.rec-summary,.finance-card,.statement-card,.evidence-card,.evidence-panel,.setting-editor,.report-panel,.report-summary article,.report-detail-filters,.report-filters,.report-facts span,.communication-panel,.communication-message,.contact-results,.contact-message,.seller-nav-button,.wizard,.wizard-panel,.details-card) {
+    background: var(--sm-theme-surface);
+    color: var(--sm-theme-text);
+    border-color: var(--sm-theme-border);
+}
+html[data-theme="dark"] body :is(.surplus-report,.surplus-report-body,.buy-page,.df-page,.market-page,.cart-page,.checkout-page) { background-color: var(--sm-theme-page); }
+html[data-theme="dark"] body :is(.df-forecast-reading,.df-note,.df-range,.buy-note,.buy-disclaimer,.buy-pill,.analysis-note,.surplus-data-tag,.surplus-translation-status,.rec-note,.rec-product,.rec-product-details,.report-status,.communication-topic,.evidence-disclosure,.delivery-note) {
+    background: #1c2c46;
+    color: #d4deef;
+    border-color: #3b4e6e;
+}
+html[data-theme="dark"] body :is(.df-panel,.buy-panel,.analysis-card,.surplus-metrics,.report-summary,.financial-overview) strong { color: #edf2fc; }
+html[data-theme="dark"] body :is(.df-status,.buy-outcome,.report-status,.pill,.badge) { color: #ddcbff; background-color: #33264f; }
+html[data-theme="dark"] body :is(.df-status-good,.tone-good,.status-approved,.status-paid,.status-delivered,.badge-success,.pill-success) { background-color: #173b30; color: #a7ebc8; border-color: #2d6954; }
+html[data-theme="dark"] body :is(.df-status-short,.tone-review,.badge-warning,.status-pending,.pill-warning) { background-color: #3b3021; color: #f5d394; border-color: #6d5731; }
+html[data-theme="dark"] body :is(.status-rejected,.status-cancelled,.badge-danger,.pill-danger) { background-color: #422333; color: #ffbdca; border-color: #754052; }
+html[data-theme="dark"] body :is(.df-status,.df-status-good,.df-status-short) :is(strong,span) { color: inherit; }
+html[data-theme="dark"] body :is(.df-panel,.buy-panel,.analysis-card,.surplus-chart-card) svg text { fill: #cbd6eb; }
+html[data-theme="dark"] body :is(.df-chart-scroll,.surplus-chart-card) svg rect[fill="#faf8ff"] { fill: #16243c; }
+html[data-theme="dark"] body :is(.df-chart-scroll,.surplus-chart-card) svg rect[fill="#eae5f3"] { fill: #2d3c55; }
+
+html[data-theme="dark"] body :is(.market-toolbar,.market-filters,.market-card,.market-details,.market-info,.product-info,.product-details,.cart-summary,.cart-items,.checkout-form,.checkout-summary,.payment-option,.profile-section,.settings-section,.subscription-panel,.plan-card,.contact-card,.contact-compose,.communication-filter,.communication-reply,.admin-profile,.queue-search,.queue-filter,.moderation-tabs,.settings-count,.report-header-badge) {
+    background-color: var(--sm-theme-surface);
+    color: var(--sm-theme-text);
+    border-color: var(--sm-theme-border);
+}
+html[data-theme="dark"] body :is(.price,.product-price,.review-price,.cart-total,.estimated-total,.report-summary strong,.stat-card strong,.stat-card h2,.metric-value,.stat-value) { color: #d1baff; }
+html[data-theme="dark"] body :is(.report-table-container,.simple-report-table-wrap,.table-wrap,.table-container) { background: var(--sm-theme-surface); border-color: var(--sm-theme-border); }
+html[data-theme="dark"] body table :is(th,td) { border-color: #314361; }
+html[data-theme="dark"] body table thead th { background-color: #1a2942; color: #d8e0ef; }
+html[data-theme="dark"] body table tbody tr:hover { background-color: #22334e; }
+html[data-theme="dark"] body table :is(td,th) :is(strong,small,span:not(.pill):not(.badge):not(.report-status)) { color: inherit; }
+html[data-theme="dark"] body :is(.report-button-light,.report-link,.sm-btn-secondary,.sm-btn-outline,.btn-secondary,.button-secondary,.secondary-button) { background-color: #1a2942; color: #dac9ff; border-color: #4b3f6b; }
+html[data-theme="dark"] body :is(.sm-btn-primary,.btn-primary,.report-button:not(.report-button-light),.tracking-primary-button,.contact-button,.contact-compose button[type="submit"]) { color: #fff; }
+html[data-theme="dark"] body :is(.sm-btn-primary,.btn-primary,.report-button:not(.report-button-light)) :is(span,i) { color: inherit; }
+html[data-theme="dark"] body :is(.validation-summary-errors,.field-validation-error,.invalid-feedback) { color: #ffb8c4; }
+html[data-theme="dark"] body :is(.field-validation-error,.invalid-feedback) :is(span,strong) { color: inherit; }
+html[data-theme="dark"] body .stockmind-theme-trigger { color: #f4e2a2; }
+
+/* Printed receipts and signature drawing surfaces keep their document colors. */
+@media print {
+    html[data-theme="dark"] body { background: #fff !important; color: #172847 !important; }
+    html[data-theme="dark"] body :is(.simple-report-sheet,.report-panel,.report-summary article) { background: #fff !important; color: #172847 !important; }
+    html[data-theme="dark"] body :is(.simple-store-report,.report-panel) :is(h1,h2,p,dt,dd,th,td,strong,small) { color: #172847 !important; }
+}
+
+html[data-theme="dark"] body .buy-page {
+    --buy-border: #314361;
+    --buy-tint: #1c2c46;
+    --buy-positive: #a7ebc8;
+    --buy-negative: #ffbdca;
+}
+html[data-theme="dark"] body :is(.buy-demand-inputs,.buy-location-map,.buy-live,.buy-quantity,.buy-fit-dates > div,.buy-quantity-stats > div,.buy-photo__dialog,.surplus-product-card,.surplus-model-detail,.surplus-related-links a,.shop-surface,.mp-card,.mp-panel,.mp-empty,.order-history-card,.invoice-card,.invoice-panel,.invoice-sheet) {
+    background: var(--sm-theme-surface);
+    border-color: var(--sm-theme-border);
+    color: var(--sm-theme-text);
+}
+html[data-theme="dark"] body :is(.surplus-action-text,.surplus-source-pill,.surplus-risk-pill,.buy-review-meta .buy-confidence-low,.fit-review) {
+    background: #30264c;
+    color: #e1ceff;
+    border-color: #51406c;
+}
+html[data-theme="dark"] body :is(.shop-tags a,.mp-result-count,.mp-tag,.shop-total,.shop-quantity,.shop-checkout .checkout-progress > span) {
+    background-color: #24304b;
+    color: #ddcbff;
+    border-color: #425375;
+}
+html[data-theme="dark"] body :is(.shop-item,.shop-section-title,.shop-summary-row,.shop-summary-total,.mp-card-body) { border-color: #314361; }
+html[data-theme="dark"] body :is(.shop-item,.shop-surface,.mp-card,.invoice-sheet) :is(strong,bdi) { color: #edf2fc; }
+html[data-theme="dark"] body .google-choice-form .google-choice-button { background: #1a2942; color: #edf2fc; border-color: #526385; }
+html[data-theme="dark"] body .google-choice-form .google-choice-button:hover:enabled { background: #253752; }
+
+html[data-theme="dark"] body :is(.login-card .login-btn,.signup-card .signup-btn) {
+    color: #fff;
+    background: linear-gradient(100deg, #7535e4, #5624ad);
+}
+html[data-theme="dark"] body :is(.login-card .login-btn,.signup-card .signup-btn) span { color: #fff; }
+html[data-theme="dark"] body .finance-overview {
+    --finance-card: #121f35;
+    --finance-tint: #1c2c46;
+    --finance-line: #314361;
+    --finance-ink: #edf2fc;
+    --finance-muted: #bdc8dc;
+    --finance-accent: #c7b1ff;
+    --finance-green: #a7ebc8;
+    --finance-green-bg: #173b30;
+    --finance-amber: #f5d394;
+    --finance-amber-bg: #3b3021;
+}
+
+html[data-theme="dark"] body .buy-page :is(.buy-radar,.buy-cash-figure) svg text { fill: #33415e; }

@@ -1,6 +1,8 @@
 using System.Collections.Concurrent;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
@@ -26,10 +28,12 @@ internal sealed class PasswordRecoveryTestHost : IAsyncDisposable
     private readonly string masterConnectionString;
     private readonly string testConnectionString;
     private readonly RecoveryWebApplicationFactory factory;
+    private readonly bool useKestrel;
     private bool databaseCreated;
 
-    private PasswordRecoveryTestHost()
+    private PasswordRecoveryTestHost(bool useKestrel)
     {
+        this.useKestrel = useKestrel;
         var master = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder
         {
             DataSource = @"(localdb)\MSSQLLocalDB",
@@ -47,22 +51,29 @@ internal sealed class PasswordRecoveryTestHost : IAsyncDisposable
         EmailSender = new FakePasswordResetEmailSender();
         Logs = new CapturedLogs();
         factory = new RecoveryWebApplicationFactory(testConnectionString, EmailSender, Logs);
+        if (useKestrel) factory.UseKestrel(0);
     }
 
     public HttpClient Client { get; private set; } = null!;
     public IServiceProvider Services => factory.Services;
-    public HttpClient CreateClient() => factory.CreateClient(new WebApplicationFactoryClientOptions
+    public HttpClient CreateClient()
     {
-        AllowAutoRedirect = false,
-        HandleCookies = true
-    });
+        var options = new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = true };
+        if (useKestrel)
+        {
+            var address = Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();
+            return new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = true })
+                { BaseAddress = new Uri(address) };
+        }
+        return factory.CreateClient(options);
+    }
     public FakePasswordResetEmailSender EmailSender { get; }
     public FakeDeliveryEmailSender DeliveryMail => (FakeDeliveryEmailSender)Services.GetRequiredService<IDeliveryEmailSender>();
     public CapturedLogs Logs { get; }
 
-    public static async Task<PasswordRecoveryTestHost> StartAsync()
+    public static async Task<PasswordRecoveryTestHost> StartAsync(bool useKestrel = false)
     {
-        var host = new PasswordRecoveryTestHost();
+        var host = new PasswordRecoveryTestHost(useKestrel);
         try
         {
             await host.InitializeAsync();
@@ -162,6 +173,7 @@ internal sealed class PasswordRecoveryTestHost : IAsyncDisposable
                 {
                     ["SitePreview"] = "false",
                     ["PasswordRecovery:PublicOrigin"] = "https://localhost",
+                    ["Ollama:BaseUrl"] = "http://127.0.0.1:1/",
                     ["DeliverySignature:PrivateKey"]=privateKey,
                     ["DeliverySignature:KeyId"]="test",
                     ["DeliverySignature:OtpPepper"]=Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)),

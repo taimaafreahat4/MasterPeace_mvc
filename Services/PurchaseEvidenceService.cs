@@ -22,21 +22,14 @@ public sealed class PurchaseEvidenceService(StockMindDb db)
                 && (i.Listing.Product.Sku == null || !i.Listing.Product.Sku.StartsWith(SellerBundleStock.SkuPrefix)))
             .Select(i => new Delivery
             {
-                OrderId = i.OrderId, ProductId = i.Listing.ProductId, CategoryId = i.Listing.Product.CategoryId,
+                OrderId = i.OrderId, ProductId = i.Listing.ProductId,
                 SellerId = i.SellerId, LocationId = i.FulfilledLocationId, City = i.Order.ShippingCity,
                 Country = i.Order.ShippingCountry,
                 DeliveredAt = i.Order.Shipments.Where(s => s.SellerId == i.SellerId).Max(s => s.DeliveredAt) ?? i.Order.CreatedAt,
                 Units = (long)i.Quantity * (i.UnitsPerLot ?? 1)
             })
             .Where(i => i.DeliveredAt >= earliest && i.DeliveredAt <= now && i.Units > 0);
-        var delivered = allDeliveries.Where(i => i.CategoryId == form.CategoryId);
-
-        var regional = normalizedCity is null ? null : await Sample(delivered.Where(i =>
-            i.City.Trim().ToUpper() == normalizedCity && (normalizedCountry == null || i.Country.Trim().ToUpper() == normalizedCountry)),
-            recent, cancellationToken);
-        var useRegion = regional is { Orders90: >= PurchaseDecisionEngine.MinimumOrders };
-        var category = useRegion ? regional! : await Sample(delivered, recent, cancellationToken);
-        var equivalent = substitute is null ? null : await Sample(delivered.Where(i => i.SellerId == sellerId
+        var equivalent = substitute is null ? null : await Sample(allDeliveries.Where(i => i.SellerId == sellerId
             && i.ProductId == substitute.ProductId && (form.LocationId == null || i.LocationId == form.LocationId)),
             recent, cancellationToken);
 
@@ -66,23 +59,7 @@ public sealed class PurchaseEvidenceService(StockMindDb db)
         var market = new PurchaseMarketSnapshot(prices.Length, area is null ? null : localPrices.Length,
             Median(prices), Median(localPrices), prices.Count(price => price < form.SellingPrice),
             area is null ? null : localPrices.Count(price => price < form.SellingPrice), wholeLot);
-        var componentSales = SellerBundleStock.DeliveredComponents(db, sellerId)
-            .Where(m => m.ReferenceOrder!.GuestEmail != RecommendationDemo.SimulatedSalesEmail
-                && !m.ReferenceOrder.Shipments.Any(shipment => shipment.ShipmentEvents.Any(e => e.EventDescription == TestDelivery.Completed))
-                && (m.ReferenceOrder.Shipments.Where(s => s.SellerId == sellerId).Max(s => s.DeliveredAt)
-                    ?? m.ReferenceOrder.CreatedAt) >= earliest);
-        var olderUnsoldStock = await db.Products.AsNoTracking().Where(p => p.SellerId == sellerId
-                && p.Status != "archived" && p.CreatedAt <= earliest && p.Inventory != null
-                && p.Inventory.AvailableQuantity > p.Inventory.ReservedQuantity
-                && (p.Sku == null || !p.Sku.StartsWith(SellerBundleStock.SkuPrefix))
-                && !allDeliveries.Any(o => o.SellerId == sellerId && o.ProductId == p.ProductId)
-                && !componentSales.Any(m => m.Inventory.ProductId == p.ProductId))
-            .Select(p => new { Free = p.Inventory!.AvailableQuantity - p.Inventory.ReservedQuantity, p.Inventory.UnitCost })
-            .ToListAsync(cancellationToken);
-        var slowInventory = new PurchaseSlowInventory(
-            olderUnsoldStock.Where(p => p.UnitCost is > 0).Sum(p => p.Free * p.UnitCost!.Value),
-            olderUnsoldStock.Count(p => p.UnitCost is null or <= 0), olderUnsoldStock.Count);
-        return new(equivalent, category, area, regional, useRegion, market) { SlowInventory = slowInventory };
+        return new(equivalent, area, market);
     }
 
     private static async Task<PurchaseSalesSample> Sample(IQueryable<Delivery> sales, DateTime recent, CancellationToken token)
@@ -107,7 +84,6 @@ public sealed class PurchaseEvidenceService(StockMindDb db)
     {
         public long OrderId { get; init; }
         public long ProductId { get; init; }
-        public int CategoryId { get; init; }
         public long SellerId { get; init; }
         public long? LocationId { get; init; }
         public required string City { get; init; }

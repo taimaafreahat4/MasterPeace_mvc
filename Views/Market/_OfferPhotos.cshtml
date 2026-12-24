@@ -1,0 +1,31 @@
+@model (Product Product, string? Image, bool Detail)
+@{
+    var photos = ViewData["BundlePhotos"] as Dictionary<(long, string), (string Name, string? Url)[]>;
+    var pair = photos?.GetValueOrDefault((Model.Product.SellerId, Model.Product.Sku ?? ""));
+    var loading = Model.Detail ? "eager" : "lazy";
+    var placeholder = "/github-assets/Images/product-placeholder.svg";
+}
+@if (pair?.Any(item => item.Url != null) == true)
+{
+    <span class="mp-bundle-pair">
+        @foreach (var item in pair)
+        {
+            <span class="mp-bundle-item">
+                @if (item.Url != null)
+                {
+                    <img src="@item.Url" alt="@item.Name" loading="@loading" decoding="async" referrerpolicy="no-referrer">
+                }
+                <bdi>@item.Name</bdi>
+            </span>
+        }
+    </span>
+}
+else
+{
+    @if (Model.Image is not null)
+    {
+        <img class="mp-photo-backdrop" src="@Model.Image" referrerpolicy="no-referrer" alt="" loading="@loading" decoding="async">
+    }
+    <img src="@(Model.Image ?? placeholder)" referrerpolicy="no-referrer" data-market-image data-fallback="@placeholder"
+         alt="@Model.Product.ProductName" loading="@loading" decoding="async" fetchpriority="@(Model.Detail ? "high" : "auto")">
+}

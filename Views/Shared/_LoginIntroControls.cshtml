@@ -7,7 +7,7 @@
         timers.forEach(id => window.clearTimeout(id));
         timers.length = 0;
         const body = document.body;
-        body.classList.remove("shake", "belt-paused");
+        body.classList.remove("shake", "belt-paused", "open", "emerge");
         body.classList.add("done");
         if (instant) body.classList.add("skipped");
         const hero = document.getElementById("heroBox");
@@ -27,7 +27,6 @@
         document.getElementById("email")?.focus({ preventScroll: true });
         if (instant && card) card.scrollIntoView({ block: "center", behavior: "instant" });
     };
-    skip.addEventListener("click", () => window.stockMindFinishIntro(true));
     document.addEventListener("keydown", event => {
         if (event.key === "Escape" && !document.body.classList.contains("done"))
             window.stockMindFinishIntro(true);
@@ -37,5 +36,7 @@
     window.__stockMindIntroTimers.push(window.setTimeout(() => {
         if (!document.body.classList.contains("done")) window.stockMindFinishIntro(true);
     }, 6500));
+    // A click may arrive before this part of the document has been parsed.
+    if (document.body.classList.contains("done")) window.stockMindFinishIntro(true);
 })();
 </script>

@@ -20,7 +20,7 @@ public sealed class CustomerAIController(CustomerAIService ai, CustomerAIStorage
 
     [HttpGet("status")]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    public IActionResult Status() => Json(new { enabled = settings.Enabled, chatConfigured = ai.IsAvailable, role = ViewerRole,
+    public IActionResult Status() => Json(new { enabled = settings.Enabled, chatConfigured = ai.IsChatConfigured, role = ViewerRole,
         imageGenerationConfigured = ai.FluxConfigured, voiceConfigured = settings.Enabled && chat.VoiceConfigured,
         chatModel = ai.ChatModel, imageModel = ai.FluxModel });
 
@@ -57,7 +57,10 @@ public sealed class CustomerAIController(CustomerAIService ai, CustomerAIStorage
             var userId = SignedInUserId();
             var role = ViewerRole;
             var guestCart = userId.HasValue && role is "buyer" or "seller" ? [] : CartController.GuestCartListingIds(HttpContext.Session);
-            return Ok(await ai.ChatAsync(request, userId, role, GuestSessionId(), guestCart, cancellationToken));
+            var answer = await ai.ChatAsync(request, userId, role, GuestSessionId(), guestCart, cancellationToken);
+            if (answer.Proposal is not null && role == "seller" && userId.HasValue)
+                HttpContext.Session.SetString($"copilot:{userId}:{answer.MessageId}", System.Text.Json.JsonSerializer.Serialize(answer.Proposal));
+            return Ok(answer);
         }
         catch (InvalidOperationException ex) { return BadRequest(new { status = "error", message = ex.Message }); }
         catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.TooManyRequests)
@@ -69,6 +72,23 @@ public sealed class CustomerAIController(CustomerAIService ai, CustomerAIStorage
         {
             return StatusCode(504, new { status = "error", message = "The AI service took too long to respond. Try again." });
         }
+    }
+
+    [HttpPost("copilot/confirm"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> ConfirmCopilot([FromBody] CopilotActionRequest request, CancellationToken cancellationToken)
+    {
+        if (ViewerRole != "seller" || SignedInUserId() is not long userId) return Forbid();
+        var json = HttpContext.Session.GetString($"copilot:{userId}:{request.MessageId}");
+        if (json is null) return Conflict(new { message = "This preview has expired. Ask for a new preview." });
+        var plan = System.Text.Json.JsonSerializer.Deserialize<CopilotProposal>(json);
+        if (plan is null || !plan.Ready) return BadRequest(new { message = "Complete the preview first." });
+        try
+        {
+            var url = await ai.ApplyCopilotAsync(userId, request.MessageId, plan, request.Undo, cancellationToken);
+            return Ok(new { status = "completed", url, canUndo = !request.Undo && plan.Kind == "price" });
+        }
+        catch (InvalidOperationException ex) { return Conflict(new { message = ex.Message }); }
+        catch (DbUpdateConcurrencyException) { return Conflict(new { message = "The data changed. Prepare a new preview." }); }
     }
 
     [HttpPost("images/generate")]

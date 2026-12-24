@@ -4043,3 +4043,19 @@ section:last-of-type {
     .am-section *,.am-section::before,.am-section::after{animation:none!important}
     .am-ready .am-reveal{opacity:1;transform:none;transition:none}
 }
+
+/* Leave room for the navbar when following the How It Works link. */
+.steps-section#steps { scroll-margin-top: 105px; }
+
+/* Shared expanded marketplace departments on the public home page. */
+.home-discover-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:24px 14px; margin-top:30px; }
+.home-discover-category { display:flex; flex-direction:column; align-items:center; gap:8px; text-align:center; text-decoration:none; color:var(--text-primary,#142044); padding:10px 6px; border-radius:18px; }
+.home-discover-category:hover { background:rgba(124,58,237,.08); }
+.home-discover-category img { width:min(100%,116px); height:auto; aspect-ratio:1; object-fit:cover; border-radius:50%; border:3px solid #eee5ff; }
+.home-discover-category strong { font-size:14px; line-height:1.5; }
+.home-discover-category small { font-size:12px; color:#71809b; }
+.home-discover-all { display:table; margin:28px auto 0; padding:12px 22px; border:1px solid #9f77ef; border-radius:999px; color:#7842d9; text-decoration:none; font-weight:700; }
+html[data-theme="dark"] .home-discover-category { color:#f0edff; }
+html[data-theme="dark"] .home-discover-category small { color:#bfcae0; }
+@media(max-width:1000px) { .home-discover-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+@media(max-width:540px) { .home-discover-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px 6px; } .home-discover-category strong { font-size:12px; } .home-discover-category img { max-width:88px; } }

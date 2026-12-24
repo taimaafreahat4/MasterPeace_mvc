@@ -26,6 +26,10 @@ function mountAssistant() {
       open:'Open StockMind AI', launcher:'Ask StockMind', close:'Close assistant', back:'Back to chat', new:'New conversation', history:'Conversation history',
       ready:'Ready to chat', offline:'Chat is unavailable', connecting:'Connecting…', welcome:'What can I help you find?',
       intro:'Ask about StockMind products or help using the site.', shop:'Find products', photo:'Search with a photo',
+      sellerWelcome:'Merchant Copilot', sellerIntro:'Create listings, check buying decisions, review slow stock, change prices or count stock by voice.',
+      copilotAdd:'Add product', copilotAddPrompt:'Add a product to my store: ', copilotSlow:'Slow stock', copilotSlowPrompt:'Show my slow stock', copilotCount:'Count stock', copilotCountPrompt:'I counted 40 units of ', copilotPurchase:'Purchase advice', copilotPurchasePrompt:'Should I buy 500 units of ',
+      adminWelcome:'How can I help you manage StockMind?', adminIntro:'Ask about approvals, orders, delivery confirmations or store reports.',
+      forecast:'Demand forecast', forecastPrompt:'How do I use the demand forecast?', approvals:'Product approvals', approvalsPrompt:'How many products are pending approval?', reports:'Store reports', reportsPrompt:'How do I finalize a monthly statement?',
       compare:'Compare options', orders:'Track my order', ordersPrompt:'Where is my order?', listings:'My listings', listingsPrompt:'Show my listings', generate:'Create a product image', message:'Message', placeholder:'Ask a product or store question…', attach:'Attach image',
       remove:'Remove image', mic:'Start microphone', stopMic:'Stop listening', send:'Send message', micLanguage:'Mic language',
       startVoice:'Start voice conversation', endVoice:'End voice conversation', listen:'Listen', speaking:'Reading the reply…',
@@ -59,6 +63,10 @@ function mountAssistant() {
       open:'افتح مساعد StockMind', launcher:'اسأل StockMind', close:'إغلاق المساعد', back:'العودة للمحادثة', new:'محادثة جديدة', history:'المحادثات السابقة',
       ready:'جاهز للمحادثة', offline:'المحادثة غير متاحة', connecting:'جارٍ الاتصال…', welcome:'كيف بقدر أساعدك؟',
       intro:'اسأل عن منتجات StockMind أو عن استخدام الموقع.', shop:'ابحث عن منتجات', photo:'ابحث بصورة',
+      sellerWelcome:'مساعد التاجر', sellerIntro:'ضيفي المنتجات، حلّلي قرارات الشراء، راجعي الراكد والأسعار، واعملي جرد بالصوت.',
+      copilotAdd:'إضافة منتج', copilotAddPrompt:'ضيف منتج جديد لمتجري: ', copilotSlow:'المخزون الراكد', copilotSlowPrompt:'شو الراكد عندي؟', copilotCount:'جرد بالصوت', copilotCountPrompt:'عدّيت 40 قطعة من ', copilotPurchase:'تحليل شراء', copilotPurchasePrompt:'شو رأيك أشتري 500 قطعة من ',
+      adminWelcome:'كيف بقدر أساعدك بإدارة StockMind؟', adminIntro:'اسأل عن الموافقات والطلبات وإثباتات الاستلام وتقارير المتاجر.',
+      forecast:'توقع الطلب', forecastPrompt:'كيف أستخدم توقع الطلب؟', approvals:'موافقات المنتجات', approvalsPrompt:'كم منتج بانتظار الموافقة؟', reports:'تقارير المتاجر', reportsPrompt:'كيف أعتمد الكشف الشهري؟',
       compare:'قارن الخيارات', orders:'تتبّع طلبي', ordersPrompt:'وين طلبي؟', listings:'عروضي', listingsPrompt:'ورجيني عروضي', generate:'أنشئ صورة منتج', message:'الرسالة', placeholder:'اسأل عن منتج أو عن الموقع…', attach:'إرفاق صورة',
       remove:'إزالة الصورة', mic:'تشغيل الميكروفون', stopMic:'إيقاف الاستماع', send:'إرسال الرسالة', micLanguage:'لغة الميكروفون',
       startVoice:'ابدأ محادثة صوتية', endVoice:'إنهاء المحادثة الصوتية', listen:'استمع', speaking:'عم أقرأ الرد…',
@@ -232,12 +240,17 @@ function mountAssistant() {
     voice.disabled = busy && !voiceMode;
   };
   const syncStatus = () => {
-    const ready = status?.enabled && status.chatConfigured;
+    const ready = status?.enabled;
     find('status-label').textContent = t(status === null ? 'connecting' : ready ? 'ready' : 'offline');
     panel.dataset.connection = status === null ? 'pending' : ready ? 'ready' : 'offline';
     find('mode').hidden = !status?.imageGenerationConfigured;
-    const sellerShortcut = app.querySelector('[data-ai-suggestion="listings"]');
-    if (sellerShortcut) sellerShortcut.hidden = status?.role !== 'seller';
+    const role = status?.role;
+    app.querySelector('[data-ai-copy="welcome"]').textContent = t(role === 'admin' ? 'adminWelcome' : role === 'seller' ? 'sellerWelcome' : 'welcome');
+    app.querySelector('[data-ai-copy="intro"]').textContent = t(role === 'admin' ? 'adminIntro' : role === 'seller' ? 'sellerIntro' : 'intro');
+    app.querySelectorAll('[data-ai-suggestion="listings"], [data-ai-suggestion="forecast"]').forEach(button => { button.hidden = role !== 'seller'; });
+    app.querySelectorAll('[data-ai-merchant]').forEach(button => { button.hidden = role !== 'seller'; });
+    app.querySelectorAll('[data-ai-suggestion="approvals"], [data-ai-suggestion="reports"]').forEach(button => { button.hidden = role !== 'admin'; });
+    app.querySelector('[data-ai-suggestion="orders"]').hidden = role === 'admin';
     voice.hidden = !(SpeechInput && (speech || status?.voiceConfigured));
   };
   const syncLanguage = () => {
@@ -510,6 +523,131 @@ function mountAssistant() {
     } catch { /* Ignore malformed URLs. */ }
     return '';
   };
+  let pendingCopilot = null;
+  const listingDraftDatabase = 'StockMindAiListingDrafts';
+  async function saveSellerListingDraft(fields, image) {
+    if (!window.indexedDB) throw new Error('Draft storage is unavailable in this browser.');
+    const id = crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
+    const database = await new Promise((resolve, reject) => {
+      const request = indexedDB.open(listingDraftDatabase, 1);
+      request.onupgradeneeded = () => {
+        if (!request.result.objectStoreNames.contains('drafts')) request.result.createObjectStore('drafts', { keyPath:'id' });
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error || new Error('Could not open draft storage.'));
+    });
+    try {
+      await new Promise((resolve, reject) => {
+        const transaction = database.transaction('drafts', 'readwrite');
+        transaction.objectStore('drafts').put({
+          id, createdAt:Date.now(), fields,
+          image:image && image.size <= 5 * 1024 * 1024 ? image : null
+        });
+        transaction.oncomplete = resolve;
+        transaction.onerror = () => reject(transaction.error || new Error('Could not save the product draft.'));
+        transaction.onabort = () => reject(transaction.error || new Error('Could not save the product draft.'));
+      });
+    } finally { database.close(); }
+    return id;
+  }
+  async function openListingPreview(fields, image, imageUrl) {
+    if (!image && imageUrl) {
+      const url = safeUrl(imageUrl);
+      if (url) {
+        const response = await fetch(url);
+        if (response.ok) {
+          const blob = await response.blob();
+          image = new File([blob], 'product-photo.' + (blob.type === 'image/png' ? 'png' : blob.type === 'image/webp' ? 'webp' : 'jpg'), { type:blob.type });
+        }
+      }
+    }
+    const draftId = await saveSellerListingDraft(fields, image);
+    location.assign('/Seller/Listings?add=true&aiDraft=' + encodeURIComponent(draftId) + '#listing-form');
+  }
+  function renderCopilotProposal(target, proposal, messageId, attachment) {
+    const ar = language === 'ar';
+    const card = document.createElement('section');
+    let feedbackForVoice = '';
+    card.className = 'customer-ai-copilot-preview';
+    const heading = document.createElement('strong');
+    heading.textContent = proposal.title;
+    card.append(heading);
+    const data = document.createElement('div'); data.className = 'customer-ai-copilot-data';
+    const addLine = (label, value) => {
+      const row = document.createElement('div'); row.className = 'customer-ai-copilot-row';
+      const name = document.createElement('span'); name.textContent = label;
+      const info = document.createElement('b'); info.textContent = value ?? (ar ? 'غير محدد' : 'Not specified');
+      row.append(name, info); data.append(row);
+    };
+    const money = value => value == null ? null : 'JOD ' + Number(value).toFixed(2);
+    if (proposal.listing) {
+      const fields = proposal.listing;
+      const image = safeUrl(proposal.imageUrl);
+      if (image) { const photo = new Image(); photo.src = image; photo.alt = fields.name; photo.className = 'customer-ai-copilot-photo'; card.append(photo); }
+      addLine(ar ? 'المنتج' : 'Product', fields.name);
+      addLine(ar ? 'الفئة' : 'Category', fields.category);
+      addLine(ar ? 'الكمية' : 'Quantity', fields.quantity);
+      addLine(ar ? 'سعر القطعة' : 'Price per unit', money(fields.price));
+      addLine(ar ? 'البيع' : 'Selling method', fields.wholeLot ? 'Whole lot' : 'Buy by quantity');
+      addLine(ar ? 'الحالة' : 'Condition', fields.condition);
+      if (fields.description) addLine(ar ? 'الوصف' : 'Description', fields.description);
+    } else {
+      for (const change of proposal.changes || []) {
+        const format = proposal.kind === 'stock' ? value => String(value) : money;
+        addLine(change.name, format(change.before) + ' → ' + format(change.after));
+        if (proposal.kind === 'stock') {
+          feedbackForVoice = ar
+            ? `جرد ${change.name}، العدد السابق ${change.before} والعدد الجديد ${change.after}. احكي تأكيد للحفظ أو إلغاء.`
+            : `Stock count for ${change.name}, from ${change.before} to ${change.after}. Say confirm to save or cancel.`;
+        }
+        if (change.quantity != null) addLine(ar ? 'الكمية وطريقة البيع' : 'Quantity and selling method', change.quantity + ' · ' + (change.wholeLot ? 'Whole lot' : 'Buy by quantity'));
+      }
+    }
+    card.append(data);
+    const feedback = document.createElement('p'); feedback.className = 'customer-ai-copilot-status';
+    feedback.setAttribute('role', 'status');
+    feedback.textContent = proposal.missing || (ar ? 'راجعي البيانات قبل التأكيد.' : 'Review the information before confirming.');
+    card.append(feedback);
+    const controls = document.createElement('div'); controls.className = 'customer-ai-copilot-controls';
+    const confirm = document.createElement('button'); confirm.type = 'button'; confirm.textContent = ar ? 'تأكيد · Confirm' : 'Confirm'; confirm.disabled = !proposal.ready;
+    const edit = document.createElement('button'); edit.type = 'button'; edit.textContent = ar ? 'تعديل · Edit' : 'Edit';
+    const cancel = document.createElement('button'); cancel.type = 'button'; cancel.textContent = ar ? 'إلغاء' : 'Cancel';
+    controls.append(confirm, edit, cancel); card.append(controls); target.append(card);
+    if (feedbackForVoice) card.dataset.voiceReview = feedbackForVoice;
+    let confirmed = false;
+    async function apply(undo = false) {
+      confirm.disabled = edit.disabled = cancel.disabled = true;
+      try {
+        const response = await fetch('/api/customer-ai/copilot/confirm', { method:'POST', headers:{ 'Content-Type':'application/json', RequestVerificationToken:token() }, body:JSON.stringify({messageId, undo}) });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || result.status !== 'completed') throw new Error(result.message || (ar ? 'تعذر تنفيذ التغيير.' : 'Could not apply the change.'));
+        confirmed = !undo;
+        if (pendingCopilot?.messageId === messageId) pendingCopilot = null;
+        feedback.textContent = undo ? (ar ? 'تم التراجع عن الأسعار.' : 'Prices restored.') : proposal.kind === 'listing' || proposal.kind === 'surplus'
+          ? (ar ? 'تم الإرسال لمراجعة الإدارة.' : 'Submitted for admin approval.') : (ar ? 'تم حفظ التغيير بنجاح.' : 'Change saved successfully.');
+        controls.replaceChildren();
+        if (result.canUndo) {
+          const button = document.createElement('button'); button.type = 'button'; button.textContent = 'Undo';
+          button.addEventListener('click', async () => { button.disabled = true; await apply(true); if (confirmed) button.disabled = false; }); controls.append(button);
+        }
+        if (safeUrl(result.url)) { const link = document.createElement('a'); link.href = safeUrl(result.url); link.textContent = ar ? 'فتح الصفحة' : 'Open page'; controls.append(link); }
+        if (voiceMode && isOpen() && !document.hidden) {
+          const listen = target.querySelector('.customer-ai-message-actions button[aria-pressed]');
+          if (listen) await speak(feedback.textContent, messageId, listen, true);
+          else startRecognition();
+        }
+      } catch (error) { feedback.textContent = error.message; if (!confirmed) { confirm.disabled = !proposal.ready; edit.disabled = cancel.disabled = false; } }
+    }
+    confirm.addEventListener('click', () => apply());
+    edit.addEventListener('click', async () => {
+      if (proposal.listing) {
+        try { await openListingPreview(proposal.listing, attachment, proposal.imageUrl); }
+        catch { feedback.textContent = ar ? 'تعذر فتح المسودة. أعيدي المحاولة.' : 'Could not open the draft.'; }
+      } else { pendingCopilot = null; input.value = ar ? 'عدّل المعاينة: ' : 'Revise preview: '; input.focus(); }
+    });
+    cancel.addEventListener('click', () => { controls.remove(); if (pendingCopilot?.messageId === messageId) pendingCopilot = null; feedback.textContent = ar ? 'تم إلغاء المعاينة.' : 'Preview cancelled.'; });
+    pendingCopilot = proposal.ready ? { messageId, confirm, cancel } : null;
+  }
   function addResults(target, products, images, categories, actions, cartCommand) {
     const listingCards = new Map();
     if (products?.length) {
@@ -534,8 +672,17 @@ function mountAssistant() {
         detail.textContent = product.category + ' · ' + product.store;
         const price = document.createElement('span');
         price.className = 'customer-ai-product-price';
-        price.textContent = product.currency + ' ' + Number(product.price).toFixed(2);
+        price.textContent = product.currency + ' ' + Number(product.price).toFixed(2) + (product.wholeLot
+          ? (language === 'ar' ? ' / الدفعة' : ' / lot') + (product.lotUnits ? ` (${product.lotUnits} ${language === 'ar' ? 'قطعة' : 'units'})` : '')
+          : (language === 'ar' ? ' / القطعة' : ' / unit'));
         link.append(title, detail, price);
+        if (Number.isInteger(product.stockUnits)) {
+          const stock = document.createElement('small');
+          stock.textContent = product.wholeLot
+            ? (language === 'ar' ? 'دفعة واحدة متاحة' : '1 lot available')
+            : (language === 'ar' ? `${product.stockUnits} قطعة متاحة` : `${product.stockUnits} units available`);
+          link.append(stock);
+        }
         if (product.match && copy.en[product.match]) {
           const badge = document.createElement('span');
           badge.className = 'customer-ai-match';
@@ -547,7 +694,7 @@ function mountAssistant() {
         action.append(document.createTextNode(t('product')), icon(language === 'ar' ? 'arrow-left' : 'arrow-right'));
         link.append(action);
         card.append(link);
-        if (Number.isSafeInteger(product.listingId) && product.listingId > 0 && product.isAvailable) {
+        if (status?.role !== 'admin' && Number.isSafeInteger(product.listingId) && product.listingId > 0 && product.isAvailable) {
           const actions = {};
           for (const [destination, settings] of Object.entries(listingActions)) {
             if (cartCommand?.requireExisting && destination !== 'cart') continue;
@@ -617,10 +764,17 @@ function mountAssistant() {
     event.preventDefault();
     const draft = input.value.trim();
     const attachment = selectedFile;
+    const spokenCommand = draft.normalize("NFKD").replace(/[\u0640\u064B-\u065F]/g, "").trim();
     if (busy || recognition || (!draft && !attachment)) return;
-    if (status?.chatConfigured === false) { endVoiceMode(); report('offline'); return; }
+    if (pendingCopilot && !attachment && /^(confirm|تأكيد|تاكيد|أكد|اكد|أؤكد|اوافق|أوافق|نفذ|نفّذ)[.!؟]*$/i.test(spokenCommand)) {
+      input.value = ''; syncButtons(); pendingCopilot.confirm.click(); return;
+    }
+    if (pendingCopilot && !attachment && /^(cancel|إلغاء|الغاء|الغي|ألغي)[.!؟]*$/i.test(spokenCommand)) {
+      input.value = ''; syncButtons(); pendingCopilot.cancel.click(); return;
+    }
     stopVoice();
     report();
+    pendingCopilot = null;
     const voiceTurn = voiceMode;
     const data = new FormData();
     const text = draft || t('imageSearch');
@@ -663,6 +817,29 @@ function mountAssistant() {
       if (result.products?.length) referencedListing = result.products.length === 1 ? result.products[0].listingId : null;
       find('typing').hidden = true;
       scroll();
+      if (result.proposal) {
+        renderCopilotProposal(answer.content, result.proposal, result.messageId, attachment);
+      } else if (result.listingDraft) {
+        try {
+          const draftId = await saveSellerListingDraft(result.listingDraft, attachment);
+          await new Promise(resolve => window.setTimeout(resolve, 650));
+          window.location.assign('/Seller/Listings?add=true&aiDraft=' + encodeURIComponent(draftId) + '#listing-form');
+          return;
+        } catch {
+          const links = document.createElement('nav');
+          links.className = 'customer-ai-category-links customer-ai-action-links';
+          const link = document.createElement('a');
+          link.href = '/Seller/Listings?add=true#listing-form';
+          link.textContent = language === 'ar' ? 'افتحي نموذج إضافة المنتج' : 'Open the add product form';
+          links.append(link);
+          answer.content.append(links);
+        }
+      }
+      if (result.navigateUrl && safeUrl(result.navigateUrl)) {
+        clearAttachment();
+        location.assign(safeUrl(result.navigateUrl));
+        return;
+      }
       const selectedActions = listingCards.get(result.autoApplyListingId);
       const confirmations = [];
       for (const destination of automaticActions[result.intent] ?? []) {
@@ -672,7 +849,7 @@ function mountAssistant() {
       }
       clearAttachment();
       if (voiceTurn && answer.listen && !answer.listen.hidden)
-        spokenReply = { text:[result.message.replace(/\*\*/g, ''), ...confirmations].join(' '), id:result.messageId, button:answer.listen };
+        spokenReply = { text:[answer.content.querySelector('[data-voice-review]')?.dataset.voiceReview || result.message.replace(/\*\*/g, ''), ...confirmations].join(' '), id:result.messageId, button:answer.listen };
     } catch (error) {
       pending.row.remove();
       input.value = draft;
@@ -760,8 +937,7 @@ function mountAssistant() {
   });
   find('upload').addEventListener('click', () => file.click());
   find('upload-action').addEventListener('click', () => file.click());
-  file.addEventListener('change', () => {
-    const attachment = file.files?.[0];
+  function selectPhoto(attachment) {
     if (!attachment) return;
     if (!['image/jpeg','image/png','image/webp'].includes(attachment.type) || attachment.size > 10 * 1024 * 1024) {
       clearAttachment(); report('badFile'); return;
@@ -774,11 +950,23 @@ function mountAssistant() {
     find('file-preview').hidden = false;
     report();
     syncButtons();
+  }
+  file.addEventListener('change', () => selectPhoto(file.files?.[0]));
+  const cameraFile = find('camera-file');
+  find('camera')?.addEventListener('click', () => {
+    cameraFile.click();
+  });
+  cameraFile?.addEventListener('change', () => {
+    const captured = cameraFile.files?.[0];
+    if (captured && status?.role === 'seller' && !input.value.trim()) input.value = language === 'ar' ? 'ضيف منتج من الصورة' : 'Create a product from this photo';
+    selectPhoto(captured);
+    cameraFile.value = '';
   });
   find('clear-file').addEventListener('click', clearAttachment);
   find('new').addEventListener('click', () => {
     endVoiceMode();
     conversation = null;
+    pendingCopilot = null;
     referencedListing = null;
     scrollback.replaceChildren();
     welcome.hidden = false;

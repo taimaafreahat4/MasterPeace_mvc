@@ -85,8 +85,13 @@ public sealed class PayPalPaymentService(HttpClient client, IConfiguration confi
         return orderId;
     }
 
+    public Task<PayPalCaptureResult> CaptureOrderAsync(
+        string orderId, CancellationToken cancellationToken = default)
+        => CaptureOrderAsync(orderId, Guid.Empty, cancellationToken);
+
     public async Task<PayPalCaptureResult> CaptureOrderAsync(
         string orderId,
+        Guid requestId,
         CancellationToken cancellationToken = default)
     {
         EnsureConfigured();
@@ -96,6 +101,8 @@ public sealed class PayPalPaymentService(HttpClient client, IConfiguration confi
         using var request = new HttpRequestMessage(HttpMethod.Post,
             Endpoint("v2/checkout/orders/" + Uri.EscapeDataString(orderId) + "/capture"));
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        if (requestId != Guid.Empty)
+            request.Headers.Add("PayPal-Request-Id", "stockmind-capture-" + requestId.ToString("N"));
         request.Headers.Add("Prefer", "return=representation");
         request.Content = JsonContent(new { });
 

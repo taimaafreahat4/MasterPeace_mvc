@@ -27,10 +27,10 @@ internal static class SellerCatalog
             "home" => new[] { "Home & Kitchen", "Home & Living" },
             "clothes" or "fashion" => new[] { "Clothing" },
             "books" => new[] { "Books", "Office Supplies" },
-            "toys_baby" => new[] { "Toys & Baby" },
+            "toys_baby" => new[] { "Kids & Baby", "Toys & Baby" },
             "cosmetics" => new[] { "Beauty & Personal Care", "Cosmetics" },
             "accessories" => new[] { "Accessories", "Bags & Accessories" },
-            "sports" => new[] { "Sports" },
+            "sports" => new[] { "Sports & Outdoors", "Sports" },
             "grocery" => new[] { "Groceries" },
             _ => Array.Empty<string>()
         };

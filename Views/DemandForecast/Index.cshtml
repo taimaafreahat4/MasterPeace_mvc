@@ -85,7 +85,7 @@
                 </dl>
             </section>
             <section class="df-panel df-block df-answer-card">
-                <p class="df-kicker">@T("Expected to sell in the next", "المتوقع بيعه خلال الـ") @r.HorizonDays @T("days", "يوم الجاية")</p>
+                <p class="df-kicker">@T("Expected demand in the next", "الطلب المتوقع خلال الـ") @r.HorizonDays @T("days", "يوم الجاية")</p>
                 @if (expected is int mid)
                 {
                     <h2 class="df-big">≈ @N(mid) <small>@T("units", "وحدة")</small></h2>
@@ -145,11 +145,31 @@
             </section>
         </div>
         <section class="df-panel df-explanation df-history-chart">
-            <h2>@T("Sales and demand chart", "رسم المبيعات والطلب")</h2>
-            <p>@T("Past delivered sales and the planning scenario for the selected period.", "المبيعات المسلّمة سابقًا والتقدير للفترة المحددة.")</p>
+            <h2>@T("Sales, demand and available stock", "المبيعات والطلب والمخزون المتوفر")</h2>
+            <p>@T("Compare how many units sold before, how many may be needed next, and how many you have today.", "قارن عدد القطع التي بعتها سابقاً مع الطلب المتوقع والكمية الموجودة عندك اليوم.")</p>
+            <div class="df-forecast-reading">
+                <p><strong>@T("What is the estimate based on?", "على شو مبني التوقع؟")</strong>
+                    @N(r.SalesLast30Days) @T("units delivered in the past 30 days", "قطعة مسلّمة خلال آخر 30 يوم")
+                    @if (expected.HasValue)
+                    {
+                        <span> → @N(r.SalesLast30Days) ÷ 30 × @r.HorizonDays ≈ <strong>@N(expected) @T("units of demand", "قطعة طلب متوقع")</strong>.</span>
+                    }
+                </p>
+                @if (expected.HasValue)
+                {
+                    <p>@T("With today's stock alone, you can fulfill up to", "بالمخزون المتوفر حالياً، بتقدر تلبّي لحد")
+                        <strong>@N(Math.Min(free, expected.Value)) @T("units of this estimate", "قطعة من هالتقدير")</strong>.
+                        @if (expected.Value > free)
+                        {
+                            <span>@T("The remaining", "والـ") <strong>@N(expected.Value - free)</strong> @T("units require replenishment; they are not sales you can fulfill now.", "قطعة الباقية بتحتاج تزويد مخزون؛ مش مبيعات بتقدر تسلّمها الآن.")</span>
+                        }
+                    </p>
+                }
+            </div>
             <div class="df-chart-scroll" role="region" aria-label="@T("Sales timeline", "مخطط المبيعات")" tabindex="0">
                 @Html.Raw(DemandForecastChartBuilder.Timeline(r, ar))
             </div>
+            <p class="df-note">@T("The bars show total units. Expected demand assumes the recent sales pace continues.", "الأشرطة تعرض مجموع القطع. الطلب المتوقع يفترض استمرار معدل المبيعات الأخير.")</p>
         </section>
         <details class="df-panel df-explanation">
             <summary>@T("How is this calculated?", "كيف نحسب التوقع؟")</summary>

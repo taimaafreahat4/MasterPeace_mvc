@@ -1,6 +1,7 @@
 @model SellerLocationPageModel
 @{ Layout = "_SellerWorkspace"; ViewData["Title"] = "Store locations"; }
 <section class="analysis-hero"><div><p class="sm-eyebrow">SELLER CENTER · INVENTORY LOCATIONS</p><h1>Stock, by <em>location.</em></h1><p>Keep each shop or warehouse's available, reserved, and incoming quantities separate. Historical sales without a recorded fulfillment location remain unassigned.</p></div><div class="analysis-emblem" aria-hidden="true">⌖</div></section>
+<div asp-validation-summary="ModelOnly" role="alert"></div>
 
 @if (Model.NeedsSetup)
 {
@@ -43,11 +44,11 @@ else
     <section class="analysis-frame">
         <header><div><p class="sm-eyebrow">PRODUCT STOCK</p><h2>Assign or adjust stock</h2><p>Update a product at a verified location. Aggregate stock totals are recalculated from active locations inside one transaction.</p></div></header>
         <form asp-action="UpdateStock" method="post" class="analysis-fields location-stock-form">
-            <label>Product <select name="productId" required><option value="">Choose product</option>@foreach (var product in Model.Products) { <option value="@product.ProductId">@product.Name @(string.IsNullOrWhiteSpace(product.Sku) ? "" : $"· {product.Sku}")</option> }</select></label>
-            <label>Location <select name="locationId" required><option value="">Choose location</option>@foreach (var location in Model.Locations.Where(l => l.IsActive)) { <option value="@location.LocationId">@location.Name</option> }</select></label>
-            <label>Available quantity <input name="available" type="number" min="0" required value="0"></label>
-            <label>Reserved quantity <input name="reserved" type="number" min="0" required value="0"></label>
-            <label>Incoming quantity <input name="incoming" type="number" min="0" required value="0"></label>
+            <label>Product <select name="productId" required><option value="">Choose product</option>@foreach (var product in Model.Products) { <option value="@product.ProductId" selected="@(ViewData.ModelState["productId"]?.AttemptedValue == product.ProductId.ToString())">@product.Name @(string.IsNullOrWhiteSpace(product.Sku) ? "" : $"· {product.Sku}")</option> }</select></label>
+            <label>Location <select name="locationId" required><option value="">Choose location</option>@foreach (var location in Model.Locations.Where(l => l.IsActive)) { <option value="@location.LocationId" selected="@(ViewData.ModelState["locationId"]?.AttemptedValue == location.LocationId.ToString())">@location.Name</option> }</select></label>
+            <label>Available quantity <input name="available" type="number" min="0" required value="@(ViewData.ModelState["available"]?.AttemptedValue ?? "0")"></label>
+            <label>Reserved quantity <input name="reserved" type="number" min="0" required value="@(ViewData.ModelState["reserved"]?.AttemptedValue ?? "0")"></label>
+            <label>Incoming quantity <input name="incoming" type="number" min="0" required value="@(ViewData.ModelState["incoming"]?.AttemptedValue ?? "0")"></label>
             <button class="sm-btn sm-btn-primary">Save stock at location</button>
         </form>
         @if (Model.Stock.Count > 0)

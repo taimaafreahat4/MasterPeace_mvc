@@ -21,7 +21,9 @@ function maxS(){return Math.max(1,root.offsetHeight-pin.offsetHeight)}
 function readP(){return cl((navHeight-root.getBoundingClientRect().top)/maxS(),0,1)}
 
 /* ---------- story copy ---------- */
-var CB1=['Explore the Warehouse|0.1','Discover StockMind|0.52'],CB2=['Get Started|0.99','Explore Marketplace|0.9'];
+// Keep the hero actions aligned with the warehouse journey scenes below:
+// .12 enters the receiving floor; .62 lands in the StockMind solution scene (.605–.635).
+var CB1=['Explore the Warehouse|0.12','Discover StockMind|0.62'],CB2=['Get Started|0.99','Explore Marketplace|0.9'];
 var SC=[
 [0,.08,'STOCKMIND / INVENTORY INTELLIGENCE','Smarter inventory.<br><em>Stronger business.</em>','Predict demand. Manage smarter. Turn surplus into opportunity.',CB1],
 [.08,.26,'THE JOURNEY BEGINS','Every product starts with a decision.','But not every purchasing decision leads to a sale.'],

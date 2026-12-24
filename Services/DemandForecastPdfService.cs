@@ -90,9 +90,9 @@ public sealed class DemandForecastPdfService
             });
 
             var graphCaption = report.HasSalesEvidence
-                ? $"Average units per day. {Value(report.SalesLast30Days)} units delivered in 30 days. Dashed line shows expected demand, with a shaded low-to-high range."
-                : "Recorded deliveries over the past 30 days. An estimate requires delivered sales in the selected scope.";
-            ChartSection(column, "Units delivered, and what comes next", graphCaption,
+                ? $"Based on {Value(report.SalesLast30Days)} units delivered in 30 days. The bars compare recorded sales, expected demand and free stock now in total units."
+                : "An estimate requires delivered sales in the selected scope.";
+            ChartSection(column, "Sales, demand and available stock", graphCaption,
                 DemandForecastChartBuilder.Timeline(report));
 
             column.Item().Row(row =>

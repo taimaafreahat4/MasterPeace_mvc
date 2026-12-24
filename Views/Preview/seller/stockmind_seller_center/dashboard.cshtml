@@ -29,6 +29,7 @@
                 <p>Analyze a buying decision or publish extra stock as one listing with its total quantity. No piece-by-piece stock tracking needed.</p>
             </div>
             @if (!sellerPending) { <div class="seller-overview-actions">
+                <a href="/Orders/Index" class="sm-btn sm-btn-secondary">My purchases</a>
                 <a href="@(Model is null ? "store-profile.html" : Url.Action("StoreProfile", "Seller"))" class="sm-btn sm-btn-secondary">Store profile</a>
                 <a href="@(Model is null ? "subscription.html?returnTo=ai-tools.html" : Url.Action("Tools", "Seller"))" class="sm-btn sm-btn-secondary">✦ Explore AI tools</a>
                 <a href="@(Model is null ? "marketplace.html?newListing=1" : Url.Action("Listings", "Seller", new { add = true }))" class="sm-btn sm-btn-primary">＋ List surplus stock</a>

@@ -15,6 +15,9 @@ public sealed class PurchaseController(StockMindDb db, IWebHostEnvironment envir
     PurchaseAnalysisPdfService purchaseAnalysisPdf, DemandForecastService forecasts,
     BusinessCalendar calendar, ILogger<PurchaseController> logger, PurchaseEvidenceService purchaseEvidence) : StockController
 {
+    private bool Arabic => Request.Cookies["stockMindLanguage"] == "ar";
+    private string T(string english, string arabic) => Arabic ? arabic : english;
+
     private IQueryable<AdvisorAnalysis> Mine => db.AdvisorAnalyses.AsNoTracking().Where(a => a.Seller.UserId == UserId);
     private IQueryable<SellerLocation> Locations(long sellerId) =>
         db.SellerLocations.AsNoTracking().Where(l => l.SellerId == sellerId && l.IsActive);
@@ -35,7 +38,7 @@ public sealed class PurchaseController(StockMindDb db, IWebHostEnvironment envir
         var form = new PurchaseForm
         {
             CategoryId = storeCategory.CategoryId,
-            StoreType = store.StoreType, TargetCustomers = store.TargetCustomers, VisitorsPerDay = store.AverageVisitorsPerDay
+            VisitorsPerDay = store.AverageVisitorsPerDay
         };
         if (analysisId is long id)
         {
@@ -43,8 +46,13 @@ public sealed class PurchaseController(StockMindDb db, IWebHostEnvironment envir
             if (row is null) return NotFound();
             if (row.CategoryId is int savedCategoryId && savedCategoryId != storeCategory.CategoryId)
             {
-                ModelState.AddModelError("", "This saved analysis is for a different category. Open the original report to review it.");
-                return await Show(form, sellerId, storeCategory);
+                var savedCategory = await db.Categories.AsNoTracking().SingleOrDefaultAsync(c => c.CategoryId == savedCategoryId && c.IsActive);
+                if (savedCategory is null)
+                {
+                    ModelState.AddModelError("", T("The saved category is no longer available.", "فئة التقرير المحفوظ لم تعد متاحة."));
+                    return await Show(form, sellerId, storeCategory);
+                }
+                storeCategory = savedCategory;
             }
 
             var scenario = PurchaseScenario.Read(row.AnalysisJson);
@@ -55,22 +63,22 @@ public sealed class PurchaseController(StockMindDb db, IWebHostEnvironment envir
             }
 
             var evidence = scenario?.FirstPurchase;
-            var reviewQuantity = useSuggested ? new PurchaseAnalysisReport(row, scenario).SmallerQuantity : null;
+            var savedReport = new PurchaseAnalysisReport(row, scenario);
+            var reviewQuantity = useSuggested ? savedReport.SmallerQuantity : null;
             ViewBag.PrefilledSuggestion = reviewQuantity.HasValue;
             return await Show(new PurchaseForm
             {
                 ProductName = row.ProductName, CategoryId = storeCategory.CategoryId, Quantity = reviewQuantity ?? row.PurchaseQuantity ?? 1,
-                UnitCost = row.PurchaseUnitCost ?? 0, SellingPrice = row.ExpectedSellingPrice ?? 0,
-                StoreType = row.StoreType, TargetCustomers = row.TargetCustomers,
-                VisitorsPerDay = row.VisitorsPerDay, Season = scenario?.Season,
+                UnitCost = savedReport.Cost ?? 0, SellingPrice = savedReport.Price ?? 0,
+                VisitorsPerDay = row.VisitorsPerDay,
                 LocationId = scenario?.LocationId,
                 MapCoordinates = evidence?.Fit?.MapPoint?.Coordinates,
                 TargetSellingSeason = evidence?.Fit?.TargetSeason, NeededBy = evidence?.Fit?.NeededBy,
                 SubstituteProductId = evidence?.Fit?.Substitute?.ProductId,
-                CustomerAcceptsSubstitute = evidence?.Fit?.CustomerAcceptsSubstitute == true,
                 ComparableProduct = evidence?.ComparableProduct, ComparableUnitsSold30Days = evidence?.ComparableUnitsSold30Days,
-                ConfirmedCustomerUnits = evidence?.ConfirmedCustomerUnits,
-                SupplierLeadTimeDays = scenario?.SupplierLeadTimeDays is > 0 ? scenario.SupplierLeadTimeDays : 14,
+                ConfirmedCustomerUnits = reviewQuantity is int reduced && evidence?.ConfirmedCustomerUnits is int requested
+                    ? Math.Min(reduced, requested) : evidence?.ConfirmedCustomerUnits,
+                SupplierLeadTimeDays = evidence?.Details?.Snapshot is not null || scenario?.SupplierLeadTimeDays is > 0 ? scenario!.SupplierLeadTimeDays : 14,
                 Planning = evidence?.Details?.Inputs ?? new()
             }, sellerId, storeCategory);
         }
@@ -85,10 +93,12 @@ public sealed class PurchaseController(StockMindDb db, IWebHostEnvironment envir
         if (!await SellerSubscriptions.CanUseAi(db, sellerId, environment.IsDevelopment(), cancellationToken)) return ChoosePlan();
         var businessCategory = await db.SellerProfiles.AsNoTracking().Where(s => s.SellerId == sellerId)
             .Select(s => s.BusinessCategory).SingleAsync(cancellationToken);
-        var storeCategory = await SellerCatalog.ResolveStoreCategoryAsync(db, businessCategory, cancellationToken);
-        if (storeCategory is null) return RedirectToAction("StoreProfile", "Seller");
-        form.CategoryId = storeCategory.CategoryId;
-        ModelState.Remove(nameof(form.CategoryId));
+        var defaultCategory = await SellerCatalog.ResolveStoreCategoryAsync(db, businessCategory, cancellationToken);
+        if (defaultCategory is null) return RedirectToAction("StoreProfile", "Seller");
+        var chosenCategory = await db.Categories.AsNoTracking().SingleOrDefaultAsync(c => c.CategoryId == form.CategoryId && c.IsActive, cancellationToken);
+        if (chosenCategory is null)
+            ModelState.AddModelError(nameof(form.CategoryId), T("Choose an available category.", "اختاري فئة متاحة."));
+        var storeCategory = chosenCategory ?? defaultCategory;
 
         if (!string.IsNullOrWhiteSpace(form.ProductName) && form.ProductName.Length <= 200)
         {
@@ -97,11 +107,9 @@ public sealed class PurchaseController(StockMindDb db, IWebHostEnvironment envir
                     && p.ProductName.Trim().ToUpper() == normalizedName, cancellationToken))
                 ModelState.AddModelError(nameof(form.ProductName), "This product is already in your catalog. Open Demand Forecast to review its sales and stock.");
         }
-        if (form.ComparableUnitsSold30Days.HasValue && string.IsNullOrWhiteSpace(form.ComparableProduct))
-            ModelState.AddModelError(nameof(form.ComparableProduct), "Enter the name of the comparable product for the sales figure you provided.");
         var today = DateOnly.FromDateTime(calendar.ToLocal(DateTime.UtcNow));
-        if (form.NeededBy is DateOnly deadline && deadline < today)
-            ModelState.AddModelError(nameof(form.NeededBy), "Choose a selling deadline of today or later.");
+        foreach (var error in PurchaseQuoteValidation.Check(form, today))
+            ModelState.AddModelError(error.Field, T(error.English, error.Arabic));
         if (form.TargetSellingSeason is PurchaseSeason season && !Enum.IsDefined(season))
             ModelState.AddModelError(nameof(form.TargetSellingSeason), "Choose an available selling season.");
         var branch = form.LocationId is long locationId
@@ -117,12 +125,8 @@ public sealed class PurchaseController(StockMindDb db, IWebHostEnvironment envir
             if (mapPoint is null)
                 ModelState.AddModelError(nameof(form.MapCoordinates), "Enter the latitude and longitude separated by a comma. Use a dot for decimals.");
         }
-        if (form.CustomerAcceptsSubstitute && !form.SubstituteProductId.HasValue)
-            ModelState.AddModelError(nameof(form.SubstituteProductId), "Choose the equivalent product your customers accept.");
         if (form.Planning.Channel is not (PurchaseChannel.InStore or PurchaseChannel.StockMind))
             ModelState.AddModelError("Planning.Channel", "Choose where you plan to sell the product.");
-        if (form.Planning.MinimumOrderQuantity is int minimum && form.Quantity < minimum)
-            ModelState.AddModelError(nameof(form.Quantity), "Planned quantity must meet the supplier's minimum order quantity.");
         if (form.Planning.Channel == PurchaseChannel.StockMind)
         {
             if (!form.Planning.DeliveryPerUnit.HasValue)
@@ -136,15 +140,8 @@ public sealed class PurchaseController(StockMindDb db, IWebHostEnvironment envir
         {
             var product = await Substitutes(sellerId, form.CategoryId)
                 .Where(p => p.ProductId == substituteId)
-                .Select(p => new
-                {
-                    p.ProductId,
-                    HasStockRecord = p.LocationInventories.Any(i => i.Location.IsActive && i.Location.SellerId == sellerId
-                        && (form.LocationId == null || i.LocationId == form.LocationId))
-                        || (form.LocationId == null && !p.LocationInventories.Any(i => i.Location.SellerId == sellerId)
-                            && p.Inventory != null)
-                }).SingleOrDefaultAsync(cancellationToken);
-            var report = product is not null
+                .Select(p => p.ProductId).SingleOrDefaultAsync(cancellationToken);
+            var report = product != 0
                 ? await forecasts.BuildAsync(sellerId, substituteId, form.LocationId, 30, cancellationToken,
                     excludeSimulatedSales: true)
                 : null;
@@ -152,17 +149,7 @@ public sealed class PurchaseController(StockMindDb db, IWebHostEnvironment envir
                 ModelState.AddModelError(nameof(form.SubstituteProductId), "Choose an available alternative from your catalog.");
             else
                 substitute = new(report.ProductId, report.ProductName,
-                    product!.HasStockRecord ? Math.Max(0, report.Available - report.Reserved) : null,
                     report.HasSalesEvidence ? report.SalesLast30Days : null);
-        }
-        if (substitute?.FreeUnits is null)
-        {
-            var stock = await db.ProductLocationInventories.AsNoTracking()
-                .Where(i => i.Product.SellerId == sellerId && i.Product.CategoryId == form.CategoryId
-                    && i.Product.Status != "archived" && i.Location.IsActive && (form.LocationId == null || i.LocationId == form.LocationId))
-                .SumAsync(i => i.AvailableQuantity > i.ReservedQuantity
-                    ? (long)i.AvailableQuantity - i.ReservedQuantity : 0L, cancellationToken);
-            form.Planning.CurrentStockUnits = (int)Math.Min(1000000, stock);
         }
         var (photo, type) = await SellerAnalysisPhoto.ReadAsync(form.Photo, cancellationToken);
         if (form.Photo is not null && type is null)
@@ -173,34 +160,29 @@ public sealed class PurchaseController(StockMindDb db, IWebHostEnvironment envir
             excludeSimulatedSales: true, locationId: branch?.LocationId);
         var location = branch is null ? null : PurchaseLocationOption.From(branch.LocationId, branch.Name,
             branch.IsPrimary, branch.Address, branch.City, branch.Country);
-        form.UnitCost = Math.Round(form.UnitCost, 2, MidpointRounding.AwayFromZero);
-        form.SellingPrice = Math.Round(form.SellingPrice, 2, MidpointRounding.AwayFromZero);
         form.VisitorsPerDay ??= store.AverageVisitorsPerDay;
         var evidence = await purchaseEvidence.LoadAsync(sellerId, form, substitute,
             branch?.City ?? store.City, branch?.Country ?? store.Country, cancellationToken);
         var assessment = PurchaseDecisionEngine.Evaluate(form, today, location?.Label ?? "Whole store", substitute,
             mapPoint, location?.Address, evidence);
-        var checks = assessment.FollowUps();
-        var nextSteps = checks.Values.ToArray();
-        string? model = null;
-        using var rankingTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        rankingTimeout.CancelAfter(TimeSpan.FromSeconds(12));
+        using var explanationTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        explanationTimeout.CancelAfter(TimeSpan.FromSeconds(8));
         try
         {
-            nextSteps = await ai.RankPurchaseStepsAsync(assessment.Outcome, checks, rankingTimeout.Token);
-            model = ai.Model;
+            var explanation = await ai.ParaphrasePurchaseAsync(PurchasePresentation.Reason(assessment, false),
+                PurchasePresentation.Reason(assessment, true), explanationTimeout.Token);
+            if (explanation is { } copy && assessment.Details is { Snapshot: { } snapshot } details)
+                assessment = assessment with { Details = details with
+                    { Snapshot = snapshot with { ExplanationEnglish = copy.English, ExplanationArabic = copy.Arabic } } };
         }
         catch (Exception ex) when (!cancellationToken.IsCancellationRequested
             && ex is InvalidOperationException or HttpRequestException or JsonException or OperationCanceledException)
         {
-            logger.LogInformation(ex, "Purchase follow-up ranking unavailable. Using the standard order.");
+            logger.LogInformation(ex, "Purchase explanation unavailable. The deterministic report is available.");
         }
 
-        var scenario = new PurchaseScenario(null, null, null, null, assessment.SuggestedUnits, Model: model)
+        var scenario = new PurchaseScenario(null, null, null, null, assessment.SuggestedUnits)
         {
-            NextSteps = nextSteps,
-            CategoryUnitsSoldLast90Days = store.CategoryUnitsSoldLast90Days,
-            CategoryStockOnHand = store.CategoryStockOnHand,
             StoreVisitorsPerDay = form.VisitorsPerDay ?? store.AverageVisitorsPerDay,
             LocationId = form.LocationId,
             CategoryContextIsLocationScoped = branch is not null,
@@ -212,25 +194,67 @@ public sealed class PurchaseController(StockMindDb db, IWebHostEnvironment envir
             SellerId = sellerId, ProductName = form.ProductName.Trim(), CategoryId = form.CategoryId,
             PurchaseQuantity = form.Quantity, PurchaseUnitCost = form.UnitCost, ExpectedSellingPrice = form.SellingPrice,
             StoreLocation = branch?.Address, BusinessCategory = store.BusinessCategory,
-            StoreType = form.StoreType, TargetCustomers = form.TargetCustomers,
             VisitorsPerDay = form.VisitorsPerDay, Photo = photo, PhotoType = type,
-            Recommendation = assessment.Decision,
+            Recommendation = PurchasePresentation.Title(assessment.Details!.Snapshot!.Verdict, false),
             AnalysisJson = JsonSerializer.Serialize(scenario)
         };
-        await using var transaction = await Commerce.Lock(db);
-        if (!await SellerSubscriptions.ConsumeAiTrial(db, sellerId, environment.IsDevelopment(), cancellationToken))
-            return ChoosePlan();
-        db.AdvisorAnalyses.Add(row);
-        await db.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
+        try
+        {
+            await using var transaction = await Commerce.Lock(db);
+            if (!await SellerSubscriptions.ConsumeAiTrial(db, sellerId, environment.IsDevelopment(), cancellationToken))
+                return ChoosePlan();
+            db.AdvisorAnalyses.Add(row);
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex)
+        {
+            logger.LogError(ex, "Could not save the purchase analysis for seller {SellerId}.", sellerId);
+            db.ChangeTracker.Clear();
+            ModelState.AddModelError("", T("We couldn't save the report. Your inputs are still here. Select the photo again if needed and retry.",
+                "تعذّر حفظ التقرير. مدخلاتك ما زالت موجودة. أعيدي اختيار الصورة إذا لزم الأمر وحاولي مرة ثانية."));
+            return await Show(form, sellerId, storeCategory);
+        }
         return RedirectToAction(nameof(Report), new { id = row.AnalysisId });
+    }
+
+    [HttpPost, RequestSizeLimit(32_000)]
+    public IActionResult PreviewQuote(PurchaseQuoteInput quote)
+    {
+        var relevant = new[] { nameof(quote.Quantity), nameof(quote.UnitCost), nameof(quote.SellingPrice),
+            "Planning.Channel", "Planning.InboundTotal", "Planning.CustomsTotal", "Planning.TaxesTotal",
+            "Planning.PackagingTotal", "Planning.ReturnRatePercent", "Planning.QuantityDiscountPercent",
+            "Planning.DeliveryPerUnit" };
+        var invalid = relevant.Any(key => ModelState.TryGetValue(key, out var entry) && entry.Errors.Count > 0);
+        if (invalid || !PurchaseQuoteCalculator.CanPreview(quote)) return Json(null);
+        var totals = PurchaseQuoteCalculator.Calculate(quote);
+        return Json(new
+        {
+            investment = PurchasePresentation.Money(totals.Economics.UpfrontOrderCost, Arabic),
+            breakeven = totals.BreakEven is decimal units ? PurchasePresentation.Number(units) : T("Cannot recover cost", "لا يمكن استرداد التكلفة"),
+            profit = PurchasePresentation.Money(totals.FullProfit, Arabic),
+            margin = PurchasePresentation.Percent(totals.Economics.MarginPercent),
+            priceWarning = quote.SellingPrice <= totals.Economics.LandedUnitCost
+        });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Alternatives(int categoryId, CancellationToken cancellationToken)
+    {
+        var sellerId = await SellerSubscriptions.SellerId(db, UserId, cancellationToken);
+        var items = await Substitutes(sellerId, categoryId).OrderBy(p => p.ProductName)
+            .Select(p => new { id = p.ProductId, name = p.ProductName }).ToListAsync(cancellationToken);
+        return Json(items);
     }
 
     public async Task<IActionResult> Report(long id)
     {
         var row = await Mine.Include(a => a.Category).SingleOrDefaultAsync(a => a.AnalysisId == id);
         if (row is null) return NotFound();
-        return View(new PurchaseAnalysisReport(row, PurchaseScenario.Read(row.AnalysisJson)));
+        var report = new PurchaseAnalysisReport(row, PurchaseScenario.Read(row.AnalysisJson));
+        ViewBag.OutcomeToday = DateOnly.FromDateTime(calendar.ToLocal(DateTime.UtcNow))
+            .ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        return View(report.Snapshot is null ? "Report" : "QuoteReport", report);
     }
 
     [HttpPost]
@@ -246,14 +270,15 @@ public sealed class PurchaseController(StockMindDb db, IWebHostEnvironment envir
             || sold > bought || (bought > 0 && (outcome.PurchasedOn is not DateOnly purchased || purchased < earliest || purchased > today))
             || (bought == 0 && outcome.PurchasedOn.HasValue))
         {
-            TempData["PurchaseOutcomeMessage"] = "Enter valid quantities and a purchase date between the analysis date and today. Leave the date blank if you did not buy.";
+            TempData["PurchaseOutcomeMessage"] = T("Enter valid quantities and a purchase date between the analysis date and today. Leave the date blank if you did not buy.",
+                "أدخلي كميات صحيحة وتاريخ شراء بين يوم التحليل واليوم. اتركي التاريخ فارغًا إذا لم تشتري.");
             return RedirectToAction(nameof(Report), new { id });
         }
 
         row.AnalysisJson = JsonSerializer.Serialize(scenario with { FollowThrough = new PurchaseOutcomeLog(bought, sold, outcome.PurchasedOn, today) });
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        TempData["PurchaseOutcomeMessage"] = "Outcome saved.";
+        TempData["PurchaseOutcomeMessage"] = T("Outcome saved.", "تم حفظ النتيجة.");
         return RedirectToAction(nameof(Report), new { id });
     }
 
@@ -263,7 +288,7 @@ public sealed class PurchaseController(StockMindDb db, IWebHostEnvironment envir
             .SingleOrDefaultAsync(a => a.AnalysisId == id);
         if (row is null) return NotFound();
         var scenario = PurchaseScenario.Read(row.AnalysisJson);
-        var report = purchaseAnalysisPdf.Create(row, scenario, row.Seller.StoreName);
+        var report = purchaseAnalysisPdf.Create(row, scenario, row.Seller.StoreName, Arabic);
         Response.Headers.CacheControl = "private, no-store";
         return File(report, "application/pdf", $"stockmind-purchase-analysis-{id}.pdf");
     }
@@ -282,6 +307,8 @@ public sealed class PurchaseController(StockMindDb db, IWebHostEnvironment envir
         ViewBag.FreeTrialsRemaining = await SellerSubscriptions.FreeTrialsRemaining(db, sellerId);
         ViewBag.PremiumActive = await SellerSubscriptions.HasPremium(db, sellerId, DateTime.UtcNow, environment.IsDevelopment());
         ViewBag.StoreCategory = storeCategory.CategoryName;
+        ViewBag.Categories = await db.Categories.AsNoTracking().Where(c => c.IsActive).OrderBy(c => c.CategoryName).ToListAsync();
+        ViewBag.Today = DateOnly.FromDateTime(calendar.ToLocal(DateTime.UtcNow)).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
         var locations = await Locations(sellerId).OrderByDescending(l => l.IsPrimary).ThenBy(l => l.Name)
             .Select(l => new { l.LocationId, l.Name, l.IsPrimary, l.Address, l.City, l.Country }).ToListAsync();
         if (selectOnlyBranch && locations.Count == 1) form.LocationId = locations[0].LocationId;

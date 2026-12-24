@@ -712,7 +712,6 @@ function runIntro() {
 
 }
 
-document.getElementById("skipBtn").addEventListener("click", () => finish(true));
 
 document.addEventListener("keydown", e => {
     if (e.key === "Escape" && !body.classList.contains("done")) finish(true);

@@ -372,7 +372,7 @@ body.done   .card-wrap{ pointer-events:auto; }
 }
 
 /* skipped */
-body.skipped .stage{ --drop:2400px; animation:none; }
+body.skipped .stage{ --drop:2400px; animation:none !important; transform:none !important; }
 body.skipped .hero-box{ display:none; }
 body.skipped .card-wrap{ animation:none; opacity:1; transform:none; pointer-events:auto; }
 body.skipped .card-clip{ clip-path:none; }
@@ -620,7 +620,8 @@ body.done .chip{ opacity:1; transform:none; }
     padding:10px 20px; border-radius:30px; cursor:pointer;
     font-size:13px; font-weight:700; color:#e6e0ff;
     background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.2); backdrop-filter:blur(10px);
-    opacity:0; animation:fadeIn .6s 1s forwards; transition:background .25s,opacity .4s;
+    opacity:1; pointer-events:auto; touch-action:manipulation; isolation:isolate;
+    z-index:100; min-height:44px; transition:background .25s,opacity .4s;
 }
 .skip:hover{ background:rgba(255,255,255,.2); }
 body.done .skip{ opacity:0 !important; pointer-events:none; animation:none; }

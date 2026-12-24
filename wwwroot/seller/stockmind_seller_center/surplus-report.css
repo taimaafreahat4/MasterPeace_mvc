@@ -3,6 +3,13 @@
 .surplus-report-header h1{margin:6px 0 8px;color:#102247;font-size:clamp(30px,4vw,43px);letter-spacing:-.045em}
 .surplus-report-header>div>p:last-child{max-width:760px;margin:0;color:#65738d;line-height:1.65}
 .surplus-report-body{display:grid;gap:18px;padding:22px 26px 26px}
+.surplus-translation-status:not([hidden]){display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:12px 16px;border:1px solid #ded6f5;border-radius:12px;background:#f7f3ff;color:#503786}
+.surplus-report [data-surplus-text]{overflow-wrap:anywhere}
+.surplus-report:lang(ar) .surplus-svg-chart{direction:ltr}
+.surplus-report:lang(ar) .surplus-svg-chart .surplus-chart-label{direction:rtl;text-anchor:start;transform:translateX(156px)}
+.surplus-report:lang(ar) .surplus-insight-card dd{text-align:left}
+.surplus-report:lang(ar) .surplus-model-detail ol{padding-inline-start:22px;padding-inline-end:0}
+.surplus-report:lang(ar) .surplus-action-text{border-left:none;border-right:3px solid #7740e7;border-radius:11px 0 0 11px}
 .surplus-product-card{display:grid;grid-template-columns:94px minmax(0,1fr) auto;align-items:center;gap:18px;padding:17px 20px;border:1px solid #e2e6f0;border-radius:18px;background:#fff}
 .surplus-product-card>img{width:94px;height:94px;object-fit:cover;border-radius:15px;background:#f2f2f6}
 .surplus-product-copy{min-width:0}

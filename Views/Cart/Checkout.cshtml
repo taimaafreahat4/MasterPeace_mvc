@@ -23,8 +23,8 @@
 <body>
   <partial name="_StockNavigation" />
   <main class="checkout-page">
-    <a href="/Cart" class="back-to-cart"><span aria-hidden="true">←</span> Back to cart</a>
-    <div class="breadcrumb"><a href="/">Home</a><span>›</span><a href="/Cart">Cart</a><span>›</span><strong>Checkout</strong></div>
+    <a href="/Cart/Index" class="back-to-cart"><span aria-hidden="true">←</span> Back to cart</a>
+    <div class="breadcrumb"><a href="/Home/Index">Home</a><span>›</span><a href="/Cart/Index">Cart</a><span>›</span><strong>Checkout</strong></div>
     <header class="page-heading">
       <div><p class="eyebrow">ORDER DETAILS</p><h1>Checkout</h1><p class="subheading">Delivery information and payment method</p></div>
       <div class="secure-label"><span aria-hidden="true">✓</span><span><strong>Protected checkout</strong><small>Cash on delivery</small></span></div>
@@ -48,7 +48,7 @@
             <label>City<input id="city" asp-for="City" autocomplete="address-level2" required minlength="2" maxlength="70" placeholder="City"></label>
             <label>Country<select id="country" asp-for="Country" autocomplete="country-name" required><option value="">Choose a country</option><option value="Jordan">Jordan</option><option value="Saudi Arabia">Saudi Arabia</option><option value="United Arab Emirates">United Arab Emirates</option><option value="Other">Other</option></select></label>
             <label class="full">Delivery notes <span class="optional">Optional</span><textarea asp-for="DeliveryNotes" rows="2" maxlength="300" placeholder="Gate code or helpful delivery instructions"></textarea></label>
-            
+
           </div>
         </section>
 
@@ -57,7 +57,7 @@
           <div class="payment-options">
             <label class="payment-option"><input type="radio" name="paymentMethod" value="cod" checked><span class="payment-icon" aria-hidden="true">▰</span><span class="payment-copy"><strong>Cash on delivery</strong><small>Pay for your order when it is delivered</small></span><span class="payment-mark" aria-hidden="true">✓</span></label>
           </div>
-          
+
           <div asp-validation-summary="All" id="formError" role="alert"></div>
         </section>
         <button class="place-order-button" type="submit">Place order <span aria-hidden="true">→</span></button>
@@ -71,7 +71,7 @@
     <div class="summary-item"><div class="summary-product-image"><partial name="_Photo" model="item.Listing.Product" /></div><div><strong>@item.Listing.Product.ProductName</strong><p>Quantity: @item.Quantity</p></div><strong>JOD @((Commerce.Price(item.Listing) * item.Quantity).ToString("N2"))</strong></div>
 }
 </div>
-        <div id="emptyCartMessage" class="empty-cart" hidden><p>Your cart is empty.</p><a href="/Market" class="continue-shopping">Browse products</a></div>
+        <div id="emptyCartMessage" class="empty-cart" hidden><p>Your cart is empty.</p><a href="/Market/Index" class="continue-shopping">Browse products</a></div>
         <div class="summary-line"><span>Items</span><strong id="itemCount">@items.Sum(item => item.Quantity * Commerce.UnitsPerPurchase(item.Listing)) units</strong></div>
         <div class="summary-line"><span>Subtotal</span><strong id="subtotal">JOD @subtotal.ToString("N2")</strong></div>
         <div class="summary-line"><span>Delivery</span><strong id="shipping">Confirmed by seller</strong></div>

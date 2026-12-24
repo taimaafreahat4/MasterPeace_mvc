@@ -10,11 +10,14 @@
         "approved" => card.Listing.Product.ApprovalStatus == "approved",
         "pending" => card.Listing.Product.ApprovalStatus == "pending",
         "out-of-stock" => card.OutOfStock,
+        "slow" => ViewData["SlowProducts"] is HashSet<long> slow && slow.Contains(card.Listing.ProductId),
         _ => true
     };
     var statusFilters = new (string? Value, string Label)[] {
         (null, "All"), ("approved", "Approved"), ("pending", "Pending"), ("out-of-stock", "Out of stock")
     }.Select(filter => (filter.Value, filter.Label, Count: Model.Listings.Count(card => MatchesStatus(card, filter.Value))));
+    if (Model.Status == "slow")
+        statusFilters = statusFilters.Append((Value: "slow", Label: "Slow stock", Count: Model.Listings.Count(card => MatchesStatus(card, "slow"))));
     var visibleListings = Model.Listings.Where(card => MatchesStatus(card, Model.Status)).ToList();
 }
 <!DOCTYPE html>

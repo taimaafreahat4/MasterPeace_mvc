@@ -30,11 +30,12 @@ public sealed record StoreReportsDetail(SellerProfile Store, StoreReportFilters 
     decimal OutstandingCommission, decimal AiSubscriptionRevenue,
     IReadOnlyList<StoreProductPerformance> Products, IReadOnlyList<StoreOrderPerformance> Orders,
     IReadOnlyList<MarketplaceCommissionEntry> Entries, IReadOnlyList<MonthlyFinancialStatement> Statements,
-    IReadOnlyList<SettlementReceipt> Settlements, IReadOnlyList<MonthlyRevenuePoint> MonthlyRevenue);
+    IReadOnlyList<SettlementReceipt> Settlements, IReadOnlyList<CommissionPaymentBatch> CommissionPayments,
+    IReadOnlyList<MonthlyRevenuePoint> MonthlyRevenue);
 
 public sealed record StatementDetail(MonthlyFinancialStatement Statement,
     IReadOnlyList<MarketplaceCommissionEntry> Entries, IReadOnlyList<SettlementReceipt> Settlements);
 
 public sealed record SellerStatementsPage(SellerProfile Seller, IReadOnlyList<MonthlyFinancialStatement> Statements,
     DateTime CurrentMonth, decimal CurrentMonthSales, decimal CurrentMonthCommission, decimal CurrentMonthEarnings,
-    decimal CurrentMonthCommissionDue);
+    decimal CurrentMonthCommissionDue, IReadOnlyList<CommissionPaymentBatch> CommissionPayments);

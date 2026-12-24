@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#071735">
   <title>Admin Overview | Stock Mind</title>
-  <link rel="stylesheet" href="/github-assets/admin/components/sidebar.css?v=rail-3"><link rel="stylesheet" href="/admin/dashboard/dashboard.css"><link rel="stylesheet" href="/responsive.css?v=stockmind-design-1">
+  <link rel="stylesheet" href="/github-assets/admin/components/sidebar.css?v=rail-4"><link rel="stylesheet" href="/admin/dashboard/dashboard.css"><link rel="stylesheet" href="/responsive.css?v=stockmind-design-1">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@@1.11.3/font/bootstrap-icons.min.css">
   <link rel="stylesheet" href="/admin/components/admin-theme.css">
   <link rel="stylesheet" href="/github-assets/design-system.css?v=stockmind-design-1">
@@ -18,7 +18,7 @@
       <a class="card" href="/Admin/Products"><span class="card-icon is-amber"><i class="bi bi-hourglass-split" aria-hidden="true"></i></span><span><strong id="pendingProductCount">@Model.PendingProducts</strong><small>Products to review</small></span><b><i class="bi bi-arrow-up-right" aria-hidden="true"></i></b></a>
       <a class="card" href="/Admin/Products"><span class="card-icon is-green"><i class="bi bi-check2-circle" aria-hidden="true"></i></span><span><strong id="approvedProductCount">@Model.ApprovedProducts</strong><small>Approved seller products</small></span><b><i class="bi bi-arrow-up-right" aria-hidden="true"></i></b></a>
       <a class="card" href="/Admin/Support"><span class="card-icon is-purple"><i class="bi bi-chat-square-heart" aria-hidden="true"></i></span><span><strong id="pendingFeedbackCount">@Model.PendingFeedback</strong><small>Feedback to review</small></span><b><i class="bi bi-arrow-up-right" aria-hidden="true"></i></b></a>
-      <a class="card" href="/Orders"><span class="card-icon is-blue"><i class="bi bi-receipt" aria-hidden="true"></i></span><span><strong id="orderCount">@Model.OrderCount</strong><small>Recorded orders</small></span><b><i class="bi bi-arrow-up-right" aria-hidden="true"></i></b></a>
+      <a class="card" href="/Orders/Index"><span class="card-icon is-blue"><i class="bi bi-receipt" aria-hidden="true"></i></span><span><strong id="orderCount">@Model.OrderCount</strong><small>Recorded orders</small></span><b><i class="bi bi-arrow-up-right" aria-hidden="true"></i></b></a>
     </section>
 
     <section class="dashboard-grid">
@@ -39,7 +39,7 @@
         <div class="dashboard-empty" id="feedbackQueueEmpty" hidden="@(Model.FeedbackQueue.Count != 0)">No feedback is waiting for review.</div>
       </article>
       <article class="overview-panel orders-preview-panel">
-        <div class="panel-heading"><div><span>MARKETPLACE ACTIVITY</span><h2>Recent orders</h2></div><a href="/Orders">View orders <b><i class="bi bi-arrow-right" aria-hidden="true"></i></b></a></div>
+        <div class="panel-heading"><div><span>MARKETPLACE ACTIVITY</span><h2>Recent orders</h2></div><a href="/Orders/Index">View orders <b><i class="bi bi-arrow-right" aria-hidden="true"></i></b></a></div>
         <div class="table-scroll"><table><thead><tr><th>Order</th><th>Buyer</th><th>Total</th><th>Status</th></tr></thead><tbody id="recentOrdersTable">
 @foreach (var order in Model.RecentOrders) { <tr><td><a href="/Orders/Details/@order.OrderId">@order.OrderNumber</a></td><td>@order.ShippingName</td><td>@order.GrandTotal.ToString("N2") JOD</td><td>@order.OrderStatus</td></tr> }
 </tbody></table></div>
@@ -48,6 +48,6 @@
     </section>
     <p class="dashboard-note"><span><i class="bi bi-info-circle" aria-hidden="true"></i></span> Admin review decisions update marketplace visibility and the home page feedback section in this browser.</p>
   </main>
-  <script src="/github-assets/components/language.js?v=photo-editor-2"></script>
+  <script src="/github-assets/components/language.js?v=admin-icons-1"></script>
 </body>
 </html>

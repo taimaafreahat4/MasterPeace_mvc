@@ -2,6 +2,9 @@
 @{
     var market = (SellerMarketplace)ViewData["Marketplace"]!;
     var category = market.ProductCategory;
+    var department = market.Categories.FirstOrDefault(c => c.CategoryName == market.StoreCategory);
+    var allowedCategories = Model.Id == 0 && department is not null
+        ? CategoryTree.Descendants(market.Categories, department.CategoryId) : new[] { Model.CategoryId };
 }
 <form asp-action="Edit" asp-fragment="listing-form" method="post" enctype="multipart/form-data" id="market-product-form">
     <div asp-validation-summary="All" role="alert"></div>
@@ -17,7 +20,7 @@
             </div>
             <div class="market-image-controls">
                 <label for="Photo">Choose product photo</label>
-                <input asp-for="Photo" type="file" accept="image/png,image/jpeg,image/webp,image/gif" aria-describedby="market-photo-help" required="@(string.IsNullOrWhiteSpace(market.CurrentPhoto) ? "required" : null)">
+                <input asp-for="Photo" type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-max-file-bytes="5242880" aria-describedby="market-photo-help" required="@(string.IsNullOrWhiteSpace(market.CurrentPhoto) ? "required" : null)">
                 <small id="market-photo-help">PNG, JPEG, WEBP or GIF · Up to 5 MB</small>
                 <button type="button" class="sm-btn sm-btn-secondary" data-draft-photo data-url="@Url.Action("DraftFromPhoto", "Seller")">✦ Fill details with AI</button>
                 <small data-draft-status role="status" aria-live="polite">AI suggestions appear here after selecting a photo.</small>
@@ -30,9 +33,12 @@
         <label>Product name * <input asp-for="Name" required placeholder="Example: Wireless mouse"></label>
         <label>Store category *
             <select asp-for="CategoryId" required>
-                @if (category is not null) { <option value="@category.CategoryId">@category.CategoryName</option> }
+                @foreach (var choice in market.Categories.Where(c => allowedCategories.Contains(c.CategoryId)))
+                {
+                    <option value="@choice.CategoryId">@choice.CategoryName</option>
+                }
             </select>
-            <small>All new products are automatically listed under your store category. Change it from Store Profile.</small>
+            <small>Choose your store department or one of its subcategories.</small>
         </label>
         <label>Selling method *
             <select asp-for="WholeLot">
@@ -40,7 +46,7 @@
                 <option value="true">Sell as a whole lot</option>
             </select>
         </label>
-        <label><span id="market-price-label">@(Model.WholeLot ? "Price for the entire lot (JOD) *" : "Price per unit (JOD) *")</span>
+        <label><span id="market-price-label">Price per unit (JOD) *</span>
             <input asp-for="Price" type="number" min="0" max="100000" step=".01" required>
         </label>
         <label><span id="market-quantity-label">@(Model.WholeLot && (!Model.LotUnits.HasValue || Model.LotUnits == Model.Quantity) ? "Units in the lot *" : "Available quantity *")</span>
@@ -71,6 +77,7 @@
         </label>
         <label class="market-description">Description <textarea asp-for="Description" rows="3" placeholder="Product details..."></textarea></label>
     </div>
+    <p id="market-lot-preview" hidden="@(!Model.WholeLot)"><span>Whole lot total</span> <bdi id="market-lot-calculation" dir="ltr">@(Model.LotUnits ?? Model.Quantity) × @Model.Price.ToString("0.00") = JOD @((Model.Price * (Model.LotUnits ?? Model.Quantity)).ToString("0.00"))</bdi></p>
     </section>
     </div>
     <p class="market-message">Your listing is saved to your account and appears to buyers after approval.</p>

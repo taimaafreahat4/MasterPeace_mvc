@@ -125,7 +125,9 @@
     {
         <div class="summary-line flow-line">
             <div class="flow-thumb">@await Html.PartialAsync("~/Views/Shared/_Photo.cshtml", item.Listing.Product)</div>
-            <span><bdi>@item.Listing.Product.ProductName</bdi><small><span>Quantity</span> × @item.Quantity</small></span>
+            <span><bdi>@item.Listing.Product.ProductName</bdi><small><span>Quantity</span> × @((long)item.Quantity * Commerce.UnitsPerPurchase(item.Listing))
+                @if (item.Listing.SellingMethod == "whole_lot") { <bdi dir="ltr"> × JOD @Commerce.UnitPrice(item.Listing).ToString("0.00")</bdi> }
+            </small></span>
             <strong dir="ltr">JOD @((Commerce.Price(item.Listing) * item.Quantity).ToString("0.00"))</strong>
         </div>
     }

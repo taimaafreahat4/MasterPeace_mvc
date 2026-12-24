@@ -58,24 +58,69 @@ public sealed class DeliveryTests
         using var image=SKImage.FromBitmap(blank);using var png=image.Encode(SKEncodedImageFormat.Png,100);
         Assert.Throws<ArgumentException>(()=>DeliveryCryptography.CleanPng("data:image/png;base64,"+Convert.ToBase64String(png.ToArray())));
     }
-    [Fact]public async Task BuyerOtpSigningIsSingleUsePrivateAndImmutable()
+    [Theory]
+    [InlineData("buyer")]
+    [InlineData("seller")]
+    public async Task BuyerOtpSigningIsSingleUsePrivateAndImmutable(string purchasingRole)
     {
         await using var app=await PasswordRecoveryTestHost.StartAsync();
         var orderId=await Seed(app);
-        await Login(app.Client,PasswordRecoveryTestHost.Email,"buyer");
+        long paymentId;
+        await using(var scope=app.Services.CreateAsyncScope()){
+            var db=scope.ServiceProvider.GetRequiredService<StockMindDb>();
+            var purchaser=await db.Users.SingleAsync(u=>u.Email==PasswordRecoveryTestHost.Email);
+            if(purchasingRole=="seller"){
+                var merchant=await db.Users.Include(u=>u.Role).SingleAsync(u=>u.Email=="merchant@example.invalid");
+                purchaser.Role=merchant.Role;
+                db.SellerProfiles.Add(new(){User=purchaser,StoreName="Purchaser store",VerificationStatus="approved",BusinessCategory="Clothing"});
+            }
+            var payment=new Payment{OrderId=orderId,UserId=purchaser.UserId,Amount=10m,Currency="JOD",PaymentMethod="cash_on_delivery",PaymentStatus="paid",PaidAt=DateTime.UtcNow,CreatedAt=DateTime.UtcNow};
+            db.Payments.Add(payment);await db.SaveChangesAsync();paymentId=payment.PaymentId;
+        }
+        await Login(app.Client,PasswordRecoveryTestHost.Email,purchasingRole);
+        if(purchasingRole=="seller"){
+            var dashboard=await app.Client.GetStringAsync("/Seller/Index");
+            Assert.Contains("href=\"/Orders/Index\"",dashboard);
+        }
+        var invoices=await app.Client.GetStringAsync("/Invoices");
+        Assert.Contains($"/Invoices/Details/{paymentId}",invoices);
+        var invoice=await app.Client.GetStringAsync($"/Invoices/Details/{paymentId}");
+        Assert.Contains("PRIVATE-ADDRESS",invoice);
         var url="/Delivery/Confirm?orderId="+orderId;
         var tracking=await app.Client.GetStringAsync("/Orders/Track/"+orderId);
+        Assert.Contains($"/Invoices/Details/{paymentId}",tracking);
         Assert.Contains("href=\"/Delivery/Confirm?orderId="+orderId+"\"",tracking);
         Assert.Contains("data-delivery-popup",tracking);
+        var popupLink=Regex.Match(tracking,"data-popup-url=\"([^\"]+)\"");
+        Assert.True(popupLink.Success);
+        using(var popup=await app.Client.GetAsync(WebUtility.HtmlDecode(popupLink.Groups[1].Value))){
+            Assert.Equal(HttpStatusCode.OK,popup.StatusCode);
+            Assert.Contains("frame-ancestors 'self'",popup.Headers.GetValues("Content-Security-Policy").Single());
+            Assert.Equal("SAMEORIGIN",popup.Headers.GetValues("X-Frame-Options").Single());
+            Assert.Contains("delivery-popup-body",await popup.Content.ReadAsStringAsync());
+        }
+        foreach(var popupValue in new[]{"True","TRUE"}){
+            using var popup=await app.Client.GetAsync(url+"&popup="+popupValue);
+            Assert.Equal(HttpStatusCode.OK,popup.StatusCode);
+            Assert.Equal("SAMEORIGIN",popup.Headers.GetValues("X-Frame-Options").Single());
+            Assert.Contains("frame-ancestors 'self'",popup.Headers.GetValues("Content-Security-Policy").Single());
+        }
         using(var popup=await app.Client.GetAsync(url+"&popup=true")){
             Assert.Equal(HttpStatusCode.OK,popup.StatusCode);
             Assert.Contains("frame-ancestors 'self'",popup.Headers.GetValues("Content-Security-Policy").Single());
             Assert.Equal("SAMEORIGIN",popup.Headers.GetValues("X-Frame-Options").Single());
             var html=await popup.Content.ReadAsStringAsync();Assert.Contains("delivery-popup-body",html);
             Assert.Contains("name=\"popup\" value=\"true\"",html);
+            var policy=popup.Headers.GetValues("Content-Security-Policy").Single();
+            var nonce=Regex.Match(policy,@"'nonce-([^']+)'").Groups[1].Value;
+            Assert.NotEmpty(nonce);
+            foreach(Match script in Regex.Matches(html,@"<script\b(?![^>]*\bsrc=)[^>]*>",RegexOptions.IgnoreCase))
+                Assert.Contains($"nonce=\"{nonce}\"",script.Value);
         }
         using(var page=await app.Client.GetAsync(url)){
             Assert.Contains("script-src 'self' 'nonce-",page.Headers.GetValues("Content-Security-Policy").Single());
+            Assert.Equal("DENY",page.Headers.GetValues("X-Frame-Options").Single());
+            Assert.Contains("frame-ancestors 'none'",page.Headers.GetValues("Content-Security-Policy").Single());
             Assert.True(page.Headers.CacheControl?.NoStore);
             Assert.Contains("nonce=",await page.Content.ReadAsStringAsync());
         }
@@ -94,7 +139,7 @@ public sealed class DeliveryTests
         }
         var signPage=await app.Client.GetStringAsync(url+"&popup=true");Assert.Contains("data-delivery-sign",signPage);
         using(var second=app.CreateClient()){
-            await Login(second,PasswordRecoveryTestHost.Email,"buyer");var token=await Csrf(second,url);
+            await Login(second,PasswordRecoveryTestHost.Email,purchasingRole);var token=await Csrf(second,url);
             await second.PostAsync("/Delivery/Sign",Form(("orderId",orderId.ToString()),("received","true"),("signatureImage",DataImage()),("__RequestVerificationToken",token)));
             await using var scope=app.Services.CreateAsyncScope();Assert.NotEqual("Signed",(await scope.ServiceProvider.GetRequiredService<StockMindDb>().DeliveryReceipts.SingleAsync()).Status);
         }
@@ -104,6 +149,7 @@ public sealed class DeliveryTests
         await using(var scope=app.Services.CreateAsyncScope()){
             var db=scope.ServiceProvider.GetRequiredService<StockMindDb>();var r=await db.DeliveryReceipts.SingleAsync();receiptId=r.Id;
             Assert.Equal("Signed",r.Status);Assert.True(scope.ServiceProvider.GetRequiredService<DeliveryCryptography>().Verify(r));
+            Assert.Equal(purchasingRole,(await db.DeliveryAuditLogs.SingleAsync(a=>a.ReceiptId==r.Id&&a.Action=="Signed")).ActorRole);
             Assert.Single(await db.DeliveryOtps.Where(o=>o.TokenUsedAtUtc!=null).ToListAsync());
             r.IpAddress="modified";await Assert.ThrowsAsync<InvalidOperationException>(()=>db.SaveChangesAsync());
         }
@@ -116,6 +162,8 @@ public sealed class DeliveryTests
         await using(var scope=app.Services.CreateAsyncScope()){Assert.Equal(1,await scope.ServiceProvider.GetRequiredService<StockMindDb>().DeliveryAuditLogs.CountAsync(a=>a.Action=="Signed"));}
         using(var pdf=await app.Client.GetAsync("/Delivery/Download?id="+receiptId)){Assert.True(pdf.StatusCode==HttpStatusCode.OK,string.Join("\n",app.Logs.Entries.TakeLast(8)));Assert.Equal("application/pdf",pdf.Content.Headers.ContentType!.MediaType);}
         using var seller=app.CreateClient();await Login(seller,"merchant@example.invalid","seller");
+        using(var forbidden=await seller.GetAsync($"/Invoices/Details/{paymentId}"))Assert.Equal(HttpStatusCode.NotFound,forbidden.StatusCode);
+        using(var forbidden=await seller.GetAsync("/Delivery/Download?id="+receiptId))Assert.Equal(HttpStatusCode.NotFound,forbidden.StatusCode);
         using(var forbidden=await seller.GetAsync("/Delivery/Signature?id="+receiptId))Assert.NotEqual(HttpStatusCode.OK,forbidden.StatusCode);
         var safe=await seller.GetStringAsync("/Delivery/SellerProof?orderId="+orderId);
         Assert.DoesNotContain("PRIVATE-ADDRESS",safe);Assert.DoesNotContain(PasswordRecoveryTestHost.Email,safe);Assert.DoesNotContain("PRIVATE-PHONE",safe);

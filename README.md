@@ -14,7 +14,7 @@ Small merchants make connected decisions with scattered information: a supplier 
 
 | Merchant question | StockMind workflow |
 | --- | --- |
-| **Should I buy this new product?** | Enter the product, supplier quote, selling price, costs, timing and demand evidence. Review landed cost, margin, recovery units and an explained recommendation. |
+| **Should I buy this new product?** | Enter the product, supplier quote, selling price, costs, timing and demand evidence. Review landed cost, margin, recovery units and an explained recommendation. The new-product decision does not use the quantity already in the seller's store. |
 | **How much might I sell?** | Forecast demand from recorded delivered sales for a selected location and 7, 30, 60 or 90 day period, alongside available stock and stated assumptions. |
 | **What should I do with surplus?** | Review pricing and demand signals, consider discounts or complementary products, and confirm a bundle for publication. |
 | **How do customers find the right offer?** | Browse the marketplace or ask the catalog-aware assistant in natural language, including product and image-based questions. |
@@ -26,6 +26,7 @@ Recommendations support the merchant's decision. Calculated figures and their in
 - [**Project presentation**](docs/StockMind_Project_Presentation_English_Professional_Complete.pptx) — a 10-slide English overview of the merchant problem, the solution and the main AI ideas.
 - [**Project documentation**](docs/StockMind_Project_Documentation_Condensed.docx) — the condensed graduation project report with requirements, architecture and workflows.
 - [**Customer AI setup**](CUSTOMER_AI_SETUP.md) — assistant capabilities and provider configuration.
+- [**Catalog photography notes**](docs/catalog-photography.md) — image provenance and the catalog photo refresh process.
 
 ## Main capabilities
 

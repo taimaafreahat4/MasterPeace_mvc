@@ -44,7 +44,7 @@ public sealed class AccountController(StockMindDb db, IPasswordHasher<User> hash
             && await VerifyPasswordAndMigrateAsync(member, form.Password, cancellationToken);
         if (!passwordIsValid || member is null)
         {
-            ModelState.AddModelError("", "The email or password is invalid.");
+            ModelState.AddModelError(nameof(form.Password), "The email or password is invalid.");
             return LoginView(form);
         }
 
@@ -94,7 +94,7 @@ public sealed class AccountController(StockMindDb db, IPasswordHasher<User> hash
         if (await db.Users.AnyAsync(u => u.Email == email, cancellationToken)
             || await db.RegistrationProfiles.AnyAsync(p => p.Username == username, cancellationToken))
         {
-            ModelState.AddModelError("", "The email or username is already registered.");
+            ModelState.AddModelError(nameof(form.Email), "The email or username is already registered.");
             return RegistrationView(form);
         }
 
@@ -135,7 +135,7 @@ public sealed class AccountController(StockMindDb db, IPasswordHasher<User> hash
         try { await db.SaveChangesAsync(cancellationToken); }
         catch (DbUpdateException e) when (e.InnerException is Microsoft.Data.SqlClient.SqlException { Number: 2601 or 2627 })
         {
-            ModelState.AddModelError("", "The email or username is already registered.");
+            ModelState.AddModelError(nameof(form.Email), "The email or username is already registered.");
             return RegistrationView(form);
         }
         await CartController.ImportGuestCartAsync(db, HttpContext.Session, member.UserId, form.Seller);

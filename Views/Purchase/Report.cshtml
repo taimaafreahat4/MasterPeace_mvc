@@ -3,6 +3,8 @@
 @model PurchaseAnalysisReport
 @{
     Layout = "_SellerWorkspace";
+    var arabic = Context.Request.Cookies["stockMindLanguage"] == "ar";
+    string T(string en, string ar) => arabic ? ar : en;
     ViewData["Title"] = "AI Analysis report";
     var order = Model.Analysis;
     var scenario = Model.Scenario;
@@ -133,7 +135,7 @@
                         <div><dt>Equals recent sales of</dt><dd>@coverage.ToString("0.#") months</dd></div>
                     }
                 </dl>
-                @if (Model.MonthlySales is not null && Model.ProfitPerUnit is > 0)
+                @if (firstPurchase is null && Model.MonthlySales is not null && Model.ProfitPerUnit is > 0)
                 {
                     <p>Based on one month of delivered sales plus a 20% buffer, after free and incoming stock.</p>
                 }
@@ -231,7 +233,6 @@
                 <dl class="buy-rows">
                     <div><dt>Period checked</dt><dd>@(decision.EvidenceOrders.HasValue ? "Last 90 days" : "30-day estimate you entered")</dd></div>
                     <div><dt>Delivered orders counted</dt><dd>@(decision.EvidenceOrders?.ToString("N0") ?? "Not enough info")</dd></div>
-                    <div><dt>Items of this type sold in 30 / 90 days</dt><dd>@decision.Evidence.Category.Units30.ToString("N0") / @decision.Evidence.Category.Units90.ToString("N0")</dd></div>
                     @if (decision.Evidence.Equivalent is { } ownSample)
                     {
                         <div><dt>Similar items you sold in 30 / 90 days</dt><dd>@ownSample.Units30.ToString("N0") / @ownSample.Units90.ToString("N0")</dd></div>
@@ -312,10 +313,6 @@
                 <div><dt>Money from sales if every item sells</dt><dd>@Money(Model.Revenue)</dd></div>
                 <div><dt>@(decision is null ? "Profit before extra costs if all items sell" : "Profit after costs if all items sell")</dt><dd class="@(Model.FullProfit is < 0 ? "buy-negative" : "buy-positive")">@Money(Model.FullProfit)</dd></div>
             </dl>
-            @if (decision?.Evidence.SlowInventory is not null && decision.Inputs.CashInSlowStock is null)
-            {
-                <p class="buy-stock-source">The older-stock estimate uses available inventory at recorded cost for products created at least 90 days ago with no recorded deliveries in the last 90 days.</p>
-            }
         </section>
 
         @if (firstPurchase is not null)
@@ -330,24 +327,14 @@
                 </dl>
             </section>
             <section class="buy-panel buy-block">
-                <h2>@(fit is null ? "Store context" : "Stock already in your store")</h2>
-                <p>@(scenario?.CategoryContextIsLocationScoped == true
-                    ? "Category totals use stock and delivered orders recorded at this branch. Unassigned orders stay outside the branch totals."
-                    : fit is null ? "The new product has no sales history in your store."
-                    : "Category totals cover the whole store.")</p>
+                <h2>@T("What this recommendation uses", "البيانات المستخدمة في التوصية")</h2>
+                <p>@T("The decision uses this product's entered price, costs, quantity, demand signals and selling dates. Current store inventory is not included.", "تعتمد التوصية على السعر والتكاليف والكمية ومؤشرات الطلب ومواعيد البيع المدخلة لهذا المنتج. مخزون المتجر الحالي مستبعد.")</p>
                 <dl class="buy-rows">
                     @if (fit?.Substitute is { } substitute)
                     {
-                        <div><dt>Alternative in @fit.Location</dt><dd>@substitute.Name</dd></div>
-                        <div><dt>Unreserved alternative stock</dt><dd>@Units(substitute.FreeUnits)</dd></div>
-                        <div><dt>Alternative delivered in 30 days</dt><dd>@Units(substitute.DeliveredLast30Days)</dd></div>
-                        @if (fit.UnitsCoveredByStock is int covered)
-                        {
-                            <div><dt>Customer units covered by the alternative</dt><dd>@Units(covered)</dd></div>
-                        }
+                        <div><dt>@T("Selected comparable product", "المنتج المشابه المحدد")</dt><dd>@substitute.Name</dd></div>
+                        <div><dt>@T("Comparable product sales in 30 days", "مبيعات المنتج المشابه خلال 30 يومًا")</dt><dd>@Units(substitute.DeliveredLast30Days)</dd></div>
                     }
-                    <div><dt>Category units delivered in 90 days</dt><dd>@Units(scenario?.CategoryUnitsSoldLast90Days)</dd></div>
-                    <div><dt>Category units on hand</dt><dd>@Units(scenario?.CategoryStockOnHand)</dd></div>
                     @if (!string.IsNullOrWhiteSpace(scenario?.Season))
                     {
                         <div><dt>Expected arrival season</dt><dd>@scenario.Season</dd></div>
@@ -482,7 +469,6 @@
             }
             <ul class="buy-evidence" aria-label="Recorded inputs">
                 @if (scenario?.CategoryUnitsSoldLast90Days is int categorySales) { <li>@categorySales.ToString("N0") category units sold in 90 days</li> }
-                @if (scenario?.CategoryStockOnHand is int categoryStock) { <li>@categoryStock.ToString("N0") category units on hand</li> }
                 @if (scenario?.StoreVisitorsPerDay is int visitors) { <li>@visitors.ToString("N0") average daily visitors</li> }
                 @if (fit is not null)
                 {

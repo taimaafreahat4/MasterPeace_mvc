@@ -752,11 +752,11 @@ html[dir="rtl"] .profile-menu .menu-currency {
 </style>
 
 <div class="stockmind-nav-placeholder" aria-hidden="true"></div>
-<header class="navbar stockmind-nav">
+<header class="navbar stockmind-nav" data-auth-role="@(User.IsInRole("seller") ? "seller" : User.IsInRole("admin") ? "admin" : User.IsInRole("buyer") ? "buyer" : "")">
     <div class="nav-inner" id="navInner">
 
         <!-- LOGO -->
-        <a href="/home/index.html" class="navbar-logo">
+        <a href="/Home/Index" class="navbar-logo">
             <img
                 alt="Stock Mind"
                 class="navbar-logo-image"
@@ -769,10 +769,11 @@ html[dir="rtl"] .profile-menu .menu-currency {
         <!-- NAVIGATION LINKS -->
         <div class="navbar-panel" id="navbarPanel">
         <nav class="nav-links" id="navLinks" aria-label="Main navigation">
-            <a href="/home/index.html" data-nav-route="home/index.html"><span data-i18n="Home">Home</span></a>
-            <a href="/category/category.html" data-nav-route="category/category.html"><span data-i18n="Categories">Categories</span></a>
-            <a href="/home/about.html" data-nav-route="home/about.html"><span data-i18n="About">About</span></a>
-            <a href="/home/contact.html" data-nav-route="home/contact.html"><span data-i18n="Contact us">Contact us</span></a>
+            <a href="/Home/Index" data-nav-route="Home/Index"><span data-i18n="Home">Home</span></a>
+            <a href="/Market/Index" data-nav-route="Market/Index"><span data-i18n="Marketplace">Marketplace</span></a>
+            <a href="/Home/Index#steps" data-nav-route="Home/Index#steps"><span data-i18n="How It Works">How It Works</span></a>
+            <a href="/Home/About" data-nav-route="Home/About"><span data-i18n="About">About</span></a>
+            <a href="/Home/Contact" data-nav-route="Home/Contact"><span data-i18n="Contact us">Contact us</span></a>
         </nav>
         <!-- RIGHT ACTIONS -->
         <div class="nav-actions" id="navActions">
@@ -804,7 +805,7 @@ html[dir="rtl"] .profile-menu .menu-currency {
             </div>
 
             <!-- CART -->
-                    <a href="/cart/cart.html"
+                    <a href="/Cart/Index"
                class="navbar-cart-link"
                aria-label="Shopping cart" data-i18n-aria="Shopping cart">
                 <i class="bi bi-cart3 navbar-cart-icon navbar-action-icon" aria-hidden="true"></i>
@@ -813,7 +814,7 @@ html[dir="rtl"] .profile-menu .menu-currency {
 
             <!-- FAVORITES -->
             <div class="favorite-icon">
-            <a href="/favorite/favorite.html" data-nav-route="favorite/favorite.html"
+            <a href="/Market/Favorites" data-nav-route="Market/Favorites"
                    aria-label="Favorites" data-i18n-aria="Favorites">
                     <i class="bi bi-heart-fill navbar-action-icon" aria-hidden="true"></i>
                     <span id="favoriteCount" hidden>0</span>
@@ -828,9 +829,9 @@ html[dir="rtl"] .profile-menu .menu-currency {
 
             <!-- GUEST BUTTONS: BEFORE LOGIN -->
             <div id="guestButtons">
-                <a class="navbar-login" href="/login/login.html" data-nav-route="login/login.html"><span data-i18n="Login">Login</span></a>
+                <a class="navbar-login" href="/Account/Login" data-nav-route="Account/Login"><span data-i18n="Login">Login</span></a>
 
-                <a class="navbar-signup" href="/login/signup.html" data-nav-route="login/signup.html"><span data-i18n="Sign Up">Sign Up</span></a>
+                <a class="navbar-signup" href="/Account/Register" data-nav-route="Account/Register"><span data-i18n="Sign Up">Sign Up</span></a>
             </div>
 
             <!-- PROFILE: AFTER LOGIN -->
@@ -864,7 +865,7 @@ html[dir="rtl"] .profile-menu .menu-currency {
                     </div>
 
 
-<a href="../buyer-dashboard/dashboard.html" class="dropdown-item">
+<a href="/Buyer/Index" id="dashboardLink" class="dropdown-item">
     <span class="menu-icon bi bi-grid-1x2" aria-hidden="true"></span>
     <span>My Dashboard</span>
 </a>
@@ -875,7 +876,7 @@ html[dir="rtl"] .profile-menu .menu-currency {
                     </a>
 
 
-                    <a href="../profile/profile.html#edit-profile" id="editProfileLink">
+                    <a href="/Profile/Edit" id="editProfileLink">
                         <span class="menu-icon bi bi-pencil-square" aria-hidden="true"></span>
                         Edit Profile
                     </a>
@@ -893,13 +894,17 @@ html[dir="rtl"] .profile-menu .menu-currency {
 
                     @if (User.IsInRole("buyer") || User.IsInRole("seller"))
                     {
+                        <a href="@Url.Action("Index", "Orders")">
+                            <span class="menu-icon bi bi-bag-check" aria-hidden="true"></span>
+                            <span data-i18n="My purchases">My purchases</span>
+                        </a>
                         <a href="@Url.Action("Index", "Invoices")">
                             <span class="menu-icon bi bi-receipt" aria-hidden="true"></span>
                             <span data-i18n="Invoices">Invoices</span>
                         </a>
                     }
 
-                    <a href="../settings/settings.html">
+                    <a href="/Settings/Index" id="settingsLink">
                         <span class="menu-icon bi bi-gear" aria-hidden="true"></span>
                         Settings
                     </a>
@@ -929,4 +934,4 @@ html[dir="rtl"] .profile-menu .menu-currency {
     </div>
 </header>
 @await Html.PartialAsync("~/Views/Preview/components/customer-ai-launcher.cshtml")
-<script src="/github-assets/components/language.js?v=photo-editor-2"></script>
+<script src="/github-assets/components/language.js?v=surplus-report-translation-1"></script>

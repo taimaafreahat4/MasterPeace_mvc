@@ -9,15 +9,124 @@
 @media(max-width:900px){:root{--admin-side-width:226px}.admin-sidebar{padding-inline:11px}}
 @media(max-width:700px){:root{--admin-side-width:0px}.admin-sidebar{position:sticky;inset:auto;width:100%;height:auto;max-height:none;flex-direction:row;align-items:center;gap:7px;padding:8px 10px;overflow-x:auto;overflow-y:hidden;border-right:0;border-bottom:1px solid rgba(255,255,255,.08);box-shadow:0 6px 20px rgba(8,22,49,.12)}.admin-logo{flex:none;gap:9px;margin:0 4px 0 0}.admin-logo img{width:34px;height:34px;border-radius:10px}.admin-brand-name{font-size:16px}.admin-logo small,.sidebar-section-label,.sidebar-admin-card{display:none}.sidebar-menu{display:flex;flex:none;gap:4px}.sidebar-menu a,.sidebar-bottom>a{min-height:39px;gap:7px;padding:0 9px;border-radius:9px;font-size:10.5px;white-space:nowrap}.sidebar-menu a .bi,.sidebar-bottom>a .bi{width:16px;height:16px;font-size:16px}.sidebar-menu a.active{box-shadow:inset 0 -2px #b487ff}.sidebar-preferences,.sidebar-bottom{display:flex;flex:none;gap:4px;margin:0;padding:0;border:0}.sidebar-bottom a[data-admin-link="profile"]{display:none}.sidebar-bottom>a:last-child span{display:none}.sidebar-bottom>a:last-child{width:39px;justify-content:center;padding:0}.sidebar-count{min-width:17px;height:17px;margin-left:0;font-size:8px}}
 @media(prefers-reduced-motion:reduce){.admin-sidebar *{transition:none!important}}
-.admin-sidebar .sidebar-bottom form{width:100%;margin:0}
-.admin-sidebar .workspace-logout{position:relative;display:flex!important;width:100%;min-height:48px;align-items:center;gap:13px;padding:0 13px;border:1px solid transparent!important;border-radius:12px;appearance:none!important;-webkit-appearance:none!important;background:transparent!important;color:var(--admin-side-muted)!important;font-family:var(--admin-font)!important;font-size:12.5px!important;font-weight:750!important;line-height:1.2;text-align:left;cursor:pointer;box-shadow:none!important;transition:background .18s,border-color .18s,color .18s,transform .18s,box-shadow .18s}
-.admin-sidebar .workspace-logout .bi{display:grid;width:var(--admin-icon-size);height:var(--admin-icon-size);flex:none;place-items:center;color:#a4b2cc;font-size:var(--admin-icon-size);line-height:1}
-.admin-sidebar .workspace-logout:hover{transform:translateX(2px);border-color:rgba(255,112,128,.2);background:rgba(220,73,92,.1)!important;color:#ffc1c8!important}
-.admin-sidebar .workspace-logout:hover .bi{color:#ff9ba8}
-@media(max-width:700px){.sidebar-bottom form{display:flex;flex:none}.sidebar-bottom .workspace-logout{width:39px;min-height:39px;justify-content:center;gap:0;padding:0;border-radius:9px}.sidebar-bottom .workspace-logout span{display:none}.sidebar-bottom .workspace-logout .bi{width:16px;height:16px;font-size:16px}}
+/* Sign out follows the alignment and spacing of the workspace navigation. */
+.admin-sidebar .sidebar-bottom > form {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+}
+.admin-sidebar .sidebar-bottom button.workspace-logout {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 13px;
+    width: 100%;
+    min-height: 48px;
+    margin: 0;
+    padding: 0 13px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    appearance: none;
+    background: transparent;
+    color: #eef1f9;
+    font-family: var(--admin-font);
+    font-size: 12.5px;
+    font-weight: 750;
+    line-height: 1.3;
+    text-align: start;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: none;
+    transition: background .18s, border-color .18s, color .18s;
+}
+.admin-sidebar .sidebar-bottom button.workspace-logout .bi {
+    display: grid;
+    width: var(--admin-icon-size);
+    height: var(--admin-icon-size);
+    flex: none;
+    place-items: center;
+    color: currentColor;
+    font-size: var(--admin-icon-size);
+    line-height: 1;
+}
+.admin-sidebar .sidebar-bottom button.workspace-logout:hover {
+    border-color: rgba(255, 112, 128, .24);
+    background: rgba(220, 73, 92, .12);
+    color: #ffc1c8;
+}
+.admin-sidebar .sidebar-bottom button.workspace-logout:focus-visible {
+    outline: 2px solid #d0b8ff;
+    outline-offset: -2px;
+}
+.admin-sidebar.is-compact .sidebar-bottom button.workspace-logout {
+    justify-content: center;
+    padding-inline: 0;
+}
+.admin-sidebar.is-compact .sidebar-bottom button.workspace-logout span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+@media (max-width: 700px) {
+    .admin-sidebar .sidebar-bottom > form { width: auto; }
+    .admin-sidebar .sidebar-bottom button.workspace-logout {
+        min-height: 39px;
+        gap: 8px;
+        padding-inline: 9px;
+    }
+}
 
-/* Consistent controls for the MVC sidebar and the preview partial. */
-.admin-sidebar .sidebar-bottom form{width:100%;margin:0}
-.admin-sidebar .sidebar-bottom button.workspace-logout{box-sizing:border-box;min-height:44px;border:1px solid transparent;border-radius:11px;appearance:none;-webkit-appearance:none;background:transparent;color:var(--admin-side-muted);font-family:var(--admin-font);font-size:12.5px;font-weight:750;text-align:left;cursor:pointer;transition:background .18s,border-color .18s,color .18s,transform .18s}
-.admin-sidebar .sidebar-bottom button.workspace-logout:hover{transform:translateX(2px);border-color:rgba(255,112,128,.2);background:rgba(220,73,92,.1);color:#ffc1c8}
-.admin-sidebar .sidebar-bottom button.workspace-logout .bi{display:grid;width:var(--admin-icon-size);height:var(--admin-icon-size);flex:none;place-items:center;color:#a4b2cc;font-size:var(--admin-icon-size)}
+/* Small preference icons beside the brand in the MVC admin rail. */
+.admin-sidebar .admin-brand-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    margin: 0 0 24px;
+    flex: none;
+}
+.admin-sidebar .admin-brand-row .admin-logo {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 46px;
+    padding: 0;
+    margin: 0;
+    gap: 8px;
+}
+.admin-sidebar .admin-brand-row .admin-logo img { width: 34px; height: 34px; border-radius: 10px; }
+.admin-sidebar .admin-brand-row .admin-brand-name { font-size: 17px; }
+.admin-sidebar .admin-brand-row .admin-logo small { font-size: 8px; letter-spacing: 1px; }
+.admin-sidebar .admin-brand-row .sidebar-quick-controls {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 2px;
+    grid-template-columns: none;
+}
+.admin-sidebar .admin-brand-row .sidebar-quick-controls > :is(.stockmind-theme-control--admin,.stockmind-language-control--admin) { width: 26px; flex: none; }
+.admin-sidebar .admin-brand-row .sidebar-quick-controls :is(.stockmind-theme-trigger,.language-toggle) {
+    width: 26px;
+    min-width: 26px;
+    height: 26px;
+    min-height: 26px;
+    padding: 0;
+    border: 0;
+    border-radius: 7px;
+    justify-content: center;
+    background: transparent;
+    box-shadow: none;
+}
+.admin-sidebar .admin-brand-row .sidebar-quick-controls :is(.stockmind-theme-visible-label,.language-visible-label,.stockmind-theme-caret,.language-caret) { display: none; }
+.admin-sidebar .admin-brand-row .sidebar-quick-controls :is(svg,.bi) { width: 16px; height: 16px; font-size: 16px; }
+.admin-sidebar .admin-brand-row .sidebar-quick-controls :is(.stockmind-theme-menu,.language-menu) {
+    top: calc(100% + 7px);
+    bottom: auto;
+    inset-inline-start: auto;
+    inset-inline-end: 0;
+}
+@media (max-width: 700px) {
+    .admin-sidebar .admin-brand-row { margin: 0; }
+}

@@ -205,6 +205,22 @@ public partial class StockMindDb
         receipt.HasOne<User>().WithMany().HasForeignKey(x => x.RecordedByUserId).OnDelete(DeleteBehavior.NoAction);
         receipt.HasOne<User>().WithMany().HasForeignKey(x => x.ConfirmedByUserId).OnDelete(DeleteBehavior.NoAction);
 
+        var commissionPayment = modelBuilder.Entity<CommissionPaymentBatch>();
+        commissionPayment.ToTable("CommissionPaymentBatches", "dbo");
+        commissionPayment.HasKey(x => x.CommissionPaymentBatchId);
+        commissionPayment.Property(x => x.CommissionPaymentBatchId).HasColumnName("CommissionPaymentBatchID");
+        commissionPayment.Property(x => x.SellerId).HasColumnName("SellerID");
+        commissionPayment.Property(x => x.JodAmount).HasColumnType("decimal(12,2)");
+        commissionPayment.Property(x => x.PayPalAmount).HasColumnType("decimal(12,2)");
+        commissionPayment.Property(x => x.PayPalCurrency).HasColumnType("char(3)").IsUnicode(false);
+        commissionPayment.Property(x => x.PaymentStatus).HasMaxLength(24);
+        commissionPayment.Property(x => x.PayPalOrderId).HasMaxLength(64).IsUnicode(false);
+        commissionPayment.Property(x => x.PayPalCaptureId).HasMaxLength(64).IsUnicode(false);
+        commissionPayment.HasIndex(x => x.PayPalOrderId).IsUnique().HasFilter("[PayPalOrderId] IS NOT NULL");
+        commissionPayment.HasIndex(x => x.PayPalCaptureId).IsUnique().HasFilter("[PayPalCaptureId] IS NOT NULL");
+        commissionPayment.HasIndex(x => new { x.SellerId, x.PaymentStatus, x.CreatedAtUtc });
+        commissionPayment.HasOne<SellerProfile>().WithMany().HasForeignKey(x => x.SellerId).OnDelete(DeleteBehavior.NoAction);
+
         var conversation = modelBuilder.Entity<SellerConversation>();
         conversation.ToTable("SellerConversations", "dbo");
         conversation.HasKey(x => x.ConversationId);

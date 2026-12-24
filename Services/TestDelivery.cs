@@ -35,7 +35,8 @@ public sealed class TestDelivery(IServiceScopeFactory scopes, ILogger<TestDelive
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         using var timer = new PeriodicTimer(TimeSpan.FromSeconds(3));
-        while (await timer.WaitForNextTickAsync(stoppingToken))
+        using var stopTimer = stoppingToken.Register(static state => ((PeriodicTimer)state!).Dispose(), timer);
+        while (await timer.WaitForNextTickAsync())
         {
             try
             {
@@ -51,6 +52,10 @@ public sealed class TestDelivery(IServiceScopeFactory scopes, ILogger<TestDelive
                 foreach (var order in due) Complete(order, now);
                 await db.SaveChangesAsync(stoppingToken);
                 await transaction.CommitAsync(stoppingToken);
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                break;
             }
             catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
             {

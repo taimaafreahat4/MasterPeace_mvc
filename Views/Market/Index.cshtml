@@ -7,10 +7,13 @@
     ViewData["StorePage"] = "market-catalog";
     var filters = Model.Filters;
     var selected = Model.SelectedCategory;
-    var categoryName = selected?.Name ?? "All products";
+    var ar = Context.Request.Cookies["stockMindLanguage"] == "ar";
+    string SearchLabel(string en, string arabic) => ar ? arabic : en;
+    var categoryName = filters.Offer == "bundle" ? "Bundles" : selected?.Name ?? "All products";
     var activeFilters = new List<(string Key, string Label, string Value)>();
+    if (filters.Photo is not null) activeFilters.Add(("photo", SearchLabel("Photo search", "بحث بالصورة"), ""));
     if (filters.Q is { } query) activeFilters.Add(("q", "Search", query));
-    if (filters.Offer is { } offer) activeFilters.Add(("offer", offer == "whole_lot" ? "Whole lot" : "Per unit", ""));
+    if (filters.Offer is { } offer) activeFilters.Add(("offer", offer == "bundle" ? "Bundles" : offer == "whole_lot" ? "Whole lot" : offer == "wholesale" ? "Wholesale" : "Per unit", ""));
     if (filters.MinPrice is { } min) activeFilters.Add(("minPrice", "Minimum price", $"JOD {min:0.##}"));
     if (filters.MaxPrice is { } max) activeFilters.Add(("maxPrice", "Maximum price", $"JOD {max:0.##}"));
     if (filters.MinStock is { } minStock) activeFilters.Add(("minStock", "Min. available units", minStock.ToString()));
@@ -20,7 +23,7 @@
     {
         var route = new RouteValueDictionary
         {
-            ["category"] = filters.Category, ["q"] = filters.Q, ["offer"] = filters.Offer,
+            ["category"] = filters.Category, ["q"] = filters.Q, ["photo"] = filters.Photo, ["offer"] = filters.Offer,
             ["minPrice"] = filters.MinPrice, ["maxPrice"] = filters.MaxPrice, ["minStock"] = filters.MinStock,
             ["rating"] = filters.Rating, ["city"] = filters.City, ["sort"] = filters.Sort == "recommended" ? null : filters.Sort,
             ["trends"] = filters.Trends ? true : null, ["page"] = page > 1 ? page : null
@@ -46,17 +49,36 @@
             _ when key.Contains("beauty") || key.Contains("personal care") || key.Contains("cosmetic")
                 || key.Contains("جمال") || key.Contains("عناية") => "bi-stars",
             _ when key.Contains("sport") || key.Contains("رياض") => "bi-trophy",
+            _ when key.Contains("automotive") => "bi-car-front",
+            _ when key.Contains("kids") || key.Contains("baby") => "bi-balloon",
+            _ when key.Contains("toy") => "bi-puzzle",
+            _ when key.Contains("pet") => "bi-heart",
+            _ when key.Contains("custom") => "bi-palette",
             _ => "bi-grid"
         };
     }
     string Number(decimal? value) => value?.ToString("0.##", CultureInfo.InvariantCulture) ?? "";
+    string? CategoryPhoto(string name) => MarketplaceCatalog.Image(name) ?? (CategoryIcon(name) switch
+    {
+        "bi-bag" => "/catalog/demo/accessories/three-tone-bangle-set.jpg",
+        "bi-shop" => "/Images/clothes/G74258s.webp",
+        "bi-lightning-charge" => "/catalog/headphones.jpg",
+        "bi-basket" => "/catalog/demo/olive-oil.webp",
+        "bi-house-door" => "/catalog/demo/ceramic-mug.webp",
+        "bi-journal-text" => "/catalog/demo/notebook.webp",
+        "bi-stars" => "/catalog/face-cream.png",
+        _ => null
+    });
+    var departmentId = selected?.ParentId ?? selected?.Id;
+    var browseCategories = departmentId is null ? Model.Categories
+        : Model.Categories.Where(c => c.ParentId == departmentId || c.Id == departmentId).ToArray();
     var pageStart = Math.Max(1, Math.Min(filters.Page - 2, Model.PageCount - 4));
     var pageEnd = Math.Min(Model.PageCount, pageStart + 4);
 }
     <header class="mp-hero">
         <div class="mp-hero-intro">
             <nav class="mp-crumbs" aria-label="Breadcrumb">
-                <a href="/home/index.html">Home</a>
+                <a href="/Home/Index">Home</a>
                 <i class="bi bi-chevron-right mp-direction" aria-hidden="true"></i>
                 @if (selected is not null)
                 {
@@ -79,29 +101,83 @@
             }
             <label for="marketplace-search" class="mp-sr-only">Search products or sellers</label>
             <i class="bi bi-search" aria-hidden="true"></i>
-            <input id="marketplace-search" type="search" name="q" value="@filters.Q" placeholder="Search products or sellers" maxlength="160">
-            <button class="mp-button mp-primary" type="submit">Search</button>
+            <input id="marketplace-search" type="search" dir="auto" name="q" value="@filters.Q" placeholder="@SearchLabel("Search products or sellers", "ابحث عن منتج أو متجر")" maxlength="160">
+            <button class="mp-camera" type="button" aria-haspopup="dialog" aria-controls="mp-visual" title="@SearchLabel("Search by image", "بحث بالصورة")" aria-label="@SearchLabel("Search by image", "بحث بالصورة")"><i class="bi bi-camera" aria-hidden="true"></i></button>
+            <button class="mp-button mp-primary" type="submit">@SearchLabel("Search", "بحث")</button>
         </form>
+        <dialog id="mp-visual" class="mp-visual" aria-labelledby="mp-visual-heading" dir="@(ar ? "rtl" : "ltr")">
+            <form asp-controller="Market" asp-action="SearchPhoto" method="post" enctype="multipart/form-data">
+                <div class="mp-visual-head">
+                    <h2 id="mp-visual-heading">@SearchLabel("Search by image", "بحث بالصورة")</h2>
+                    <button type="button" data-photo-close aria-label="@SearchLabel("Close", "إغلاق")"><i class="bi bi-x-lg"></i></button>
+                </div>
+                <p>@SearchLabel("Choose a clear photo of one item to find the same or similar products.", "اختاري صورة واضحة لمنتج واحد للعثور على نفس المنتج أو أقرب بديل.")</p>
+                <div class="mp-visual-preview">
+                    <i class="bi bi-image" aria-hidden="true"></i>
+                    <img hidden alt="@SearchLabel("Selected photo", "الصورة المختارة")">
+                    <video hidden playsinline muted autoplay></video>
+                </div>
+                <input type="file" accept="image/jpeg,image/png,image/webp" hidden data-photo-file>
+                <input type="file" accept="image/*" capture="environment" hidden data-photo-capture>
+                <div class="mp-visual-options">
+                    <button type="button" class="mp-button mp-outline" data-photo-choose><i class="bi bi-upload"></i>@SearchLabel("Upload photo", "رفع صورة")</button>
+                    <button type="button" class="mp-button mp-outline" data-photo-camera><i class="bi bi-camera"></i>@SearchLabel("Use camera", "فتح الكاميرا")</button>
+                    <button type="button" class="mp-button mp-outline" data-photo-snap hidden><i class="bi bi-camera"></i>@SearchLabel("Take photo", "التقاط الصورة")</button>
+                </div>
+                <small>@SearchLabel("JPG, PNG or WebP · Up to 10 MB", "JPG أو PNG أو WebP · حتى 10 ميجابايت")</small>
+                <p role="status" aria-live="polite" data-photo-status></p>
+                <button class="mp-button mp-primary" type="submit" disabled>@SearchLabel("Find similar products", "ابحث عن منتجات مشابهة")</button>
+            </form>
+        </dialog>
     </header>
 
-    <section class="mp-categories" aria-labelledby="marketplace-categories">
+    <section class="mp-categories mp-category-browser" aria-labelledby="marketplace-categories">
         <div class="mp-category-heading">
-            <h2 id="marketplace-categories">Shop by category</h2>
-            <a class="mp-button mp-outline" asp-action="Index" aria-current="@(selected is null ? "page" : null)">
-                <i class="bi bi-grid" aria-hidden="true"></i><span>All products</span>
+            <div>
+                <h2 id="marketplace-categories">Shop by category</h2>
+                <a class="mp-clear" href="@Url.Action("Index", "Market", new { offer = "bundle" })#marketplace-results"><i class="bi bi-box-seam" aria-hidden="true"></i> Bundles · الحزم</a>
+                <p class="mp-category-intro">Find your next discovery.</p>
+            </div>
+            <a class="mp-button mp-outline" href="@Url.Action("Index", "Market")#marketplace-results" aria-current="@(selected is null ? "page" : null)">
+                <span>All products</span><i class="bi bi-arrow-right mp-direction" aria-hidden="true"></i>
             </a>
         </div>
-        <div class="mp-category-grid">
-            @foreach (var category in Model.Categories)
+        <div class="mp-department-rail">
+        <button type="button" class="mp-rail-arrow" data-department-prev aria-controls="marketplace-department-tabs" aria-label="Previous departments"><i class="bi bi-chevron-left mp-direction" aria-hidden="true"></i></button>
+        <nav id="marketplace-department-tabs" class="mp-departments" aria-label="Departments">
+            <a href="@Url.Action("Index", "Market")#marketplace-categories" class="@(selected is null ? "is-selected" : null)" aria-current="@(selected is null ? "page" : null)"><i class="bi bi-grid" aria-hidden="true"></i><span>All categories</span></a>
+            @foreach (var department in Model.Categories.Where(c => c.ParentId is null))
+            {
+                <a href="@Url.Action("Index", "Market", new { category = department.Id })#marketplace-categories" class="@(department.Id == departmentId ? "is-selected" : null)" aria-current="@(department.Id == departmentId ? "page" : null)"><i class="bi @CategoryIcon(department.Name)" aria-hidden="true"></i><span>@department.Name</span></a>
+            }
+        </nav>
+        <button type="button" class="mp-rail-arrow" data-department-next aria-controls="marketplace-department-tabs" aria-label="Next departments"><i class="bi bi-chevron-right mp-direction" aria-hidden="true"></i></button>
+        </div>
+        <div class="mp-category-scroll-controls">
+            <div class="mp-browse-caption"><strong>@(Model.Categories.FirstOrDefault(c => c.Id == departmentId)?.Name ?? "All categories")</strong><span><bdi>@browseCategories.Count</bdi> <span>categories</span></span></div>
+            <div>
+                <button type="button" data-category-prev aria-controls="marketplace-category-gallery" aria-label="Previous categories"><i class="bi bi-chevron-left mp-direction" aria-hidden="true"></i></button>
+                <button type="button" data-category-next aria-controls="marketplace-category-gallery" aria-label="Next categories"><i class="bi bi-chevron-right mp-direction" aria-hidden="true"></i></button>
+            </div>
+        </div>
+        <nav id="marketplace-category-gallery" class="mp-category-grid mp-category-carousel" aria-labelledby="marketplace-categories" data-category-carousel tabindex="0">
+            @foreach (var category in browseCategories)
             {
                 var isSelected = category.Id == selected?.Id;
-                <a class="mp-category @(isSelected ? "is-selected" : null)" href="@MarketUrl("category", category.Id, results: false)" aria-current="@(isSelected ? "page" : null)">
-                    <span class="mp-tile-icon"><i class="bi @CategoryIcon(category.Name)" aria-hidden="true"></i></span>
+                <a class="mp-category @(isSelected ? "is-selected" : null)" href="@Url.Action("Index", "Market", new { category = category.Id })#marketplace-results" aria-current="@(isSelected ? "page" : null)">
+                    <span class="mp-category-visual" aria-hidden="true">
+                        <i class="bi @CategoryIcon(category.Name)"></i>
+                        @if (CategoryPhoto(category.Name) is { } photo)
+                        {
+                            <img src="@photo" alt="" width="160" height="160" loading="lazy" decoding="async" data-category-photo>
+                        }
+                        <span class="mp-category-check"><i class="bi bi-check-lg"></i></span>
+                    </span>
                     <strong>@category.Name</strong>
-                    <span class="mp-category-count">@category.Count</span>
+                    <span class="mp-category-count"><bdi>@category.Count</bdi> <span>@(category.Count == 1 ? "product" : "products")</span></span>
                 </a>
             }
-        </div>
+        </nav>
     </section>
 
     <div class="mp-workspace">
@@ -112,6 +188,7 @@
                     <a class="mp-clear" href="@Url.Action("Index", "Market", new { category = filters.Category })#marketplace-results">Clear all</a>
                     <form id="marketplace-filter" method="get" action="@Url.Action("Index", "Market")#marketplace-results">
                         @if (selected is not null) { <input type="hidden" name="category" value="@selected.Id"> }
+                        @if (filters.Photo is not null) { <input type="hidden" name="photo" value="@filters.Photo"> }
                         @if (filters.Q is not null) { <input type="hidden" name="q" value="@filters.Q"> }
                         @if (filters.Trends) { <input type="hidden" name="trends" value="true"> }
                         <fieldset>
@@ -119,6 +196,8 @@
                             <label class="mp-choice"><input type="radio" name="offer" value="" checked="@(filters.Offer is null)"><span>All offers</span><small>@Model.OfferCounts.Values.Sum()</small></label>
                             <label class="mp-choice"><input type="radio" name="offer" value="regular" checked="@(filters.Offer == "regular")"><span>Per unit</span><small>@Model.OfferCounts.GetValueOrDefault("regular")</small></label>
                             <label class="mp-choice"><input type="radio" name="offer" value="whole_lot" checked="@(filters.Offer == "whole_lot")"><span>Whole lot</span><small>@Model.OfferCounts.GetValueOrDefault("whole_lot")</small></label>
+                            <label class="mp-choice"><input type="radio" name="offer" value="wholesale" checked="@(filters.Offer == "wholesale")"><span>Wholesale</span></label>
+                            <label class="mp-choice"><input type="radio" name="offer" value="bundle" checked="@(filters.Offer == "bundle")"><span>Bundles · الحزم</span></label>
                         </fieldset>
                         <fieldset>
                             <legend>Price per unit (JOD)</legend>
@@ -181,6 +260,14 @@
                     </label>
                 </div>
             </div>
+            @if (ViewData["PhotoExpired"] is true)
+            {
+                <p role="status">@SearchLabel("This photo search expired. Choose your photo again.", "انتهت صلاحية البحث، اختاري الصورة مرة ثانية.")</p>
+            }
+            @if (filters.Photo is not null && Model.ResultCount > 0 && !filters.Trends && filters.Sort == "recommended")
+            {
+                <p class="mp-photo-result">@SearchLabel("Closest matches first. Check the model and size before ordering.", "الأقرب للصورة أولًا. راجعي الموديل والمقاس قبل الطلب.")</p>
+            }
             @if (activeFilters.Count > 0)
             {
                 <div class="mp-chips" aria-label="Active filters">
@@ -200,7 +287,7 @@
                 <div class="mp-empty">
                     <span class="mp-tile-icon"><i class="bi bi-search" aria-hidden="true"></i></span>
                     <h3>No products found</h3>
-                    <p>Try another search or clear the filters to see more offers.</p>
+                    <p>@(filters.Photo is not null ? SearchLabel("Try a closer photo in good light or search by name.", "جرّبي صورة أقرب بإضاءة واضحة أو ابحثي بالاسم.") : SearchLabel("Try another search or clear the filters to see more offers.", "جرّبي بحث ثاني أو امسحي الفلاتر."))</p>
                     <a class="mp-button mp-outline" asp-action="Index">All products</a>
                 </div>
             }

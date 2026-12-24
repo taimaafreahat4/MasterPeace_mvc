@@ -8,19 +8,20 @@ namespace StockMind.Controllers;
 
 public sealed class HomeController(StockMindDb db) : StockController
 {
-    [HttpGet("/"), HttpGet("/Home/Index"), HttpGet("/home/index.html")]
+    [HttpGet("/"), HttpGet("/Home/Index")]
     public async Task<IActionResult> Index()
     {
-        if (Request.Path != "/home/index.html")
-            return LocalRedirect(Url.Content("~/home/index.html"));
+        if (Request.Path == "/")
+            return LocalRedirect(Url.Content("~/Home/Index"));
 
         var available = Commerce.Available(db).Where(l => l.ListingQuantity > 0);
         var counts = await available.GroupBy(l => l.Product.CategoryId)
             .Select(group => new { Id = group.Key, Count = group.Count() })
             .ToDictionaryAsync(item => item.Id, item => item.Count);
-        var categories = (await db.Categories.Where(c => c.IsActive).ToListAsync())
+        var activeCategories = await db.Categories.Where(c => c.IsActive).ToListAsync();
+        var categories = activeCategories
             .ToDictionary(c => c.CategoryName, c => new CategorySummary(c.CategoryId, c.CategoryName,
-                counts.GetValueOrDefault(c.CategoryId)), StringComparer.OrdinalIgnoreCase);
+                CategoryTree.Descendants(activeCategories, c.CategoryId).Sum(id => counts.GetValueOrDefault(id))), StringComparer.OrdinalIgnoreCase);
         // Keep Yousef, Sarah and Mohammed on one side of the loop, and Lina and Omar
         // on the other, so new feedback never replaces one of the five opening cards.
         var feedback = await db.VwHomeFeedbacks.Where(f => f.Category == null || f.Category != SiteFeedback.OrderFeedbackCategory).OrderBy(f =>
@@ -50,18 +51,16 @@ public sealed class HomeController(StockMindDb db) : StockController
         return View("~/Views/Preview/home/index.cshtml", new LandingViewModel(categories, feedback));
     }
 
-    [HttpGet("/Home/About"), HttpGet("/home/about.html")]
-    public IActionResult About() => Request.Path.Equals("/home/about.html")
-        ? PublicPage("about")
-        : LocalRedirect(Url.Content("~/home/about.html"));
+    [HttpGet("/Home/About")]
+    public IActionResult About() => PublicPage("about");
 
-    [HttpGet("/Home/Policies"), HttpGet("/home/policies.html")]
+    [HttpGet("/Home/Policies")]
     public IActionResult Policies() => PublicPage("policies");
 
-    [HttpGet("/Home/Help"), HttpGet("/home/help.html")]
+    [HttpGet("/Home/Help")]
     public IActionResult Help() => PublicPage("help");
 
-    [HttpGet("/home/contact.html")]
+    [HttpGet("/Home/Contact")]
     public IActionResult Contact() => PublicPage("contact");
 
     [HttpGet("/components/navbar.html")]
@@ -79,7 +78,7 @@ public sealed class HomeController(StockMindDb db) : StockController
     public IActionResult Error() => View("Status", 500);
     public IActionResult Status(int code) => View(code);
 
-    [HttpGet("/Home/Feedback"), HttpGet("/home/feedback.html")]
+    [HttpGet("/Home/Feedback")]
     public IActionResult Feedback() => PublicPage("feedback", new FeedbackForm());
 
     [HttpPost("/Home/Feedback"), HttpPost("/home/feedback.html")]
@@ -95,25 +94,25 @@ public sealed class HomeController(StockMindDb db) : StockController
         db.SiteFeedbacks.Add(feedback);
         await db.SaveChangesAsync();
         TempData["FeedbackReceived"] = true;
-        return Redirect("/home/feedback.html");
+        return RedirectToAction(nameof(Feedback));
     }
 
-    [HttpPost("/home/contact.html"), HttpPost("/Home/Help")]
-    public async Task<IActionResult> Contact(string? email, string? subject, string? message)
+    [HttpPost("/Home/Contact"), HttpPost("/Home/Help"), HttpPost("/home/contact.html")]
+    public async Task<IActionResult> Contact(string? email, string? subject, string? message, string? name = null)
     {
         var signedIn = User.Identity?.IsAuthenticated == true;
-        if (string.IsNullOrWhiteSpace(subject) || subject.Length > 140
-            || string.IsNullOrWhiteSpace(message) || message.Trim().Length < 10 || message.Length > 2000
-            || (!signedIn && (email is null || email.Length > 254 || !System.Net.Mail.MailAddress.TryCreate(email, out _))))
-        {
-            ModelState.AddModelError("", "Enter a valid subject, message and email.");
-            return PublicPage("contact");
-        }
+        if (string.IsNullOrWhiteSpace(subject) || subject.Length > 140)
+            ModelState.AddModelError(nameof(subject), "Enter the subject of your message.");
+        if (string.IsNullOrWhiteSpace(message) || message.Trim().Length < 10 || message.Length > 2000)
+            ModelState.AddModelError(nameof(message), "Enter a message between 10 and 2000 characters.");
+        if (!signedIn && (email is null || email.Length > 254 || !System.Net.Mail.MailAddress.TryCreate(email, out _)))
+            ModelState.AddModelError(nameof(email), "Enter a valid email address.");
+        if (!ModelState.IsValid) return PublicPage("contact");
 
         db.SupportTickets.Add(new() { UserId = signedIn ? UserId : null, GuestEmail = signedIn ? null : email,
-            Subject = subject.Trim(), Message = message.Trim(), TicketStatus = "open" });
+            Subject = subject!.Trim(), Message = message!.Trim(), TicketStatus = "open" });
         await db.SaveChangesAsync();
         TempData["ContactReceived"] = true;
-        return Redirect("/home/contact.html");
+        return RedirectToAction(nameof(Contact));
     }
 }

@@ -28,16 +28,16 @@
       <div class="contact-layout">
         <section class="contact-compose__form" aria-labelledby="contact-form-title">
           <h2 id="contact-form-title">Contact us</h2>
-          <form class="contact-card contact-form" id="contactForm" action="@(database ? "/home/contact.html" : null)" method="@(database ? "post" : null)">
+          <form class="contact-card contact-form" id="contactForm" action="@(database ? "/Home/Contact" : null)" method="@(database ? "post" : null)">
             @if (database) { @Html.AntiForgeryToken() }
             <div class="contact-fields">
-              <label>Full name<input name="name" dir="auto" autocomplete="name" required maxlength="100" placeholder="Your name"></label>
-              <label>Email address<input name="email" type="email" autocomplete="email" required maxlength="254" placeholder="you@@example.com"></label>
+              <label>Full name<input name="name" value="@ViewData.ModelState["name"]?.AttemptedValue" dir="auto" autocomplete="name" required maxlength="100" placeholder="Your name"></label>
+              <label>Email address<input name="email" value="@ViewData.ModelState["email"]?.AttemptedValue" type="email" autocomplete="email" required maxlength="254" placeholder="you@@example.com"></label>
             </div>
-            <label>Subject<input name="subject" dir="auto" required maxlength="140" placeholder="What can we help with?"></label>
+            <label>Subject<input name="subject" value="@ViewData.ModelState["subject"]?.AttemptedValue" dir="auto" required maxlength="140" placeholder="What can we help with?"></label>
             <label>
               <span class="contact-label-row">Message <span id="contactCount" aria-hidden="true">0 / 2000</span></span>
-              <textarea name="message" dir="auto" rows="4" required minlength="10" maxlength="2000" placeholder="Tell us what happened or what you need."></textarea>
+              <textarea name="message" dir="auto" rows="4" required minlength="10" maxlength="2000" placeholder="Tell us what happened or what you need.">@ViewData.ModelState["message"]?.AttemptedValue</textarea>
             </label>
             <div class="contact-submit">
               <button class="contact-button" type="submit">

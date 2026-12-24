@@ -83,7 +83,7 @@
                 <label class="buy-photo__upload surplus-photo-upload">
                     <span data-i18n="Optional: upload a replacement photo">Optional: upload a replacement photo</span>
                     <span class="buy-photo__upload-row"><span class="buy-photo__choose" data-i18n="Select photo">Select photo</span><span data-photo-filename translate="no">No photo selected</span></span>
-                    <input asp-for="Photo" accept="image/jpeg,image/png,image/webp" data-photo-input>
+                    <input asp-for="Photo" accept="image/jpeg,image/png,image/webp" data-max-file-bytes="1572864" data-photo-input>
                     <small data-i18n="JPG, PNG or WEBP up to 1.5 MB">JPG, PNG or WEBP up to 1.5 MB</small>
                 </label>
                 <div class="buy-photo__selection" data-photo-selection hidden>

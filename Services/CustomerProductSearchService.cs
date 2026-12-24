@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -55,7 +55,7 @@ public sealed class CustomerProductSearchService(StockMindDb db, CustomerChatCli
         ("بلوزات وكنزات", "tops and sweaters", "بلوزه|بلوزات|كنزه|كنزات|بلايز|سويتر|sweater|pullover|blouse|jumper"),
         ("تيشيرتات", "T-shirts", "تيشرت|تيشيرت|تي شيرت|t shirt|tshirt|tee"),
         ("سماعات خارجية", "speakers", "مكبر صوت|مكبرات صوت|سبيكر|speaker|speakers"),
-        ("سماعات أذن", "headphones", "سماعه اذن|سماعات اذن|سماعه راس|سماعات راس|headphone|headphones|earbuds|headset"),
+        ("سماعات أذن", "headphones", "سماعه|سماعات|سماعه بلوتوث|سماعات بلوتوث|سماعه اذن|سماعات اذن|سماعه راس|سماعات راس|headphone|headphones|earbuds|headset"),
         ("أحذية", "shoes", "حذاء|احذيه|جزمه|جزم|كندره|كندرات|shoes|shoe|sneaker|sneakers"),
         ("شنط", "bags", "شنطه|شنط|حقيبه|حقايب|حقائب|bag|bags|handbag|backpack|tote"),
         ("ماوس", "computer mice", "ماوس|فاره|ماوسات|mouse|mice"),
@@ -64,10 +64,16 @@ public sealed class CustomerProductSearchService(StockMindDb db, CustomerChatCli
         ("أكواب وفناجين", "mugs", "كوب|اكواب|مج|فنجان|فناجين|كاسه|كاس|اشرب فيه القهوه|اشرب فيه الشاي|فنجان قهوه|mug|mugs|coffee cup|tea cup|cup|cups"),
         ("زيت زيتون", "olive oil", "زيت زيتون|olive oil"),
         ("كابلات", "cables", "كيبل|كابل|سلك|كابلات|cable|cables"),
-        ("علب تخزين", "storage boxes", "علبه تخزين|علب تخزين|صندوق تخزين|storage box|storage boxes|organizer")
+        ("علب تخزين", "storage boxes", "علبه تخزين|علب تخزين|صندوق تخزين|storage box|storage boxes|organizer"),
+        ("أجهزة طبخ", "cookers", "طنجره|طناجر|قدر|قدور|مقلاه|مقالي|قلايه|طبخ|cooker|cookers|cookware|frying pan|saucepan|pot"),
+        ("أدوات المائدة", "tableware", "صحون|صحن|اطباق|طبق|ملاعق|معلقه|شوك|سكاكين|سكين|tableware|dinnerware|plate|plates|cutlery|spoon|fork|knife"),
+        ("جوارب", "socks", "جوارب|جرابات|جراب|كلسات|sock|socks"),
+        ("قفازات", "gloves", "قفاز|قفازات|كفوف|gloves|glove"),
+        ("بيجامات", "pajamas", "بيجامه|بجامه|بيجامات|بجامات|pajama|pajamas|pyjama|pyjamas"),
+        ("أجهزة وأدوات المطبخ", "kitchen appliances", "خلاط|غلايه|عجانه|محضره طعام|blender|kettle|mixer|food processor")
     ];
 
-    private static readonly string[] ColorWords =
+    internal static readonly string[] ColorWords =
     [
         "black|اسود|سوداء|سودا",
         "white|ابيض|بيضاء|بيضا",
@@ -103,6 +109,53 @@ public sealed class CustomerProductSearchService(StockMindDb db, CustomerChatCli
 
     internal sealed record ShoppingGroup(string Label, IReadOnlyList<string> Terms, IReadOnlyList<string> Attributes);
     internal sealed record ShoppingResults(IReadOnlyList<CustomerProductCard> Products, IReadOnlyList<string> Missing);
+
+    internal sealed record CatalogOption(CustomerProductCard Card, string Description, int? LotUnits, int Score, int Relevance);
+
+    internal async Task<IReadOnlyList<CatalogOption>> CatalogContextAsync(string query, long[] priorProductIds,
+        long? pageListingId, decimal? maxPrice, long? excludedSellerUserId, CancellationToken cancellationToken)
+    {
+        var listings = Purchasable(db);
+        if (excludedSellerUserId is long sellerUserId)
+            listings = listings.Where(x => x.Product.Seller.UserId != sellerUserId);
+        if (maxPrice is decimal budget)
+            listings = listings.Where(x => x.SellingMethod == "whole_lot" ? x.LotPrice <= budget : x.UnitPrice <= budget);
+        var catalog = await CatalogRows(listings).ToListAsync(cancellationToken);
+        var queryTerms = Terms([query]).ToHashSet();
+        var aliases = KnownProducts(query, false).SelectMany(group => group.Terms).ToArray();
+        var categoryTerms = CategoryAliases(query);
+        return catalog.Select(row =>
+        {
+            var title = Normalize(row.Name);
+            var details = Normalize(row.Description);
+            var category = Normalize(row.Category);
+            var relevance = queryTerms.Count(Terms([title]).ToHashSet().Contains) * 5
+                + queryTerms.Count(Terms([details]).ToHashSet().Contains)
+                + (aliases.Any(term => PhraseIn(title, term)) ? 12 : 0)
+                + (categoryTerms.Any(term => PhraseIn(category, term)) ? 10 : 0);
+            var score = relevance + (priorProductIds.Contains(row.ProductId) ? 7 : 0)
+                + (row.ListingId == pageListingId ? 15 : 0);
+            var description = row.Description ?? "";
+            return new CatalogOption(ToCard(row, null), description[..Math.Min(description.Length, 320)], row.LotUnits, score, relevance);
+        }).OrderByDescending(row => row.Score).ThenBy(row => row.Card.Price).ThenBy(row => row.Card.ListingId)
+            .Take(100).ToArray();
+    }
+
+    internal static string[] CategoryAliases(string query)
+    {
+        var normalized = Normalize(query);
+        var groups = new (string[] Terms, string[] Categories)[]
+        {
+            (["ادوات", "مطبخ", "منزل", "بيت", "kitchen", "home", "household", "cookware", "utensils"], ["home", "kitchen", "household", "منزل", "مطبخ"]),
+            (["البس", "لبسه", "طلعه", "عزومه", "تخرج", "graduation", "dinner", "outing", "ملابس", "لبس", "عرس", "زفاف", "مناسبه", "wedding", "clothing", "fashion", "outfit"], ["clothing", "fashion", "apparel", "accessories", "ملابس", "اكسسوارات"]),
+            (["الكترونيات", "الكترونيه", "كمبيوتر", "تكنولوجيا", "electronics", "computer", "tech"], ["electronics", "computer", "الكترونيات"]),
+            (["رياضه", "رياضي", "جيم", "sport", "fitness", "gym"], ["sports", "fitness", "رياضه"]),
+            (["جمال", "مكياج", "عنايه", "beauty", "cosmetics"], ["beauty", "personal care", "جمال", "عنايه"]),
+            (["اكل", "مواد غذائيه", "food", "grocery"], ["food", "grocery", "غذائيه"])
+        };
+        return groups.Where(group => group.Terms.Any(term => normalized.Contains(term, StringComparison.Ordinal)))
+            .SelectMany(group => group.Categories).Distinct().ToArray();
+    }
 
     internal async Task<IReadOnlyList<CustomerProductCard>> FindNamedOffersAsync(string query, decimal? budget, int limit,
         CancellationToken cancellationToken, long[]? listingIds = null)
@@ -287,19 +340,19 @@ public sealed class CustomerProductSearchService(StockMindDb db, CustomerChatCli
         return matches;
     }
 
-    private async Task<byte[]?> ReadLocalPhotoAsync(string? path, CancellationToken cancellationToken)
+    internal async Task<byte[]?> ReadLocalPhotoAsync(string? path, CancellationToken cancellationToken, int maxBytes = MaxPhotoBytes)
     {
         if (path is null || !path.StartsWith("/catalog/", StringComparison.OrdinalIgnoreCase)
             || path.Contains("..", StringComparison.Ordinal) || path.Contains('%') || path.Contains('\\')
             || !new[] { ".jpg", ".jpeg", ".png", ".webp" }.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase)) return null;
         var file = environment.WebRootFileProvider.GetFileInfo(path);
-        if (!file.Exists || file.IsDirectory || file.Length is <= 0 or > MaxPhotoBytes) return null;
+        if (!file.Exists || file.IsDirectory || file.Length <= 0 || file.Length > maxBytes) return null;
         try
         {
             await using var input = file.CreateReadStream();
             using var memory = new MemoryStream((int)file.Length);
             await input.CopyToAsync(memory, cancellationToken);
-            return memory.Length <= MaxPhotoBytes ? memory.ToArray() : null;
+            return memory.Length <= maxBytes ? memory.ToArray() : null;
         }
         catch (IOException) { return null; }
     }
@@ -311,15 +364,17 @@ public sealed class CustomerProductSearchService(StockMindDb db, CustomerChatCli
             x.Product.Description, x.Product.Sku, x.Product.CategoryId, x.Product.Category.CategoryName,
             x.Product.Seller.StoreName, (x.SellingMethod == "whole_lot" ? x.LotPrice : x.UnitPrice)!.Value,
             x.Product.ProductImages.OrderByDescending(i => i.IsPrimary).ThenBy(i => i.SortOrder).Select(i => i.ImageUrl).FirstOrDefault(),
-            Math.Min(x.ListingQuantity, x.Product.Inventory!.AvailableQuantity - x.Product.Inventory.ReservedQuantity),
-            x.MinOrderQuantity, x.SellingMethod == "whole_lot"));
+            Math.Min(Math.Min(x.ListingQuantity, x.Product.Inventory!.AvailableQuantity - x.Product.Inventory.ReservedQuantity),
+                x.FulfillmentLocationId == null ? int.MaxValue : x.FulfillmentLocation!.ProductInventories
+                    .Where(i => i.ProductId == x.ProductId).Select(i => i.AvailableQuantity - i.ReservedQuantity).FirstOrDefault()),
+            x.MinOrderQuantity, x.SellingMethod == "whole_lot", x.LotUnits));
 
     private static CustomerProductCard ToCard(CatalogListing listing, string? match)
     {
         var image = ProductPresentation.SavedImage(listing.ProductId, listing.ImageUrl) ?? $"/Market/ProductPhoto/{listing.ProductId}";
         return new CustomerProductCard(listing.ListingId, listing.ProductId, listing.Name, listing.Category,
             listing.Store, listing.Price, "JOD", image, $"/Market/Details/{listing.ListingId}", true,
-            [listing.Category], match, listing.StockUnits, listing.WholeLot ? 1 : listing.MinimumQuantity, listing.WholeLot);
+            [listing.Category], match, listing.StockUnits, listing.WholeLot ? 1 : listing.MinimumQuantity, listing.WholeLot, listing.LotUnits);
     }
 
     private static bool PhraseIn(string text, string phrase)
@@ -346,7 +401,7 @@ public sealed class CustomerProductSearchService(StockMindDb db, CustomerChatCli
 
     private sealed record CatalogListing(long ListingId, long ProductId, string Name, string? Description, string? Sku,
         int CategoryId, string Category, string Store, decimal Price, string? ImageUrl, int StockUnits,
-        int MinimumQuantity, bool WholeLot);
+        int MinimumQuantity, bool WholeLot, int? LotUnits);
     private sealed record RankedListing(CatalogListing Item, int Score, bool Related, bool InCategory);
     private sealed record PhotoComparison(IReadOnlyList<PhotoMatch> Matches);
     private sealed record PhotoMatch(long ListingId);

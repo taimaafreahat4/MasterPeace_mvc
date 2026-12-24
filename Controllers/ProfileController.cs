@@ -96,7 +96,11 @@ public sealed class ProfileController(StockMindDb db) : StockController
 
         var sections = new[] { form.City, form.Country, form.StreetAddress };
         if (sections.Any(s => !string.IsNullOrWhiteSpace(s)) && sections.Any(string.IsNullOrWhiteSpace))
-            ModelState.AddModelError("", "Fill in all address fields to save a delivery address.");
+        {
+            if (string.IsNullOrWhiteSpace(form.City)) ModelState.AddModelError(nameof(form.City), "Enter your city.");
+            if (string.IsNullOrWhiteSpace(form.Country)) ModelState.AddModelError(nameof(form.Country), "Enter your country.");
+            if (string.IsNullOrWhiteSpace(form.StreetAddress)) ModelState.AddModelError(nameof(form.StreetAddress), "Enter your street address.");
+        }
         if (!ModelState.IsValid) return View(form);
 
         var username = form.Username.ToLowerInvariant();

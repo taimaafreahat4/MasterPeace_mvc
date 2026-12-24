@@ -6,6 +6,8 @@
     string Money(decimal value) => $"JOD {value.ToString("N2", System.Globalization.CultureInfo.InvariantCulture)}";
     var listing = card.Listing;
     var product = listing.Product;
+    var ownBundle = User.IsInRole("seller") && SellerBundleStock.IsBundle(product)
+        && User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value == product.Seller.UserId.ToString();
     var seller = product.Seller.StoreName.Trim();
     var wholeLot = listing.SellingMethod == "whole_lot";
     var minimum = Commerce.Minimum(listing);
@@ -14,21 +16,15 @@
     var canAdd = card.AvailableUnits >= minimum * unitsPerLot;
     var liked = Model.Saved;
     var image = ProductPresentation.Image(product);
-    var placeholder = "/github-assets/Images/product-placeholder.svg";
-    var demoPhoto = image?.StartsWith("/catalog/demo/", StringComparison.Ordinal) == true;
     var description = ProductPresentation.Description(product);
     var sellerCity = product.Seller.City?.Trim();
 }
 <article class="mp-product">
-    <div class="mp-product-photo">
+    <div class="mp-product-photo @(image?.StartsWith("/catalog/photography/", StringComparison.Ordinal) == true ? "is-photographic" : null)">
         <a class="mp-photo-link" asp-controller="Market" asp-action="Details" asp-route-id="@listing.ListingId" tabindex="-1" aria-hidden="true">
-            @if (image is not null)
-            {
-                <img class="mp-photo-backdrop" src="@image" alt="" loading="lazy" decoding="async">
-            }
-            <img src="@(image ?? placeholder)" data-market-image data-fallback="@placeholder" alt="@product.ProductName" loading="lazy" decoding="async">
+            <partial name="_OfferPhotos" model="(product, image, false)" />
         </a>
-        <span class="mp-offer-badge @(wholeLot ? "is-lot" : null)">@(wholeLot ? "Whole lot" : "Per unit")</span>
+        <span class="mp-offer-badge @(wholeLot ? "is-lot" : null)">@(SellerBundleStock.IsBundle(product) ? "Bundle" : wholeLot ? "Whole lot" : "Per unit")</span>
         <form asp-action="Favorite" method="post" data-market-favorite="@(Model.InFavorites ? null : "toggle")">
             <input type="hidden" name="id" value="@listing.ListingId">
             <input type="hidden" name="returnUrl" value="@cartReturnUrl">
@@ -37,7 +33,6 @@
                 <i class="bi @(liked ? "bi-heart-fill" : "bi-heart")" aria-hidden="true"></i>
             </button>
         </form>
-        @if (demoPhoto) { <span class="mp-demo-photo">Sample catalog photo</span> }
     </div>
     <div class="mp-product-body">
         <div class="mp-seller">
@@ -78,7 +73,12 @@
         </ul>
         <div class="mp-product-end">
             <div class="mp-product-price"><bdi>@Money(Commerce.Price(listing))</bdi><small>/ <span>@(wholeLot ? "lot" : "unit")</span></small></div>
-            @if (canAdd)
+            @if (wholeLot) { <p class="shop-muted" dir="ltr">@unitsPerLot × @Money(Commerce.UnitPrice(listing)) / <span>unit</span></p> }
+            @if (ownBundle)
+            {
+                <a asp-controller="Seller" asp-action="Listings" asp-route-edit="@product.ProductId" class="mp-button mp-outline">Manage bundle</a>
+            }
+            else if (canAdd)
             {
                 <form asp-controller="Cart" asp-action="Set" method="post" data-cart-add-form data-market-card-cart>
                     <input type="hidden" name="id" value="@listing.ListingId">

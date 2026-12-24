@@ -5,12 +5,38 @@ using StockMind.Data;
 using StockMind.Models;
 using StockMind.Models.Database;
 using System.Text.Json;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Caching.Memory;
+using StockMind.Services;
 
 namespace StockMind.Controllers;
 
 public sealed class MarketController(StockMindDb db) : StockController
 {
     private const string GuestFavoritesSessionKey = "StockMind.GuestFavorites.ListingIds";
+
+    private IQueryable<Listing> PublicOffers()
+    {
+        var catalog = Commerce.Available(db);
+        return User.IsInRole("seller") ? catalog.Where(l => l.Product.Seller.UserId != UserId
+            || l.Product.Sku != null && l.Product.Sku.StartsWith(SellerBundleStock.SkuPrefix)) : catalog;
+    }
+
+    [HttpPost, ValidateAntiForgeryToken, EnableRateLimiting("product-photo"), RequestSizeLimit(12 * 1024 * 1024)]
+    public async Task<IActionResult> SearchPhoto(IFormFile? photo, [FromServices] CustomerAIService ai,
+        [FromServices] IMemoryCache cache, CancellationToken cancellationToken)
+    {
+        if (photo is null) return BadRequest(new { message = "Choose a photo first." });
+        MarketPhotoResults result;
+        try { result = await ai.SearchMarketPhotoAsync(PublicOffers(), photo, cache, cancellationToken); }
+        catch (InvalidOperationException error) { return BadRequest(new { message = error.Message }); }
+
+        // Per-tab result keys keep simultaneous searches independent. Never put image data into the URL.
+        var key = Guid.NewGuid().ToString("N");
+        HttpContext.Session.SetString("market-photo", "active");
+        cache.Set($"market:{HttpContext.Session.Id}:{key}", result, TimeSpan.FromMinutes(15));
+        return Json(new { photo = key });
+    }
 
     public async Task<IActionResult> Index([FromQuery] MarketplaceFilters filters, string? categoryName,
         CancellationToken cancellationToken)
@@ -24,7 +50,8 @@ public sealed class MarketController(StockMindDb db) : StockController
 
         filters.Category = selected?.CategoryId;
         filters.Q = string.IsNullOrWhiteSpace(filters.Q) ? null : filters.Q.Trim();
-        filters.Offer = filters.Offer is "regular" or "whole_lot" ? filters.Offer : null;
+        if (filters.Q is { Length: > 160 } longQuery) filters.Q = string.Concat(longQuery.EnumerateRunes().Take(160));
+        filters.Offer = filters.Offer is "regular" or "whole_lot" or "wholesale" or "bundle" ? filters.Offer : null;
         filters.MinPrice = filters.MinPrice is >= 0 ? filters.MinPrice : null;
         filters.MaxPrice = filters.MaxPrice is >= 0 ? filters.MaxPrice : null;
         if (filters.MinPrice > filters.MaxPrice)
@@ -34,20 +61,41 @@ public sealed class MarketController(StockMindDb db) : StockController
         filters.City = string.IsNullOrWhiteSpace(filters.City) ? null : filters.City.Trim();
         filters.Sort = filters.Sort is "price-low" or "price-high" or "name" ? filters.Sort : "recommended";
 
-        var catalog = Commerce.Available(db);
-        if (User.IsInRole("seller")) catalog = catalog.Where(l => l.Product.Seller.UserId != UserId);
+        var catalog = PublicOffers();
 
         var counts = await catalog.GroupBy(l => l.Product.CategoryId)
             .Select(g => new { Id = g.Key, Count = g.Count() })
             .ToDictionaryAsync(g => g.Id, g => g.Count, cancellationToken);
         var categoryCards = categories.Select(c => new MarketCategory(c.CategoryId, c.CategoryName,
-            counts.GetValueOrDefault(c.CategoryId))).ToArray();
+            CategoryTree.Descendants(categories, c.CategoryId).Sum(id => counts.GetValueOrDefault(id)), c.ParentCategoryId)).ToArray();
 
-        var categoryListings = selected is not null ? catalog.Where(l => l.Product.CategoryId == selected.CategoryId) : catalog;
+        var categoryIds = selected is null ? [] : CategoryTree.Descendants(categories, selected.CategoryId);
+        var categoryListings = selected is not null ? catalog.Where(l => categoryIds.Contains(l.Product.CategoryId)) : catalog;
         var matches = categoryListings;
+        if (filters.Offer == "bundle")
+            matches = matches.Where(l => l.Product.Sku != null && l.Product.Sku.StartsWith(SellerBundleStock.SkuPrefix));
         if (filters.Q is { } search)
-            matches = matches.Where(l => l.Product.ProductName.Contains(search) || l.Product.Seller.StoreName.Contains(search)
-                || (l.Product.Description != null && l.Product.Description.Contains(search)));
+        {
+            var found = await MarketplaceSearch.MatchAsync(matches, categories, search, cancellationToken);
+            matches = matches.Where(l => found.Contains(l.ListingId));
+        }
+        long[]? photoOrder = null;
+        if (filters.Photo is { } token)
+        {
+            var cache = HttpContext.RequestServices.GetRequiredService<IMemoryCache>();
+            if (Guid.TryParseExact(token, "N", out _) &&
+                cache.TryGetValue($"market:{HttpContext.Session.Id}:{token}", out MarketPhotoResults? visual) && visual is not null)
+            {
+                photoOrder = visual.Products;
+                matches = matches.Where(l => photoOrder.Contains(l.ProductId));
+            }
+            else
+            {
+                filters.Photo = null;
+                matches = matches.Where(l => false);
+                ViewData["PhotoExpired"] = true;
+            }
+        }
 
         var sellerRatings = db.Reviews.AsNoTracking().Where(r => r.ApprovalStatus == "approved")
             .GroupBy(r => r.OrderItem.SellerId)
@@ -113,7 +161,8 @@ public sealed class MarketController(StockMindDb db) : StockController
             [4.5m] = ratingCounts.Where(r => r.High).Sum(r => r.Count)
         };
 
-        if (filters.Offer is { } offer) results = results.Where(l => l.Listing.SellingMethod == offer);
+        if (filters.Offer == "wholesale") results = results.Where(l => l.Listing.SellingMethod == "whole_lot" || l.Listing.MinOrderQuantity > 1);
+        else if (filters.Offer is { } offer && offer != "bundle") results = results.Where(l => l.Listing.SellingMethod == offer);
         if (filters.MinPrice is { } minPrice) results = results.Where(l => l.UnitPrice >= minPrice);
         if (filters.MaxPrice is { } maxPrice) results = results.Where(l => l.UnitPrice <= maxPrice);
         if (filters.MinStock is { } minStock)
@@ -136,8 +185,21 @@ public sealed class MarketController(StockMindDb db) : StockController
                 "name" => results.OrderBy(l => l.Listing.Product.ProductName),
                 _ => results.OrderByDescending(l => l.Listing.PublishedAt)
             };
+        var byPhoto = photoOrder is not null && !filters.Trends && filters.Sort == "recommended";
+        var offset = (filters.Page - 1) * pageSize;
+        if (byPhoto)
+        {
+            var available = await results.Select(l => new { l.Listing.ListingId, l.Listing.ProductId }).ToListAsync(cancellationToken);
+            var pageIds = available.OrderBy(l => Array.IndexOf(photoOrder!, l.ProductId)).ThenBy(l => l.ListingId)
+                .Skip(offset).Take(pageSize).Select(l => l.ListingId).ToArray();
+            offset = 0;
+            sorted = results.Where(l => pageIds.Contains(l.Listing.ListingId)).OrderBy(l => l.Listing.ListingId);
+        }
         var rows = await sorted.ThenBy(l => l.Listing.ListingId)
-            .Skip((filters.Page - 1) * pageSize).Take(pageSize).ToListAsync(cancellationToken);
+            .Skip(offset)
+            .Take(pageSize).ToListAsync(cancellationToken);
+        if (byPhoto)
+            rows = rows.OrderBy(l => Array.IndexOf(photoOrder!, l.Listing.ProductId)).ToList();
         var sellerIds = rows.Select(l => l.Listing.Product.SellerId).Distinct().ToArray();
         var ratings = await sellerRatings.Where(r => sellerIds.Contains(r.SellerId)).ToDictionaryAsync(r => r.SellerId,
             r => new MarketSellerRating(r.Average, r.Count), cancellationToken);
@@ -149,17 +211,44 @@ public sealed class MarketController(StockMindDb db) : StockController
             ? (await db.Favorites.Where(f => f.UserId == UserId).Select(f => f.ListingId).ToListAsync(cancellationToken)).ToHashSet()
             : ReadGuestFavorites(HttpContext.Session).ToHashSet();
 
+        await LoadBundlePhotosAsync(listings.Select(card => card.Listing.Product), cancellationToken);
         return View(new MarketplaceView(filters, categoryCards,
             categoryCards.FirstOrDefault(c => c.Id == filters.Category), cityRows, listings, favorites, offers, ratingFacets,
-            selected is null ? counts.Values.Sum() : counts.GetValueOrDefault(selected.CategoryId), resultCount, pageCount));
+            selected is null ? counts.Values.Sum() : categoryIds.Sum(id => counts.GetValueOrDefault(id)), resultCount, pageCount));
     }
 
+
+    private async Task LoadBundlePhotosAsync(IEnumerable<Product> products, CancellationToken cancellationToken)
+    {
+        var ids = products.Where(SellerBundleStock.IsBundle)
+            .Select(p => long.TryParse(p.Sku!.AsSpan(SellerBundleStock.SkuPrefix.Length), out var id) ? id : 0)
+            .Where(id => id > 0).Distinct().ToArray();
+        if (ids.Length == 0) return;
+
+        // Uploaded photo routes belong to the original product, even for previously published bundles.
+        var pairs = await db.SellerBundleDrafts.AsNoTracking()
+            .Where(d => ids.Contains(d.BundleDraftId) && d.Status == "submitted"
+                && d.Product.SellerId == d.SellerId && d.ComplementProduct.SellerId == d.SellerId)
+            .Select(d => new {
+                d.SellerId, d.BundleDraftId, d.ProductId, d.Product.ProductName,
+                Main = d.Product.ProductImages.Where(i => i.IsPrimary).Select(i => i.ImageUrl).FirstOrDefault(),
+                d.ComplementProductId, OtherName = d.ComplementProduct.ProductName,
+                Other = d.ComplementProduct.ProductImages.Where(i => i.IsPrimary).Select(i => i.ImageUrl).FirstOrDefault()
+            }).ToListAsync(cancellationToken);
+        ViewData["BundlePhotos"] = pairs.ToDictionary(d => (d.SellerId, SellerBundleStock.Sku(d.BundleDraftId)),
+            d => new[] {
+                (Name: d.ProductName, Url: ProductPresentation.SavedImage(d.ProductId, d.Main)),
+                (Name: d.OtherName, Url: ProductPresentation.SavedImage(d.ComplementProductId, d.Other))
+            });
+    }
 
     public async Task<IActionResult> Details(long id)
     {
         var listing = await Commerce.Available(db).SingleOrDefaultAsync(l => l.ListingId == id);
-        if (listing is not null && User.IsInRole("seller") && listing.Product.Seller.UserId == UserId) return NotFound();
+        if (listing is not null && User.IsInRole("seller") && listing.Product.Seller.UserId == UserId
+            && !SellerBundleStock.IsBundle(listing.Product)) return NotFound();
         if (listing is null) return NotFound();
+        await LoadBundlePhotosAsync([listing.Product], HttpContext.RequestAborted);
         ViewBag.AvailableUnits = (await Commerce.AvailableUnitsAsync(db, [listing]))[listing.ListingId];
         ViewBag.Saved = User.IsInRole("buyer")
             ? await db.Favorites.AnyAsync(f => f.UserId == UserId && f.ListingId == id)
@@ -200,6 +289,7 @@ public sealed class MarketController(StockMindDb db) : StockController
             : await Commerce.Available(db).Where(l => listingIds.Contains(l.ListingId))
                 .OrderByDescending(l => l.PublishedAt).ThenBy(l => l.ListingId).ToListAsync();
         var units = await Commerce.AvailableUnitsAsync(db, listings);
+        await LoadBundlePhotosAsync(listings.Select(l => l.Product), HttpContext.RequestAborted);
         return View(listings.Select(l => new MarketCard(l, units[l.ListingId], null)).ToList());
     }
 

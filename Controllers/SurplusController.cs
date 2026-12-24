@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Distributed;
 using StockMind.Data;
 using StockMind.Models;
 using StockMind.Models.Database;
@@ -330,6 +331,7 @@ public sealed class SurplusController(StockMindDb db, IWebHostEnvironment enviro
                 .Select(g => g.MaxBy(p => p.Locations.Max(l => l.Free))!).Take(12).ToList();
             try
             {
+                var explainedPairs = new HashSet<(long, long)>();
                 foreach (var batch in eligible.Chunk(48))
                 {
                     var input = batch.Concat(crossCategory).DistinctBy(p => p.Id).ToList();
@@ -349,10 +351,13 @@ public sealed class SurplusController(StockMindDb db, IWebHostEnvironment enviro
                             results[existingIndex] = results[existingIndex] with { Reason = Limit(pair.Reason!, 300) };
                         else
                             AddPair(pair.ProductId, pair.CompanionId, pair.Reason);
+                        explainedPairs.Add((Math.Min(pair.ProductId, pair.CompanionId), Math.Max(pair.ProductId, pair.CompanionId)));
                     }
                 }
                 foreach (var pair in confirmed.Take(8))
                 {
+                    if (explainedPairs.Contains((Math.Min(pair.ProductId, pair.ComplementProductId),
+                        Math.Max(pair.ProductId, pair.ComplementProductId)))) continue;
                     if (!byId.TryGetValue(pair.ProductId, out var first)
                         || !byId.TryGetValue(pair.ComplementProductId, out var second)) continue;
                     try
@@ -580,10 +585,9 @@ public sealed class SurplusController(StockMindDb db, IWebHostEnvironment enviro
         var sellerId = await ApprovedSellerId(cancellationToken);
         if (sellerId is null) return Forbid();
         if (form.ProductId == form.ComplementProductId)
-            ModelState.AddModelError(nameof(form.ComplementProductId), "Choose a different product as the bundle companion.");
+            ModelState.AddModelError("Form.ComplementProductId", "Choose a different product as the bundle companion.");
         var products = await db.Products.Where(p => p.SellerId == sellerId && p.Status != "archived"
             && (p.ProductId == form.ProductId || p.ProductId == form.ComplementProductId)).ToListAsync(cancellationToken);
-        if (products.Count != 2 || products.Any(SellerBundleStock.IsBundle)) return NotFound();
         if (!ModelState.IsValid)
         {
             var pageProducts = await db.Products.AsNoTracking().Where(p => p.SellerId == sellerId && p.Status != "archived")
@@ -593,6 +597,7 @@ public sealed class SurplusController(StockMindDb db, IWebHostEnvironment enviro
                 .Include(c => c.Product).Include(c => c.ComplementProduct).ToListAsync(cancellationToken);
             return View("Complements", new SellerProductComplementsPage(pageProducts, pairs, form));
         }
+        if (products.Count != 2 || products.Any(SellerBundleStock.IsBundle)) return NotFound();
 
         var pair = await db.SellerProductComplements.SingleOrDefaultAsync(c => c.SellerId == sellerId
             && c.ProductId == form.ProductId && c.ComplementProductId == form.ComplementProductId, cancellationToken);
@@ -656,7 +661,12 @@ public sealed class SurplusController(StockMindDb db, IWebHostEnvironment enviro
     {
         var sellerId = await ApprovedSellerId(cancellationToken);
         if (sellerId is null) return Forbid();
-        if (form.Quantity <= 0 || form.SourceLocationId == form.TargetLocationId) return BadRequest();
+        if (form.SourceLocationId == form.TargetLocationId) return BadRequest();
+        if (!ModelState.IsValid || form.Quantity <= 0)
+        {
+            if (form.Quantity <= 0) ModelState.AddModelError("Form.Quantity", "Enter a value of at least 1.");
+            return await ReviewTransfer(form.ProductId, form.SourceLocationId, form.TargetLocationId, Math.Max(1, form.Quantity), cancellationToken);
+        }
         await using var transaction = await Commerce.Lock(db);
         var product = await db.Products.Include(p => p.Inventory).SingleOrDefaultAsync(p => p.ProductId == form.ProductId
             && p.SellerId == sellerId && p.Status != "archived", cancellationToken);
@@ -828,7 +838,8 @@ public sealed class SurplusController(StockMindDb db, IWebHostEnvironment enviro
     {
         var sellerId = await ApprovedSellerId(cancellationToken);
         if (sellerId is null) return Forbid();
-        if (!ModelState.IsValid) return BadRequest("Check the bundle quantity and price, then review it again.");
+        if (!ModelState.IsValid)
+            return await ReviewBundle(form.ComplementId, form.LocationId, form.Quantity, form.BundlePrice, cancellationToken);
         await using var transaction = await Commerce.Lock(db);
         var pair = await db.SellerProductComplements.SingleOrDefaultAsync(c => c.ComplementId == form.ComplementId
             && c.SellerId == sellerId && c.IsActive, cancellationToken);
@@ -868,8 +879,9 @@ public sealed class SurplusController(StockMindDb db, IWebHostEnvironment enviro
             new InventoryMovement { Inventory = product.Inventory, LocationId = form.LocationId, MovementType = "bundle_reservation", QuantityChange = 0, Reason = $"Reserved {mainUnits} units for bundle draft.", CreatedAt = DateTime.UtcNow },
             new InventoryMovement { Inventory = companion.Inventory, LocationId = form.LocationId, MovementType = "bundle_reservation", QuantityChange = 0, Reason = $"Reserved {companionUnits} units for bundle draft.", CreatedAt = DateTime.UtcNow });
         await db.SaveChangesAsync(cancellationToken);
+        var result = await PublishBundleAsync(draft.BundleDraftId, sellerId.Value, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return RedirectToAction(nameof(Center), new { productId = pair.ProductId, locationId = form.LocationId });
+        return result;
     }
 
     [HttpPost, ValidateAntiForgeryToken]
@@ -878,7 +890,14 @@ public sealed class SurplusController(StockMindDb db, IWebHostEnvironment enviro
         var sellerId = await ApprovedSellerId(cancellationToken);
         if (sellerId is null) return Forbid();
         await using var transaction = await Commerce.Lock(db);
-        var draft = await db.SellerBundleDrafts.Include(d => d.Product.ProductImages).Include(d => d.ComplementProduct)
+        var result = await PublishBundleAsync(id, sellerId.Value, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return result;
+    }
+
+    private async Task<IActionResult> PublishBundleAsync(long id, long sellerId, CancellationToken cancellationToken)
+    {
+        var draft = await db.SellerBundleDrafts.Include(d => d.Product.ProductImages).Include(d => d.ComplementProduct.ProductImages)
             .Include(d => d.Location).SingleOrDefaultAsync(d => d.BundleDraftId == id && d.SellerId == sellerId, cancellationToken);
         if (draft is null) return NotFound();
         if (draft.Status != "draft") return RedirectToAction(nameof(Center), new { productId = draft.ProductId, locationId = draft.LocationId });
@@ -891,22 +910,24 @@ public sealed class SurplusController(StockMindDb db, IWebHostEnvironment enviro
         var title = $"{draft.Product.ProductName} + {draft.ComplementProduct.ProductName}";
         var bundle = new Product
         {
-            SellerId = sellerId.Value, CategoryId = draft.Product.CategoryId,
+            SellerId = sellerId, CategoryId = draft.Product.CategoryId,
             ProductName = title.Length <= 200 ? title : title[..200],
             Sku = SellerBundleStock.Sku(id),
             Description = $"Each bundle contains {draft.ProductUnitsPerBundle} × {draft.Product.ProductName} and "
                 + $"{draft.ComplementUnitsPerBundle} × {draft.ComplementProduct.ProductName}.",
             ProductCondition = draft.Product.ProductCondition == draft.ComplementProduct.ProductCondition
                 ? draft.Product.ProductCondition : "Good",
-            Status = "draft", ApprovalStatus = "pending", SubmittedAt = now, CreatedAt = now, UpdatedAt = now,
+            Status = "active", ApprovalStatus = "approved", SubmittedAt = now, CreatedAt = now, UpdatedAt = now,
             Inventory = new Inventory { AvailableQuantity = draft.Quantity, LastUpdated = now }
         };
         var image = draft.Product.ProductImages.FirstOrDefault(i => i.IsPrimary);
         if (image is not null) bundle.ProductImages.Add(new ProductImage { ImageUrl = image.ImageUrl, IsPrimary = true });
+        foreach (var other in draft.ComplementProduct.ProductImages.Where(i => i.IsPrimary))
+            bundle.ProductImages.Add(new ProductImage { ImageUrl = other.ImageUrl, IsPrimary = image is null });
         bundle.Listings.Add(new Listing
         {
             FulfillmentLocationId = draft.LocationId, MinOrderQuantity = 1, UnitPrice = draft.BundlePrice,
-            SellingMethod = "regular", ListingQuantity = draft.Quantity, Status = "draft"
+            SellingMethod = "regular", ListingQuantity = draft.Quantity, Status = "active", PublishedAt = now
         });
         bundle.LocationInventories.Add(new ProductLocationInventory
         {
@@ -915,8 +936,7 @@ public sealed class SurplusController(StockMindDb db, IWebHostEnvironment enviro
         db.Products.Add(bundle);
         draft.Status = "submitted";
         await db.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-        return Notice("product-submitted", "Seller", "Listings");
+        return RedirectToAction("Index", "Market", new { offer = "bundle" });
     }
 
     [HttpPost, ValidateAntiForgeryToken]
@@ -976,7 +996,8 @@ public sealed class SurplusController(StockMindDb db, IWebHostEnvironment enviro
     {
         var sellerId = await ApprovedSellerId(cancellationToken);
         if (sellerId is null) return Forbid();
-        if (!ModelState.IsValid) return BadRequest("Check the lot quantity and total price.");
+        if (!ModelState.IsValid)
+            return await ReviewBulkListing(form.ProductId, form.LocationId, form.Quantity, cancellationToken);
         await using var transaction = await Commerce.Lock(db);
         var product = await db.Products.Include(p => p.Inventory).SingleOrDefaultAsync(p => p.ProductId == form.ProductId
             && p.SellerId == sellerId && p.Status != "archived", cancellationToken);
@@ -1134,7 +1155,7 @@ public sealed class SurplusController(StockMindDb db, IWebHostEnvironment enviro
     {
         var analysis = await Mine.SingleOrDefaultAsync(r => r.RecommendationId == id);
         if (analysis is null) return NotFound();
-        var forecast = SurplusForecast.Read(analysis.ForecastJson);
+        var forecast = ReadConsistentForecast(analysis);
         var inputs = SurplusAnalysisContext.Read(analysis.AnalysisJson);
         ViewBag.Forecast = forecast;
         ViewBag.AnalysisInputs = inputs;
@@ -1142,6 +1163,54 @@ public sealed class SurplusController(StockMindDb db, IWebHostEnvironment enviro
             ? await db.Categories.AsNoTracking().Where(c => c.CategoryId == categoryId).Select(c => c.CategoryName).SingleOrDefaultAsync()
             : null;
         return View(analysis);
+    }
+
+    [HttpGet, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> ReportTranslation(long id, string language,
+        [FromServices] IDistributedCache cache, CancellationToken cancellationToken)
+    {
+        if (language is not ("ar" or "en")) return BadRequest();
+        var analysis = await Mine.SingleOrDefaultAsync(r => r.RecommendationId == id, cancellationToken);
+        if (analysis is null) return NotFound();
+
+        var cacheKey = $"surplus-report-translation-v2:{analysis.SellerId}:{id}:{language}";
+        var cached = await cache.GetStringAsync(cacheKey, cancellationToken);
+        if (cached is not null) return Content(cached, "application/json");
+
+        var forecast = ReadConsistentForecast(analysis);
+        var fields = new Dictionary<string, string?>
+        {
+            ["productName"] = analysis.ProductName,
+            ["recommendation"] = analysis.SuggestedAction,
+            ["reasoning"] = forecast?.Reasoning,
+            ["pricingGuidance"] = forecast?.PricingGuidance
+        };
+        var inputs = SurplusAnalysisContext.Read(analysis.AnalysisJson);
+        if (inputs?.CategoryId is int categoryId)
+            fields["categoryName"] = await db.Categories.AsNoTracking().Where(c => c.CategoryId == categoryId)
+                .Select(c => c.CategoryName).SingleOrDefaultAsync(cancellationToken);
+
+        var result = fields.Where(field => !string.IsNullOrWhiteSpace(field.Value))
+            .ToDictionary(field => field.Key, field => field.Value!);
+        var needsTranslation = result.Where(field => LocalSellerAiService.NeedsReportTranslation(field.Value, language))
+            .ToDictionary(field => field.Key, field => field.Value);
+        if (needsTranslation.Count > 0)
+        {
+            try
+            {
+                var translated = await ai.TranslateReportTextAsync(needsTranslation, language, cancellationToken);
+                foreach (var (key, value) in translated) result[key] = value;
+            }
+            catch (Exception ex) when ((ex is HttpRequestException or InvalidOperationException or OperationCanceledException)
+                && !cancellationToken.IsCancellationRequested)
+            {
+                return StatusCode(StatusCodes.Status503ServiceUnavailable);
+            }
+        }
+
+        await cache.SetStringAsync(cacheKey, JsonSerializer.Serialize(result),
+            new DistributedCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromDays(7) }, cancellationToken);
+        return Json(result);
     }
 
     public async Task<IActionResult> Photo(long id)
@@ -1169,6 +1238,21 @@ public sealed class SurplusController(StockMindDb db, IWebHostEnvironment enviro
         ViewBag.History = await Mine.OrderByDescending(r => r.RecommendationId)
             .Select(r => new SellerAnalysisSummary(r.RecommendationId, r.ProductName, r.SuggestedAction)).Take(20).ToListAsync();
         return View("Index", form);
+    }
+
+    private static SurplusForecast? ReadConsistentForecast(RecommendationAnalysis analysis)
+    {
+        var saved = SurplusForecast.Read(analysis.ForecastJson);
+        if (saved?.UsesSalesRunRate != true) return saved;
+        var request = new SurplusAiRequest(analysis.ProductName, analysis.QuantityOnHand ?? 0, null,
+            saved.RecentSales, saved.HorizonDays, 0, "", saved.SalesAreFromOrderHistory,
+            saved.Low, saved.Midpoint, saved.High);
+        var grounded = LocalSellerAiService.GroundSurplusResult(request,
+            new SurplusAiResult(analysis.SuggestedAction ?? "", saved.Reasoning ?? "", saved.Risk,
+                saved.Confidence, saved.PricingGuidance), false);
+        analysis.SuggestedAction = grounded.Recommendation;
+        return saved with { Reasoning = grounded.Reasoning, Risk = grounded.Risk,
+            Confidence = grounded.Confidence, PricingGuidance = grounded.PricingGuidance };
     }
 
     private static string Limit(string? value, int maximum) => string.IsNullOrWhiteSpace(value)

@@ -13,6 +13,67 @@
     const supported = new Set(["en", "ar"]);
 
     const arabic = {
+        "Previous departments": "الأقسام السابقة",
+        "Next departments": "الأقسام التالية",
+        "categories": "فئات",
+        "Choose a category within your store department.": "اختر فئة ضمن قسم متجرك.",
+        "Choose your store department or one of its subcategories.": "اختر قسم متجرك أو إحدى فئاته الفرعية.",
+        "Sports & Outdoors": "الرياضة والأنشطة الخارجية",
+        "Kids & Baby": "الأطفال والرضع",
+        "Toys": "الألعاب",
+        "Pet Supplies": "مستلزمات الحيوانات الأليفة",
+        "Customization": "التخصيص",
+        "Women": "نساء",
+        "Men": "رجال",
+        "Curve & Plus Size": "مقاسات كبيرة",
+        "Autumn & Winter": "الخريف والشتاء",
+        "Sleepwear & Underwear": "ملابس النوم والملابس الداخلية",
+        "Tops": "ملابس علوية",
+        "Dresses": "فساتين",
+        "Denim": "دينيم",
+        "Knitwear": "تريكو",
+        "Women's Sleepwear": "ملابس نوم ومنزل نسائية",
+        "Matching Sets": "أطقم منسقة",
+        "Jumpsuits & Bodysuits": "جمبسوت وبوديسوت",
+        "Outerwear & Suits": "ملابس خارجية وبدلات",
+        "Children": "أطفال",
+        "Girls": "ملابس فتاة صغيرة",
+        "Toddler Girls": "ملابس طفلة صغيرة",
+        "Baby & Maternity": "الرضع والأمومة",
+        "Jewelry": "مجوهرات",
+        "Bags & Luggage": "حقائب وأمتعة",
+        "Home Textiles": "المنسوجات المنزلية",
+        "Tools & Home Improvement": "الأدوات وتحسينات المنزل",
+        "Home Appliances": "أجهزة المنزل",
+        "Phones & Accessories": "الهواتف الخلوية والإكسسوارات",
+        "Nail Care": "العناية بالأظافر واليدين والقدمين",
+        "Office & School Supplies": "اللوازم المكتبية والمدرسية",
+        "Departments": "الأقسام",
+        "Explore the categories": "استكشف الفئات",
+        "Previous categories": "الفئات السابقة",
+        "Next categories": "الفئات التالية",
+        "Demo illustration": "رسم توضيحي تجريبي",
+        "StockMind Demo Store": "متجر ستوك مايند التجريبي",
+
+        "Find your next discovery.": "اكتشف ما تبحث عنه.",
+        "Customs for the shipment (JOD)": "جمارك الشحنة (دينار أردني)",
+        "Taxes for the shipment (JOD)": "ضرائب الشحنة (دينار أردني)",
+        "Packaging for the shipment (JOD)": "تغليف الشحنة (دينار أردني)",
+        "Your shipping cost per sold unit": "تكلفة التوصيل لكل قطعة مباعة (دينار أردني)",
+        "Supplier terms": "شروط المورّد",
+        "Quantity discount (%)": "خصم الكمية (%)",
+        "Optional deadline. Use the calendar to select day, month and year.": "موعد اختياري. اختاري اليوم والشهر والسنة من التقويم.",
+        "Without a value, we assume 1% only when using visitor traffic to estimate sales.": "إذا تركتِ الحقل فارغًا، نفترض 1% فقط عند استخدام الزيارات لتقدير المبيعات.",
+        "The selling price is at or below the landed cost per unit.": "سعر البيع يساوي التكلفة الفعلية للقطعة أو أقل منها.",
+        "Cost preview is unavailable. You can still submit the quote.": "معاينة التكلفة غير متاحة. ما زال بإمكانك تحليل العرض.",
+        "Confirmed units cannot exceed the planned quantity.": "الوحدات المؤكدة لا يمكن أن تتجاوز الكمية المخططة.",
+        "Enter the name of a comparable product, including letters.": "أدخلي اسم المنتج المشابه بحروف.",
+        "The order cannot arrive by this date.": "الطلب لن يصل بحلول هذا التاريخ.",
+        "Don't buy now": "لا تشتري الآن",
+        "Trial order": "دفعة تجريبية",
+        "Current unreserved stock is checked automatically from your inventory records.": "يُفحص المخزون غير المحجوز تلقائيًا من سجلات مخزونك.",
+        "Recorded outcome": "النتيجة المسجّلة",
+        "Enter inbound shipping as one total for the entire shipment. Stock Mind divides it by the planned quantity when estimating a per-unit cost. Leave optional costs empty only when they do not apply.": "أدخلي تكلفة الشحن الوارد للشحنة كاملة. يقسم ستوك مايند التكلفة على الكمية المخططة لحساب تكلفة القطعة. اتركي التكاليف الاختيارية فارغة فقط إذا لم تنطبق.",
         "Photo ready for your analysis": "الصورة جاهزة للتحليل",
         "You can reopen the editor to adjust or enhance it.": "يمكنك فتح المحرّر مجددًا لتعديل الصورة أو تحسينها.",
         "Edit photo": "تعديل الصورة",
@@ -675,6 +736,13 @@
         "Browse stock by category and compare unit prices and whole lots.": "تصفّح المخزون حسب التصنيف وقارن أسعار الوحدات والدفعات الكاملة.",
         "No products found": "لم يتم العثور على منتجات",
         "Try another search or clear the filters to see more offers.": "جرّب بحثًا آخر أو أزل عوامل التصفية لرؤية مزيد من العروض.",
+        "Search by image": "بحث بالصورة",
+        "Choose a clear photo of one item to find the same or similar products.": "اختاري صورة واضحة لمنتج واحد للعثور على نفس المنتج أو أقرب بديل.",
+        "Use camera": "فتح الكاميرا",
+        "Take photo": "التقاط الصورة",
+        "Photo search": "بحث بالصورة",
+        "Selected photo": "الصورة المختارة",
+        "JPG, PNG or WebP · Up to 10 MB": "JPG أو PNG أو WebP · حتى 10 ميجابايت",
         "Search products or sellers": "ابحث عن منتج أو تاجر",
         "Shop by category": "تسوّق حسب التصنيف",
         "All products": "كل المنتجات",
@@ -1181,6 +1249,27 @@
     "Choose an active selling location for your store.": "اختر موقع بيع نشط لمتجرك.",
     "Select which selling branch this map pin belongs to.": "حدد الفرع المبيعات الذي ينتمي إليه هذا الرمز على الخريطة.",
     "Enter the latitude and longitude separated by a comma. Use a dot for decimals.": "أدخل العرض والطول منفصلين بفاصلة. استخدم نقطة لفصل الأرقام العشرية.",
+    "This field is required.": "هذا الحقل مطلوب.",
+    "Please confirm this checkbox to continue.": "يرجى تحديد مربع التأكيد للمتابعة.",
+    "Choose an option to continue.": "اختر أحد الخيارات للمتابعة.",
+    "Enter a valid value.": "أدخل قيمة صحيحة.",
+    "Enter a valid email address.": "أدخل بريدًا إلكترونيًا صحيحًا.",
+    "Enter a valid URL starting with http:// or https://.": "أدخل رابطًا صحيحًا يبدأ بـ http:// أو https://.",
+    "Enter a valid phone number.": "أدخل رقم هاتف صحيحًا.",
+    "Enter at least {0} characters.": "أدخل {0} أحرف على الأقل.",
+    "Use no more than {0} characters.": "أدخل {0} حرفًا كحد أقصى.",
+    "Enter a value of at least {0}.": "أدخل قيمة لا تقل عن {0}.",
+    "Enter a value no greater than {0}.": "أدخل قيمة لا تتجاوز {0}.",
+    "Enter a valid amount for this field.": "أدخل قيمة رقمية مناسبة لهذا الحقل.",
+    "Enter a value in the requested format.": "أدخل القيمة بالصيغة المطلوبة.",
+    "Choose a file up to {0} MB.": "اختر ملفًا لا يتجاوز {0} ميجابايت.",
+    "Choose a valid file type.": "اختر نوع ملف صالحًا.",
+    "Enter the subject of your message.": "أدخل موضوع الرسالة.",
+    "Enter a message between 10 and 2000 characters.": "أدخل رسالة من 10 إلى 2000 حرف.",
+    "Enter your city.": "أدخل المدينة.",
+    "Enter your country.": "أدخل الدولة.",
+    "Enter your street address.": "أدخل عنوان الشارع.",
+    "Reserved quantity cannot exceed available quantity.": "لا يمكن أن تتجاوز الكمية المحجوزة الكمية المتوفرة.",
     "Choose the equivalent product your customers accept.": "اختر المنتج المكافئ الذي يقبله عملاؤك.",
     "Choose where you plan to sell the product.": "اختر مكان بيع المنتج المخطط له.",
     "Enter the shipping cost you pay per sold unit, or 0 when it is fully covered.": "أدخل تكلفة الشحن التي تدفعها لكل وحدة مباعة، أو 0 إذا كانت مغطاة بالكامل.",
@@ -1228,7 +1317,6 @@
     "The customer commitments entered cover the planned quantity. Verify those commitments, the full unit cost and the supplier date before paying.": "الالتزامات المدخلة من العملاء تغطي الكمية المخطط لها. تأكد من هذه الالتزامات والتكلفة الكاملة للوحدة والموعد المحدد من المورّد قبل الدفع.",
     "The gross margin is thin. Check your full unit cost before testing with up to 10 of the units customers requested.": "نسبة الربح الصافية ضئيلة. تأكد من التكلفة الكاملة للوحدة قبل اختبار 10 وحدات على الأكثر من الوحدات التي طلبتها العملاء.",
     "Start with customer commitments still to be filled, up to the quantity in your quote. Check the first batch before buying any extra units.": "ابدأ بالالتزامات المقدمة من العملاء التي لا تزال غير مكتملة، حتى الكمية المذكورة في عرضك. تأكد من الدفعة الأولى قبل شراء أي وحدات إضافية.",
-    "Start with about half the comparable 30-day sales left after available equivalent stock, up to 10 units and your quoted quantity. Check the supplier minimum and full unit cost.": "ابدأ باستخدام حوالي نصف المبيعات المقارنة خلال 30 يوماً المتبقية بعد المخزون المكافئ المتاح، حتى 10 وحدات وكمية العرض المقدمة. تأكد من الحد الأدنى للمورّد والتكلفة الكاملة للوحدة.",
     "There is too little product-specific demand evidence to justify spending on stock. Ask for a sample or confirm customer interest first.": "هناك دليل قليل جداً على الطلب المحدد للمنتج يبرر الإنفاق على المخزون. طلب عينة أو تأكيد اهتمام العملاء أولاً.",
     "Confirm the landed cost per unit and renegotiate the supplier quote if needed.": "تأكد من التكلفة المرتبطة بالوحدة عند الوصول وقم بالتفاوض مرة أخرى مع المورّد إذا لزم الأمر.",
     "Ask the supplier for an arrival date that fits your deadline and selling season.": "استفسر من المورّد عن تاريخ وصول يتناسب مع موعدك النهائي وموسم البيع.",
@@ -1238,7 +1326,6 @@
     "Verify the alternative's unreserved inventory in your chosen location and check buyer acceptance.": "تأكد من المخزون غير المخصص للخيار البديل في الموقع المختار وتحقق من قبول المشتري.",
     "Confirm the quantities and expected selling price with the customers who requested this item.": "تأكد من الكمية والسعر المتوقع مع العملاء الذين طلبوا هذا المنتج.",
     "Check whether customers at this location would buy the new item at the expected selling price.": "تحقق مما إذا كان العملاء في هذا الموقع سيقومون بشراء المنتج الجديد بالسعر المتوقع.",
-    "Confirm the minimum order quantity and get the delivery date in writing.": "تأكد من الحد الأدنى للكمية المطلوبة واحصل على تاريخ التسليم كتابياً.",
     "short action": "عملية قصيرة",
     "brief evidence-based explanation": "شرح موجز مستند إلى الأدلة",
     "Review your pricing first": "راجع سعرك أولاً",
@@ -2558,6 +2645,10 @@
     "Stock location": "موقع المخزون",
     "Product details...": "تفاصيل المنتج...",
     "Price per unit (JOD) *": "السعر للوحدة (دينار أردني) *",
+    "Whole lot total": "إجمالي الدفعة الكاملة",
+    "My purchases": "مشترياتي",
+    "Invoices": "الفواتير",
+    "The total lot price must not exceed JOD 9,999,999,999.99.": "يجب ألا يتجاوز إجمالي سعر الدفعة 9,999,999,999.99 دينار أردني.",
     "Available quantity *": "الكمية المتاحة *",
     "Condition": "الحالة",
     "Publish listing": "نشر القائمة",
@@ -3494,6 +3585,26 @@
     "Model evidence rating": "تصنيف أدلة النموذج",
     "Related seller tools": "أدوات البائع ذات الصلة",
     "Surplus recommendations": "توصيات الفائض",
+    "Stock decision report": "تقرير قرار المخزون",
+    "Local model": "النموذج المحلي",
+    "Planning scenario · {0} days": "سيناريو التخطيط · {0} يوم",
+    "Risk · {0}": "المخاطر · {0}",
+    "Illustrative only; sales pace can change": "تقدير تقريبي، وقد تتغير وتيرة البيع",
+    "Zero sales is shown as recorded evidence; it does not mean future demand is guaranteed to be zero.": "لم تُسجّل مبيعات خلال الفترة السابقة، وقد يتغير الطلب مستقبلاً.",
+    "The midpoint is {0} units for {1} days; current stock is {2}. Compare the lower and upper scenarios before taking action.": "التوقع الأوسط هو {0} وحدة خلال {1} يوم، والمخزون الحالي {2} وحدة. قارن الحد الأدنى والأعلى قبل اتخاذ القرار.",
+    "Both bars count units. Sales cover the last 30 days; stock is the current inventory snapshot.": "يعرض الشريطان عدد القطع. المبيعات خلال آخر 30 يومًا، والمخزون حسب وقت حفظ التقرير.",
+    "{0} units sold in the last 30 days and {1} units currently in stock.": "تم بيع {0} وحدة خلال آخر 30 يومًا، والمتوفر حاليًا {1} وحدة.",
+    "Demand range {0} to {1} units, midpoint {2}; current inventory {3} units over {4} days.": "نطاق الطلب من {0} إلى {1} وحدة، والتوقع الأوسط {2}، والمخزون الحالي {3} وحدة للفترة المحددة وهي {4} يومًا.",
+    "Units in the selected {0}-day horizon": "عدد الوحدات خلال فترة {0} يومًا",
+    "Mid {0}": "الوسط {0}",
+    "Forecast range · {0}–{1} units": "نطاق التوقع · {0}–{1} وحدة",
+    "Current stock · {0} units": "المخزون الحالي · {0} وحدة",
+    "No seller-entered sales total was supplied.": "لم يُدخل التاجر إجمالي المبيعات.",
+    "Unavailable": "غير متاح",
+    "Analysis saved": "تم حفظ التحليل",
+    "Ollama runs locally as": "يعمل Ollama محليًا باستخدام النموذج",
+    "It uses the information shown in this report and does not fetch external market sales.": "يستخدم المعلومات المعروضة في التقرير دون جلب مبيعات من الأسواق الخارجية.",
+    "Report ID · {0}": "رقم التقرير · {0}",
     "Current stock is {0} units above the high end of the {1}-day demand scenario.": "المخزون الحالي يزيد بمقدار {0} وحدة عن الحد الأعلى لسيناريو الطلب لمدة {1} يوماً.",
     "Current stock is {0} units below the low end of the {1}-day demand scenario. Review replenishment before promising more units.": "المخزون الحالي يقل بمقدار {0} وحدة عن الحد الأدنى لسيناريو الطلب لمدة {1} يوماً. راجع التجديد قبل وعد العملاء بالمزيد من الوحدات.",
     "Current stock covers the midpoint and is {0} units above it, while remaining inside the scenario range.": "يغطي المخزون الحالي نقطة المنتصف ويزيد عنها بمقدار {0} وحدة، مع البقاء ضمن نطاق السيناريو.",
@@ -3611,6 +3722,12 @@
     "Report": "التقرير",
     "View report": "عرض التقرير",
     "Marketplace revenue report": "تقرير إيرادات السوق",
+    "Review paid sales and commissions by store.": "راجع المبيعات المدفوعة والعمولات لكل متجر.",
+    "Financial summary": "الملخص المالي",
+    "Sales appear after delivery and payment confirmation.": "تظهر المبيعات بعد تأكيد الدفع والتسليم.",
+    "Open a store report for transactions, monthly statements and settlements.": "افتح تقرير المتجر لمراجعة المبيعات والكشوف الشهرية والتسويات.",
+    "Commission due is the unpaid balance of the monthly statements covered by these dates.": "العمولة المستحقة هي الرصيد المتبقي من الكشوف الشهرية التي تشملها هذه الفترة.",
+    "Refresh failed. Showing the last available report.": "تعذّر التحديث. يتم عرض آخر تقرير متاح.",
     "Track approved stores, paid marketplace sales, commission, seller earnings, and subscription revenue.": "تابع المتاجر المعتمدة والمبيعات المدفوعة والعمولات وأرباح البائعين وإيرادات الاشتراكات.",
     "New sales appear after delivery and payment confirmation are recorded.": "تظهر المبيعات الجديدة بعد تسجيل تأكيد الدفع وتسليم الطلب.",
     "Live report": "تقرير مباشر",
@@ -3749,6 +3866,12 @@
     const localDate = value => value.replace(/[A-Za-z]+/g, word => dateNames[word] || word).replace(",", "،");
 
     function dynamicText(key) {
+        let reportValue = key.match(/^Risk · (.+)$/i);
+        if (reportValue) return "المخاطر · " + (translations.get(normalize(reportValue[1])) || reportValue[1]);
+        reportValue = key.match(/^Mid (\d+)$/i);
+        if (reportValue) return "الوسط " + reportValue[1];
+        reportValue = key.match(/^([+-][\d,.]+) units?$/i);
+        if (reportValue) return reportValue[1] + " وحدة";
         let common = key.match(/^(\d+) free AI runs? left$/i);
         if (common) return "متبقي " + common[1] + " تحليل مجاني بالذكاء الاصطناعي";
         common = key.match(/^Notifications \((\d+) unread\)$/i);
@@ -3775,6 +3898,7 @@
         if (match) return (match[1] === "updated" ? "تم تحديث موعد التوصيل إلى " : "تم تحديد موعد التوصيل في ") +
             localDate(match[2]) + " (خلال " + duration(match[3]) + ").";
         if (/^\d{2} [A-Z][a-z]{2} \d{4} · \d\d:\d\d UTC$/.test(key)) return localDate(key);
+        if (/^\d{2} [A-Z][a-z]{2} \d{4}, \d\d:\d\d UTC$/.test(key)) return localDate(key).replace(" UTC", " بتوقيت UTC");
         match = key.match(/^Rate (\d) out of 5$/);
         if (match) return "تقييم " + match[1] + " من 5";
         match = key.match(/^(\d+) units?$/i);
@@ -4041,7 +4165,7 @@
             }
             const control = enhanceToggle(adminToggle, true);
             if (preferences && control.parentNode !== preferences) preferences.appendChild(control);
-            else if (bottom && control.parentNode !== bottom) bottom.insertBefore(control, bottom.firstElementChild);
+            else if (!preferences && bottom && control.parentNode !== bottom) bottom.insertBefore(control, bottom.firstElementChild);
             document.querySelectorAll(".stockmind-language-control--floating").forEach(item => item.remove());
             toggles = [adminToggle];
         } else if (!toggles.length && document.body) {

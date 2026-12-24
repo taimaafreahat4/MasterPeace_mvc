@@ -90,6 +90,8 @@ public partial class StockMindDb : DbContext
 
     public DbSet<SettlementReceipt> SettlementReceipts { get; set; }
 
+    public DbSet<CommissionPaymentBatch> CommissionPaymentBatches { get; set; }
+
     public DbSet<SellerConversation> SellerConversations { get; set; }
 
     public DbSet<SellerConversationMessage> SellerConversationMessages { get; set; }

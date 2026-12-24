@@ -7,6 +7,13 @@
     string MonthName(DateTime month) => month.ToString("MMMM yyyy", CultureInfo.GetCultureInfo("en-US"));
     string MonthKey(DateTime month) => month.ToString("yyyy-MM", CultureInfo.InvariantCulture);
     string Money(decimal amount) => $"JOD {amount.ToString("N2", CultureInfo.InvariantCulture)}";
+    var paypalAvailable = ViewBag.PayPalAvailable == true;
+    var paypalCurrency = ViewBag.PayPalCurrency as string ?? "USD";
+    var paypalClientId = ViewBag.PayPalClientId as string ?? "";
+    var paypalAmount = ViewBag.PayPalAmount is decimal amount ? amount : 0m;
+    var paypalOrderId = ViewBag.PayPalOrderId as string ?? "";
+    var paypalPaymentId = ViewBag.PayPalPaymentId is Guid id ? id : Guid.Empty;
+    var paypalIssue = ViewBag.PayPalIssue as string;
     var showBreakdown = Model.CurrentMonthEarnings > 0 && Model.CurrentMonthCommission > 0;
     var sellerShare = showBreakdown
         ? 100 * Model.CurrentMonthEarnings / (Model.CurrentMonthEarnings + Model.CurrentMonthCommission)
@@ -86,6 +93,50 @@
         </div>
     </section>
 
+    <section class="finance-pay-panel" aria-labelledby="finance-pay-title">
+            <div class="finance-pay-panel__copy">
+                <span class="finance-icon"><i class="fa-brands fa-paypal" aria-hidden="true"></i></span>
+                <div>
+                    <span class="sm-eyebrow">MONTHLY PLATFORM COMMISSION</span>
+                    <h2 id="finance-pay-title">@(Model.CurrentMonthCommissionDue > 0 ? "Pay your outstanding commission" : "Pay commission with PayPal")</h2>
+                    @if (Model.CurrentMonthCommissionDue > 0)
+                    {
+                        <p>One PayPal checkout pays the full balance across all finalized statements. Each statement is updated automatically after PayPal confirms the payment.</p>
+                    }
+                    else
+                    {
+                        <p>No commission is due right now. This PayPal button stays available for testing; checkout will start when there is an outstanding balance.</p>
+                    }
+                    <div class="finance-pay-total"><span>Total due</span><strong><bdi>@Money(Model.CurrentMonthCommissionDue)</bdi></strong></div>
+                    @if (paypalAvailable)
+                    {
+                        <p class="finance-pay-conversion">PayPal will charge <bdi>@paypalAmount.ToString("N2", CultureInfo.InvariantCulture) @paypalCurrency</bdi>. This is the configured conversion for the JOD balance.</p>
+                    }
+                    else if (!string.IsNullOrWhiteSpace(paypalIssue))
+                    {
+                        <p class="finance-pay-issue" role="status">@paypalIssue</p>
+                    }
+                </div>
+            </div>
+            @if (paypalAvailable)
+            {
+                <form id="seller-commission-payment-form" class="finance-pay-panel__checkout">
+                    @Html.AntiForgeryToken()
+                    <div id="seller-commission-paypal" data-prepare-url="@Url.Action("PreparePayPalPayment", "SellerFinance")"
+                         data-capture-url="@Url.Action("CapturePayPalPayment", "SellerFinance")"
+                         data-order-id="@paypalOrderId" data-payment-id="@(paypalPaymentId == Guid.Empty ? "" : paypalPaymentId.ToString("N"))">
+                        <div id="seller-commission-paypal-buttons"></div>
+                        <p id="seller-commission-paypal-message" role="status" aria-live="polite"></p>
+                    </div>
+                </form>
+            }
+    </section>
+
+    @if (ViewBag.PaymentSucceeded == true)
+    {
+        <div class="finance-payment-success" role="status"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> PayPal confirmed the full payment. Your statements have been updated.</div>
+    }
+
     <section class="finance-statements" aria-labelledby="finance-statements-title">
         <header class="finance-statements__head">
             <h2 id="finance-statements-title">Monthly statements</h2>
@@ -147,6 +198,33 @@
         }
     </section>
 
+    @if (Model.CommissionPayments.Count > 0)
+    {
+        <section class="finance-payment-history" aria-labelledby="finance-payment-history-title">
+            <header class="finance-statements__head">
+                <h2 id="finance-payment-history-title">Commission payment history</h2>
+                <p>Each row is one full PayPal checkout across the statements shown above.</p>
+            </header>
+            <div class="finance-payment-history__table-wrap">
+                <table class="finance-table" aria-labelledby="finance-payment-history-title">
+                    <thead><tr><th scope="col">Paid</th><th scope="col">Commission total</th><th scope="col">PayPal total</th><th scope="col">Status</th><th scope="col">PayPal reference</th></tr></thead>
+                    <tbody>
+                    @foreach (var payment in Model.CommissionPayments)
+                    {
+                        <tr>
+                            <td>@(payment.CapturedAtUtc?.ToString("dd MMM yyyy, HH:mm") ?? payment.CreatedAtUtc.ToString("dd MMM yyyy, HH:mm")) UTC</td>
+                            <td><strong>@Money(payment.JodAmount)</strong></td>
+                            <td><bdi>@payment.PayPalAmount.ToString("N2", CultureInfo.InvariantCulture) @payment.PayPalCurrency</bdi></td>
+                            <td><span class="finance-status @(payment.PaymentStatus == "Captured" ? "finance-status--finalized" : null)">@payment.PaymentStatus</span></td>
+                            <td><bdi>@(payment.PayPalCaptureId ?? payment.PayPalOrderId ?? "—")</bdi></td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
+
     <details class="finance-help">
         <summary><i class="fa-regular fa-circle-question" aria-hidden="true"></i><span>How are sales and commissions counted?</span><i class="fa-solid fa-chevron-down finance-help__chevron" aria-hidden="true"></i></summary>
         <ul>
@@ -156,3 +234,11 @@
         </ul>
     </details>
 </div>
+
+@section Scripts {
+    @if (paypalAvailable && !string.IsNullOrWhiteSpace(paypalClientId))
+    {
+        <script defer src="https://www.paypal.com/sdk/js?client-id=@Uri.EscapeDataString(paypalClientId)&amp;currency=@Uri.EscapeDataString(paypalCurrency)&amp;intent=capture&amp;components=buttons"></script>
+        <script src="~/seller/stockmind_seller_center/seller-finance-paypal.js" asp-append-version="true"></script>
+    }
+}

@@ -8,11 +8,11 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#071735">
   <title>Admin Overview | Stock Mind</title>
-  <link rel="stylesheet" href="@Asset("../components/sidebar.css?v=rail-3", "admin/components/sidebar.css?v=rail-3")"><link rel="stylesheet" href="@Asset("dashboard.css", "admin/dashboard/dashboard.css")"><link rel="stylesheet" href="@Asset("../../responsive.css?v=stockmind-design-1", "responsive.css?v=stockmind-design-1")">
+  <link rel="stylesheet" href="@Asset("../components/sidebar.css?v=rail-4", "admin/components/sidebar.css?v=rail-4")"><link rel="stylesheet" href="@Asset("dashboard.css", "admin/dashboard/dashboard.css")"><link rel="stylesheet" href="@Asset("../../responsive.css?v=stockmind-design-1", "responsive.css?v=stockmind-design-1")">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@@1.11.3/font/bootstrap-icons.min.css">
   <link rel="stylesheet" href="@Asset("../components/admin-theme.css", "admin/components/admin-theme.css")">
   <link rel="stylesheet" href="@Asset("financial-overview.css?v=admin-groups-1", "admin/dashboard/financial-overview.css?v=admin-groups-1")">
-  <script src="@Asset("../components/language.js?v=photo-editor-2", "components/language.js?v=photo-editor-2")"></script>
+  <script src="@Asset("../components/language.js?v=admin-icons-1", "components/language.js?v=admin-icons-1")"></script>
 </head>
 <body class="admin-dashboard-page admin-theme">
   <div id="sidebar">@if (Model is not null) { @await Html.PartialAsync("~/Views/Shared/_OriginalAdminSidebar.cshtml", "dashboard") }</div>
@@ -44,7 +44,7 @@
         <section class="financial-group" aria-labelledby="admin-sales-title">
           <div class="financial-group-heading"><span class="financial-group-icon is-blue"><i class="bi bi-receipt-cutoff" aria-hidden="true"></i></span><div><h3 id="admin-sales-title">Sales &amp; settlement</h3><p>Recorded orders and marketplace commission</p></div></div>
           <div class="financial-metrics">
-            <a href="/Orders"><small>Paid store orders <span>Units sold</span></small><strong>@Model.Financial.PaidOrders</strong><em>@Model.Financial.SoldUnits.ToString("N0") <span>Units sold</span></em></a>
+            <a href="/Orders/Index"><small>Paid store orders <span>Units sold</span></small><strong>@Model.Financial.PaidOrders</strong><em>@Model.Financial.SoldUnits.ToString("N0") <span>Units sold</span></em></a>
             <a href="/StoreReports"><small>Net marketplace sales <span>After recorded adjustments</span></small><strong>JOD @Model.Financial.NetMarketplaceSales.ToString("N2")</strong><em>From verified marketplace sales</em></a>
             <a href="/StoreReports"><small>Commission earned · 30% <span>This month</span></small><strong>JOD @Model.Financial.TotalCommission.ToString("N2")</strong><em>JOD @Model.Financial.CurrentMonthCommission.ToString("N2") this month</em></a>
             <a href="/StoreReports"><small>Commission outstanding <span>Collected</span></small><strong>JOD @Model.Financial.OutstandingCommission.ToString("N2")</strong><em>JOD @Model.Financial.CollectedCommission.ToString("N2") collected</em></a>

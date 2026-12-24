@@ -5,11 +5,11 @@ public enum PurchaseSeason { YearRound, Winter, Spring, Summer, Autumn }
 public enum PurchaseFitLevel { Unfavorable, Review, Favorable, Unknown }
 
 public sealed record PurchaseFitFactor(string Label, PurchaseFitLevel Level, string Detail);
-public sealed record PurchaseSubstitute(long ProductId, string Name, int? FreeUnits, int? DeliveredLast30Days);
+public sealed record PurchaseSubstitute(long ProductId, string Name, int? DeliveredLast30Days);
 
 public sealed record PurchaseFit(DateOnly ArrivesOn, DateOnly? NeededBy, PurchaseSeason? TargetSeason,
     DateOnly? SeasonStarts, DateOnly? SeasonEnds, string Location, PurchaseSubstitute? Substitute,
-    bool CustomerAcceptsSubstitute, int? UnitsCoveredByStock, IReadOnlyList<PurchaseFitFactor> Factors)
+    IReadOnlyList<PurchaseFitFactor> Factors)
 {
     public PurchaseMapPoint? MapPoint { get; init; }
     public string? RecordedAddress { get; init; }
@@ -37,7 +37,7 @@ public sealed record FirstPurchaseAssessment(FirstPurchaseOutcome Outcome, int? 
         FirstPurchaseOutcome.Pilot => "Start with a trial order",
         FirstPurchaseOutcome.ValidateDemand => "Wait for more evidence",
         FirstPurchaseOutcome.AvoidOrder => "Do not buy at this price",
-        FirstPurchaseOutcome.HoldTiming => "Wait or change the delivery date",
+        FirstPurchaseOutcome.HoldTiming => "Adjust delivery timing",
         FirstPurchaseOutcome.UseExistingStock => "Use existing stock first",
         FirstPurchaseOutcome.HoldCapital => "Buying budget is insufficient",
         FirstPurchaseOutcome.AvoidRisk => "Check expiry before ordering",
@@ -45,7 +45,7 @@ public sealed record FirstPurchaseAssessment(FirstPurchaseOutcome Outcome, int? 
     } : Outcome switch
     {
         FirstPurchaseOutcome.AvoidOrder => "Do not buy at this price",
-        FirstPurchaseOutcome.HoldTiming => "Wait or change the delivery date",
+        FirstPurchaseOutcome.HoldTiming => "Adjust delivery timing",
         FirstPurchaseOutcome.UseExistingStock => "Use existing stock first",
         FirstPurchaseOutcome.Pilot => "Start with a trial order",
         FirstPurchaseOutcome.Proceed => "Buy the planned quantity",
@@ -63,21 +63,13 @@ public sealed record FirstPurchaseAssessment(FirstPurchaseOutcome Outcome, int? 
         var tooEarly = seasonStart is DateOnly start && arrival < start.AddDays(-MinimumSellingDays);
         var seasonTooShort = seasonEnd is DateOnly end && end.DayNumber - arrival.DayNumber + 1 < MinimumSellingDays;
         var confirmed = form.ConfirmedCustomerUnits.GetValueOrDefault();
-        var freeStock = substitute?.FreeUnits;
-        var stockCoverage = form.CustomerAcceptsSubstitute && confirmed > 0 && freeStock.HasValue
-            ? Math.Min(confirmed, freeStock.Value)
-            : (int?)null;
-        var netConfirmed = confirmed - stockCoverage.GetValueOrDefault();
-        var comparableSales = substitute?.DeliveredLast30Days ?? form.ComparableUnitsSold30Days;
-        var remainingComparable = Math.Max(0, comparableSales.GetValueOrDefault() - freeStock.GetValueOrDefault());
+        var comparableSales = form.ComparableUnitsSold30Days ?? substitute?.DeliveredLast30Days;
+        var netConfirmed = confirmed;
+        var remainingComparable = comparableSales.GetValueOrDefault();
         var profit = form.SellingPrice - form.UnitCost;
         var margin = form.SellingPrice > 0 ? profit / form.SellingPrice * 100 : 0;
-        var enoughExisting = freeStock is > 0 && (confirmed > 0
-            ? stockCoverage == confirmed
-            : remainingComparable == 0);
-
         var fit = new PurchaseFit(arrival, form.NeededBy, form.TargetSellingSeason, seasonStart, seasonEnd,
-            location, substitute, form.CustomerAcceptsSubstitute, stockCoverage,
+            location, substitute,
             [
                 new("Margin", profit <= 0 ? PurchaseFitLevel.Unfavorable : margin < 15 ? PurchaseFitLevel.Review : PurchaseFitLevel.Favorable,
                     $"Gross margin is {margin:N1}% before shipping, fees, discounts and returns. Below 15% calls for a cost check."),
@@ -101,12 +93,6 @@ public sealed record FirstPurchaseAssessment(FirstPurchaseOutcome Outcome, int? 
                         : seasonStart.HasValue ? $"Selling window {seasonStart:dd MMM yyyy} to {seasonEnd:dd MMM yyyy}."
                         : form.TargetSellingSeason == PurchaseSeason.YearRound ? "You selected year-round selling."
                         : "Choose a selling season if the product is seasonal."),
-                new("Stock overlap", enoughExisting ? PurchaseFitLevel.Unfavorable
-                        : freeStock is > 0 ? PurchaseFitLevel.Review
-                        : freeStock.HasValue ? PurchaseFitLevel.Favorable : PurchaseFitLevel.Unknown,
-                    substitute is null ? "No equivalent product was selected for the inventory check."
-                        : freeStock is int stock ? $"{stock:N0} unreserved units of {substitute.Name} in the selected stock scope."
-                        : $"No stock record for {substitute.Name} in the selected stock scope.")
             ]) { MapPoint = mapPoint, RecordedAddress = recordedAddress };
 
         FirstPurchaseAssessment Assess(FirstPurchaseOutcome outcome, int? units, string reason)
@@ -116,10 +102,6 @@ public sealed record FirstPurchaseAssessment(FirstPurchaseOutcome Outcome, int? 
         if (profit <= 0)
             return Assess(FirstPurchaseOutcome.AvoidOrder, 0,
                 "Each sale would leave zero or negative gross profit. Renegotiate the supplier cost or check the selling price.");
-        if (enoughExisting)
-            return Assess(FirstPurchaseOutcome.UseExistingStock, 0, confirmed > 0
-                ? "Unreserved stock of the accepted alternative covers the customer commitments in this scope."
-                : "An equivalent product is already available here. Sell it first and review demand before adding more stock.");
         if (missesDeadline || tooEarly || seasonTooShort)
             return Assess(FirstPurchaseOutcome.HoldTiming, 0, missesDeadline
                 ? "The supplier estimate misses the date this product is needed. Recheck delivery before placing an order."
@@ -137,7 +119,7 @@ public sealed record FirstPurchaseAssessment(FirstPurchaseOutcome Outcome, int? 
                     : "Start with customer commitments still to be filled, up to the quantity in your quote. Check the first batch before buying any extra units.");
         if (remainingComparable > 0)
             return Assess(FirstPurchaseOutcome.Pilot, Math.Min(form.Quantity, Math.Clamp(remainingComparable / 2, 1, 10)),
-                "Start with about half the comparable 30-day sales left after available equivalent stock, up to 10 units and your quoted quantity. Check the supplier minimum and full unit cost.");
+                "Start with about half the comparable product's 30-day sales, up to 10 units and your quoted quantity. Check the full unit cost.");
         return Assess(FirstPurchaseOutcome.ValidateDemand, null,
             "There is too little product-specific demand evidence to justify spending on stock. Ask for a sample or confirm customer interest first.");
     }
@@ -156,13 +138,13 @@ public sealed record FirstPurchaseAssessment(FirstPurchaseOutcome Outcome, int? 
         if (Details?.Evidence.Market.CheaperLot is not null)
             steps.Add("compare", "Compare the listed surplus lot with your quote after delivery and inspection costs.");
         if (Fit?.Substitute is not null)
-            steps.Add("stock", "Verify the alternative's unreserved inventory in your chosen location and check buyer acceptance.");
+            steps.Add("compare", "Check that the selected comparable product is similar enough for its sales history to guide this estimate.");
         if (ConfirmedCustomerUnits is > 0)
             steps.Add("commitments", "Confirm the quantities and expected selling price with the customers who requested this item.");
         else
             steps.Add("interest", "Check whether customers at this location would buy the new item at the expected selling price.");
         if (Outcome is FirstPurchaseOutcome.Pilot or FirstPurchaseOutcome.Proceed)
-            steps.Add("supplier", "Confirm the minimum order quantity and get the delivery date in writing.");
+            steps.Add("supplier", "Confirm the supplier can provide the requested quantity and get the delivery date in writing.");
         return steps;
     }
 

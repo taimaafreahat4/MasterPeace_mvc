@@ -1,0 +1,141 @@
+@using StockMind.Services
+@using System.Globalization
+@model PurchaseAnalysisReport
+@{
+    Layout = "_SellerWorkspace";
+    var arabic = Context.Request.Cookies["stockMindLanguage"] == "ar";
+    var copy = new PurchasePresentation(Model, arabic);
+    string T(string en, string ar) => copy.T(en, ar);
+    ViewData["Title"] = T("Purchase analysis report", "تقرير تحليل الشراء");
+    var id = Model.Analysis.AnalysisId;
+    var snapshot = copy.Snapshot;
+    var checks = copy.Checks();
+    var chartMax = Math.Max(1, Model.SellThrough.Max(s => Math.Abs(s.NetCash)));
+    var outcome = Model.FollowThrough;
+    var remainder = copy.SupportingReasons().Take(3);
+}
+@section Styles { <link rel="stylesheet" href="~/seller/stockmind_seller_center/purchase-analysis.css" asp-append-version="true"> }
+<div class="buy-page buy-v2" dir="@(arabic ? "rtl" : "ltr")" lang="@(arabic ? "ar" : "en")" translate="no" data-quote-report-language="@(arabic ? "ar" : "en")">
+    <header class="buy-hero buy-report-heading">
+        <div><p class="buy-kicker">@T("AI Analysis", "تحليل الشراء")</p><h1>@Model.Analysis.ProductName</h1><p>@T("Review the quote, the recommendation and the evidence before you order.", "راجعي عرض المورّد والتوصية والأدلة قبل الطلب.")</p></div>
+        <a class="sm-btn sm-btn-primary" asp-action="Download" asp-route-id="@id">@T("Download PDF", "تنزيل PDF")</a>
+    </header>
+    <section class="buy-panel buy-block buy-v2-strip">
+        <dl class="buy-v2-data">
+            @foreach (var row in copy.QuoteRows())
+            {
+                <div><dt>@row.Label</dt><dd>@row.Value</dd></div>
+            }
+        </dl>
+        <a class="sm-btn sm-btn-secondary" asp-action="Index" asp-route-analysisId="@id">@T("Edit inputs", "تعديل المدخلات")</a>
+    </section>
+
+    <section class="buy-panel buy-block buy-v2-verdict verdict-@snapshot.Verdict.ToString().ToLowerInvariant()" aria-labelledby="quote-verdict">
+        @if (Model.NeedsRefresh)
+        {
+            <p class="buy-note" role="status">@T("This saved result uses older rules and fields. Review the inputs and run the analysis again for an updated result.", "هذا التحليل المحفوظ يستخدم قواعد وحقولًا قديمة. راجعي المدخلات وأعيدي التحليل للحصول على نتيجة محدثة.")</p>
+        }
+        <p class="buy-kicker">@T("Recommendation", "التوصية")</p>
+        <h2 id="quote-verdict">@copy.Verdict</h2>
+        <p class="buy-v2-reason">@copy.PrimaryReason</p>
+        @if (snapshot.RecommendedUnits > 0)
+        {
+            <p class="buy-v2-order"><strong>@PurchasePresentation.Number(snapshot.RecommendedUnits) @T("units", "قطعة")</strong> <span>@copy.Currency(snapshot.RecommendedCost)</span></p>
+        }
+        else if (snapshot.Verdict == PurchaseVerdict.Wait)
+        {
+            <p class="buy-v2-order">@T("Order by", "اطلبي بحلول") <strong>@copy.Day(snapshot.OrderLaterOn)</strong></p>
+        }
+        <ul class="buy-v2-support">@foreach (var reason in remainder) { <li>@reason</li> }</ul>
+        @if (Model.SmallerQuantity is int smaller)
+        {
+            <a class="sm-btn sm-btn-primary" asp-action="Index" asp-route-analysisId="@id" asp-route-useSuggested="true">@T($"Review with {smaller:N0} units", $"مراجعة {smaller:N0} قطعة")</a>
+        }
+        else
+        {
+            <a class="sm-btn sm-btn-secondary" asp-action="Index" asp-route-analysisId="@id">@T("Edit inputs", "تعديل المدخلات")</a>
+        }
+    </section>
+    <section class="buy-v2-metrics" aria-label="@T("Key figures", "الأرقام الرئيسية")">
+        @foreach (var metric in copy.Metrics())
+        {
+            <div class="buy-panel buy-block"><h2>@metric.Label</h2><strong>@metric.Value</strong><small>@metric.Note</small></div>
+        }
+    </section>
+    <section class="buy-panel buy-block">
+        <h2>@T("Before you buy", "قبل الشراء")</h2>
+        <ul class="buy-v2-check-counts">
+            @foreach (var level in Enum.GetValues<PurchaseFitLevel>())
+            {
+                <li class="buy-fit-status fit-@level.ToString().ToLowerInvariant()">@checks.Count(x => x.Level == level) @copy.Status(level)</li>
+            }
+        </ul>
+        <div class="buy-v2-checks">
+            @foreach (var check in checks)
+            {
+                <details class="buy-details"><summary><span>@check.Label</span><span class="buy-fit-status fit-@check.Level.ToString().ToLowerInvariant()">@copy.Status(check.Level)</span></summary><p>@check.Detail</p></details>
+            }
+        </div>
+    </section>
+    <section class="buy-panel buy-block">
+        <h2>@T("Where the money goes", "تفاصيل تكاليف الطلب")</h2>
+        <dl class="buy-v2-line-items">
+            @foreach (var row in copy.MoneyRows()) { <div><dt>@row.Label</dt><dd>@row.Value</dd></div> }
+        </dl>
+    </section>
+    <section class="buy-panel buy-block">
+        <h2>@T("What if only part of the order sells?", "ماذا لو بعتِ جزءًا من الطلب فقط؟")</h2>
+        <p>@T("Units to recover cost:", "قطع لاسترداد التكلفة:") <strong>@copy.BreakEven</strong></p>
+        <div class="buy-v2-table-wrap" tabindex="0" role="region" aria-label="@T("Sales scenarios", "سيناريوهات البيع")">
+            <table class="buy-v2-table">
+                <thead><tr><th>@T("Share sold", "النسبة المباعة")</th><th>@T("Units sold", "القطع المباعة")</th><th>@T("Units remaining", "القطع المتبقية")</th><th>@T("Cash after order cost", "النقد بعد تكلفة الطلب")</th></tr></thead>
+                <tbody>
+                @foreach (var row in Model.SellThrough)
+                {
+                    var bar = (Math.Abs(row.NetCash) / chartMax * 100).ToString("0.#", CultureInfo.InvariantCulture) + "%";
+                    <tr><th scope="row">@row.Percent%</th><td>@PurchasePresentation.Number(row.Sold)</td><td>@PurchasePresentation.Number(row.Remaining)</td>
+                    <td class="@(row.NetCash < 0 ? "buy-negative" : "buy-positive")"><strong>@copy.Currency(row.NetCash)</strong><div class="buy-v2-bar" aria-hidden="true"><span style="inline-size:@bar"></span></div></td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </section>
+    <section class="buy-panel buy-block">
+        <h2>@T("Evidence used", "الأدلة المستخدمة")</h2>
+        @foreach (var evidence in copy.EvidenceSections())
+        {
+            <details class="buy-details"><summary>@evidence.Heading</summary>
+                <dl class="buy-v2-line-items">@foreach (var row in evidence.Rows)
+                    {
+                        if (row.Label.Length == 0) { <div><dd>@row.Value</dd></div> }
+                        else { <div><dt>@row.Label</dt><dd>@row.Value</dd></div> }
+                    }</dl>
+            </details>
+        }
+        @if (copy.AiExplanation is { } explanation)
+        {
+            <details class="buy-details"><summary>@T("Explanation written with AI", "شرح صيغ بالذكاء الاصطناعي")</summary><p>@explanation</p></details>
+        }
+    </section>
+    <section class="buy-panel buy-block">
+        <h2>@T("Next steps", "الخطوات التالية")</h2>
+        <ul class="buy-v2-support">@foreach (var step in copy.NextSteps()) { <li>@step</li> }</ul>
+        <details class="buy-details" open="@(TempData.Peek("PurchaseOutcomeMessage") is not null)">
+            <summary>@T("Track the actual outcome", "سجّلي نتيجة الشراء الفعلية")</summary>
+            @if (TempData["PurchaseOutcomeMessage"] is string message) { <p role="status">@message</p> }
+            <form class="buy-outcome-form" asp-action="RecordOutcome" asp-route-id="@id" method="post" data-purchase-outcome>
+                <div class="buy-field-grid">
+                    <label>@T("Units bought", "القطع المشتراة") <input name="BoughtUnits" type="number" min="0" max="1000000" step="1" value="@outcome?.BoughtUnits" required></label>
+                    <label>@T("Units sold", "القطع المباعة") <input name="SoldUnits" type="number" min="0" max="1000000" step="1" value="@outcome?.SoldUnits" required></label>
+                    <label>@T("Date bought", "تاريخ الشراء") <input name="PurchasedOn" type="date" value="@outcome?.PurchasedOn?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" max="@ViewBag.OutcomeToday"></label>
+                </div>
+                <button class="sm-btn sm-btn-primary" type="submit">@T("Save outcome", "حفظ النتيجة")</button>
+            </form>
+        </details>
+    </section>
+    <div class="buy-report-heading">
+        <a class="sm-btn sm-btn-secondary" asp-action="Index">@T("New analysis", "تحليل جديد")</a>
+        <a class="sm-btn sm-btn-primary" asp-action="Download" asp-route-id="@id">@T("Download PDF", "تنزيل PDF")</a>
+    </div>
+</div>
+<script src="~/seller/stockmind_seller_center/mvc-analysis.js" defer asp-append-version="true"></script>

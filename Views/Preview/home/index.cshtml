@@ -131,6 +131,25 @@
             </div>
 
 
+            @if (Model is not null)
+            {
+                <div class="home-discover-grid" id="categoriesGrid">
+                    @foreach (var category in Model.Categories.Values.Where(c => MarketplaceCatalog.Find(c.Name)?.Parent is null))
+                    {
+                        <a class="home-discover-category" href="@Url.Action("Index", "Market", new { category = category.Id })#marketplace-categories">
+                            @if (MarketplaceCatalog.Image(category.Name) is { } photo)
+                            {
+                                <img src="@photo" alt="" width="128" height="128" loading="lazy">
+                            }
+                            <strong>@category.Name</strong>
+                            <small><bdi>@category.Listings</bdi> <span>products</span></small>
+                        </a>
+                    }
+                </div>
+                <a class="home-discover-all" href="/Market/Index#marketplace-categories">View all categories <span aria-hidden="true">→</span></a>
+            }
+            else
+            {
             <div class="categories-grid" id="categoriesGrid">
 
 <!-- Clothing -->
@@ -371,6 +390,7 @@
 
             </div>
 
+            }
         </div>
 
     </section>

@@ -27,6 +27,7 @@ if (builder.Configuration.GetValue<bool>("SitePreview"))
 }
 builder.Services.AddControllersWithViews(options => options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
 builder.Services.AddDistributedMemoryCache();
+builder.Services.AddMemoryCache();
 builder.Services.AddSession(options =>
 {
     options.Cookie.Name = "StockMind.GuestCart";
@@ -151,6 +152,89 @@ builder.Services.AddRateLimiter(options =>
 });
 
 var app = builder.Build();
+if (args is ["refresh-catalog-photos"])
+{
+    if (!app.Environment.IsDevelopment()) throw new InvalidOperationException("Local catalog photo refresh requires Development.");
+    await using var scope = app.Services.CreateAsyncScope();
+    var count = await CatalogPhotoRefresh.ApplyAsync(scope.ServiceProvider.GetRequiredService<StockMindDb>(), app.Environment.ContentRootPath);
+    Console.WriteLine($"Updated photographs, names and descriptions for {count} catalog products.");
+    return;
+}
+if (args is ["seed-marketplace"])
+{
+    if (!app.Environment.IsDevelopment()) throw new InvalidOperationException("Demo catalog seeding requires Development.");
+    await using var scope = app.Services.CreateAsyncScope();
+    var result = await MarketplaceDemoCatalog.CreateAsync(scope.ServiceProvider.GetRequiredService<StockMindDb>());
+    Console.WriteLine($"Marketplace demo: added {result.Categories} categories and {result.Products} approved products.");
+    return;
+}
+if (args is ["seed-accessories"])
+{
+    if (!app.Environment.IsDevelopment())
+    {
+        Console.Error.WriteLine("Accessory demo products can only be seeded in Development.");
+        Environment.ExitCode = 1;
+        return;
+    }
+    await using var scope = app.Services.CreateAsyncScope();
+    var db = scope.ServiceProvider.GetRequiredService<StockMindDb>();
+    var sellerId = await db.Products.AsNoTracking()
+        .Where(product => product.Status == "active" && product.ApprovalStatus == "approved"
+            && product.Category.IsActive
+            && (product.Category.CategoryName == "Accessories" || product.Category.CategoryName == "Bags & Accessories")
+            && product.Seller.VerificationStatus == "approved" && product.Seller.User.AccountStatus == "active")
+        .OrderBy(product => product.SellerId)
+        .Select(product => (long?)product.SellerId)
+        .FirstOrDefaultAsync();
+    var moderatorId = await db.Users.AsNoTracking()
+        .Where(user => user.Role.RoleName == "admin" && user.AccountStatus == "active")
+        .OrderBy(user => user.UserId).Select(user => (long?)user.UserId).FirstOrDefaultAsync();
+    if (sellerId is null || moderatorId is null)
+    {
+        Console.Error.WriteLine("An approved accessory store and active admin account are required.");
+        Environment.ExitCode = 1;
+        return;
+    }
+
+    var count = await AccessoryDemoCatalog.CreateAsync(db, sellerId.Value, product =>
+    {
+        var reviewedAt = DateTime.UtcNow;
+        product.ApprovalStatus = "approved";
+        product.Status = "active";
+        product.ReviewedAt = reviewedAt;
+        product.ReviewedByUserId = moderatorId.Value;
+        product.RejectionReason = null;
+        foreach (var listing in product.Listings)
+        {
+            listing.Status = "active";
+            listing.PublishedAt = reviewedAt;
+        }
+        db.ModerationActions.Add(new ModerationAction
+        {
+            ModeratorUserId = moderatorId.Value,
+            ProductId = product.ProductId,
+            ActionType = "approve",
+            Reason = "Approved for the local accessory marketplace demo.",
+            CreatedAt = reviewedAt
+        });
+        db.Notifications.Add(new Notification
+        {
+            UserId = product.Seller.UserId,
+            Title = "Product review",
+            Body = $"{product.ProductName}: approved",
+            NotificationType = "product",
+            CreatedAt = reviewedAt
+        });
+    }, CancellationToken.None);
+    Console.WriteLine(count switch
+    {
+        null => "Accessory demo catalog could not be created.",
+        0 => "The selected accessory store already has its demo catalog.",
+        _ => $"Created and approved {count} accessory products for seller {sellerId}."
+    });
+    Environment.ExitCode = count is null ? 1 : 0;
+    return;
+}
 if(args is ["prepare-delivery"]){
     await using var scope=app.Services.CreateAsyncScope();
     var database=scope.ServiceProvider.GetRequiredService<StockMindDb>();
@@ -168,6 +252,31 @@ if(args is ["prepare-delivery"]){
     await database.Database.ExecuteSqlRawAsync(DeliveryEvidenceGuards.AuditTrigger);
     await database.Database.ExecuteSqlRawAsync(DeliveryEvidenceGuards.OrderTrigger);
     Console.WriteLine("Delivery receipt schema is ready. Other pending migrations were not applied.");
+    return;
+}
+if (args is ["prepare-commission-payments"])
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    var database = scope.ServiceProvider.GetRequiredService<StockMindDb>();
+    const string baseline = "20261218140716_AddDeliveryReceipts";
+    const string migration = "20261222171429_AddSellerCommissionPayPalPayment";
+    var applied = await database.Database.GetAppliedMigrationsAsync();
+    if (!applied.Contains(migration, StringComparer.Ordinal))
+    {
+        var migrator = Microsoft.EntityFrameworkCore.Infrastructure.AccessorExtensions
+            .GetService<Microsoft.EntityFrameworkCore.Migrations.IMigrator>(database);
+        var script = migrator.GenerateScript(baseline, migration);
+        await database.Database.OpenConnectionAsync();
+        try
+        {
+            foreach (var batch in System.Text.RegularExpressions.Regex.Split(script,
+                         @"^\s*GO\s*$", System.Text.RegularExpressions.RegexOptions.Multiline
+                             | System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+                if (!string.IsNullOrWhiteSpace(batch)) await database.Database.ExecuteSqlRawAsync(batch);
+        }
+        finally { await database.Database.CloseConnectionAsync(); }
+    }
+    Console.WriteLine("PayPal commission payment storage is ready. No manual settlement entry is required.");
     return;
 }
 if (args is ["check-email"])
@@ -256,7 +365,9 @@ app.Use(async (context,next) => {
     if(context.Request.Path.StartsWithSegments("/Delivery")||context.Request.Path.StartsWithSegments("/Verify")){
         var nonce=Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(24));
         context.Items["DeliveryCspNonce"]=nonce;
-        var popup=context.Request.Path.Equals("/Delivery/Confirm",StringComparison.OrdinalIgnoreCase) && context.Request.Query["popup"]=="true";
+        var confirmationPath = context.Request.Path.Value?.TrimEnd('/');
+        var popup = string.Equals(confirmationPath, "/Delivery/Confirm", StringComparison.OrdinalIgnoreCase)
+            && bool.TryParse(context.Request.Query["popup"].ToString(), out var popupRequested) && popupRequested;
         if(popup)context.Response.Headers["X-Frame-Options"]="SAMEORIGIN";
         context.Response.Headers["Content-Security-Policy"]=$"default-src 'self'; script-src 'self' 'nonce-{nonce}'; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src 'self' data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors {(popup?"'self'":"'none'")}; base-uri 'self'; form-action 'self'; object-src 'none'";
         context.Response.Headers.CacheControl="no-store";
@@ -274,36 +385,52 @@ app.UseRateLimiter();
 app.UseAuthorization();
 var originalRoutes = new Dictionary<string, string>
 {
+    ["/Buyer"] = "/Buyer/Index",
+    ["/Market"] = "/Market/Index",
+    ["/Cart"] = "/Cart/Index",
+    ["/Orders"] = "/Orders/Index",
+    ["/Seller"] = "/Seller/Index",
+    ["/Admin"] = "/Admin/Index",
+    ["/Settings"] = "/Settings/Index",
+    ["/Profile"] = "/Profile/Index",
+    ["/home/index.html"] = "/Home/Index",
+    ["/home/about.html"] = "/Home/About",
+    ["/home/policies.html"] = "/Home/Policies",
+    ["/home/help.html"] = "/Home/Help",
+    ["/home/contact.html"] = "/Home/Contact",
+    ["/home/feedback.html"] = "/Home/Feedback",
     ["/login/login.html"] = "/Account/Login",
     ["/login/signup.html"] = "/Account/Register",
-    ["/buyer-dashboard/dashboard.html"] = "/Buyer",
-    ["/category/category.html"] = "/Market",
+    ["/buyer-dashboard/dashboard.html"] = "/Buyer/Index",
+    ["/category/category.html"] = "/Market/Index",
     ["/favorite/favorite.html"] = "/Market/Favorites",
-    ["/cart/cart.html"] = "/Cart",
+    ["/cart/cart.html"] = "/Cart/Index",
     ["/checkout/checkout.html"] = "/Cart/Checkout",
     ["/profile/profile.html"] = "/Profile/Edit",
-    ["/settings/settings.html"] = "/Settings",
-    ["/admin/dashboard/dashboard.html"] = "/Admin",
+    ["/settings/settings.html"] = "/Settings/Index",
+    ["/admin/dashboard/dashboard.html"] = "/Admin/Index",
     ["/admin/products/products.html"] = "/Admin/Products",
     ["/admin/users/users.html"] = "/Admin/Users",
     ["/admin/sellers/sellers.html"] = "/Admin/Sellers",
     ["/admin/settings/settings.html"] = "/Admin/Settings",
-    ["/admin/profile/profile.html"] = "/Profile",
-    ["/seller/stockmind_seller_center/dashboard.html"] = "/Seller",
+    ["/admin/messages/messages.html"] = "/Admin/Messages",
+    ["/admin/orders/orders.html"] = "/Orders/AdminList",
+    ["/admin/profile/profile.html"] = "/Profile/Index",
+    ["/seller/stockmind_seller_center/dashboard.html"] = "/Seller/Index",
     ["/seller/stockmind_seller_center/seller-orders.html"] = "/Seller/Sales",
     ["/seller/stockmind_seller_center/inventory.html"] = "/Seller/Listings",
     ["/seller/stockmind_seller_center/marketplace.html"] = "/Seller/Listings",
     ["/seller/stockmind_seller_center/add-product.html"] = "/Seller/Edit",
     ["/seller/stockmind_seller_center/ai-tools.html"] = "/Seller/Tools",
-    ["/seller/stockmind_seller_center/ai-advisor.html"] = "/Purchase",
-    ["/seller/stockmind_seller_center/recommendations.html"] = "/Surplus",
+    ["/seller/stockmind_seller_center/ai-advisor.html"] = "/Purchase/Index",
+    ["/seller/stockmind_seller_center/recommendations.html"] = "/Surplus/Index",
     ["/seller/stockmind_seller_center/subscription.html"] = "/Seller/Plans",
     ["/seller/stockmind_seller_center/subscription-payment.html"] = "/Seller/PlanCheckout",
     ["/seller/stockmind_seller_center/subscription-confirmation.html"] = "/Seller/Plans",
     ["/seller/stockmind_seller_center/store-profile.html"] = "/Seller/StoreProfile"
 };
 foreach (var (original, destination) in originalRoutes)
-    app.MapGet(original, (HttpRequest request) => Results.Redirect(destination + request.QueryString));
+    app.MapGet(original, (HttpRequest request) => Results.Redirect(destination + request.QueryString, permanent: true));
 
 
 app.MapControllerRoute("default", "{controller=Home}/{action=Index}/{id?}");

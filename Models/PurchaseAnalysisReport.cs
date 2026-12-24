@@ -1,5 +1,6 @@
 using StockMind.Models.Database;
 using StockMind.Data;
+using StockMind.Services;
 
 namespace StockMind.Models;
 
@@ -12,18 +13,21 @@ public sealed class PurchaseAnalysisReport(AdvisorAnalysis analysis, PurchaseSce
     public FirstPurchaseAssessment? FirstPurchase => Scenario?.FirstPurchase;
     public PurchaseFit? Fit => FirstPurchase?.Fit;
     public PurchaseDecisionDetails? Details => FirstPurchase?.Details;
+    public PurchaseSnapshot? Snapshot => Details?.Snapshot;
+    public bool NeedsRefresh => Snapshot is { EngineVersion: < PurchaseDecisionEngine.EngineVersion };
     public PurchaseOutcomeLog? FollowThrough => Scenario?.FollowThrough;
     public int? Quantity => Analysis.PurchaseQuantity;
-    public decimal? Cost => Analysis.PurchaseUnitCost;
-    public decimal? Price => Analysis.ExpectedSellingPrice;
+    public decimal? Cost => Snapshot?.Totals.QuotedUnitCost ?? Analysis.PurchaseUnitCost;
+    public decimal? Price => Snapshot?.Totals.QuotedSellingPrice ?? Analysis.ExpectedSellingPrice;
     public decimal? LandedUnitCost => Details?.Economics.LandedUnitCost ?? Cost;
     public decimal? ProceedsPerSale => Details?.Economics.ProceedsPerSale ?? Price;
     public decimal? Investment => Details?.Economics.UpfrontOrderCost ?? Quantity * LandedUnitCost;
-    public decimal? Revenue => Quantity * Price;
-    public decimal? ProfitPerUnit => ProceedsPerSale - LandedUnitCost;
-    public decimal? FullProfit => Quantity * ProfitPerUnit;
-    public decimal? Margin => Price is > 0 ? ProfitPerUnit / Price * 100 : null;
-    public decimal? BreakEven => ProceedsPerSale is > 0 && Investment is decimal amount ? Math.Ceiling(amount / ProceedsPerSale.Value) : null;
+    public decimal? Revenue => Snapshot?.Totals.Revenue ?? Quantity * Price;
+    public decimal? ProfitPerUnit => Snapshot?.Totals.Economics.NetPerUnit ?? (ProceedsPerSale - LandedUnitCost);
+    public decimal? FullProfit => Snapshot?.Totals.FullProfit ?? Quantity * ProfitPerUnit;
+    public decimal? Margin => Snapshot?.Totals.Economics.MarginPercent ?? (Price is > 0 ? ProfitPerUnit / Price * 100 : null);
+    public decimal? BreakEven => Snapshot is { } snapshot ? snapshot.Totals.BreakEven
+        : ProceedsPerSale is > 0 && Investment is decimal amount ? Math.Ceiling(amount / ProceedsPerSale.Value) : null;
     public bool CanRecoverOrderCost => Quantity is > 0 && BreakEven is decimal needed && needed <= Quantity.Value;
     public DemandForecastReport? Forecast => Scenario?.Forecast;
     public bool UsesSimulatedSales => Forecast?.Sku?.StartsWith(RecommendationDemo.SkuPrefix, StringComparison.Ordinal) == true;
@@ -36,7 +40,7 @@ public sealed class PurchaseAnalysisReport(AdvisorAnalysis analysis, PurchaseSce
     public int? SuggestedQuantity => ProfitPerUnit is <= 0 ? 0 : SavedSuggestion;
     public int? SmallerQuantity => Quantity is int planned && SuggestedQuantity is > 0 and <= 100000 && SuggestedQuantity < planned
         ? SuggestedQuantity : null;
-    public decimal? SuggestedInvestment => SuggestedQuantity * LandedUnitCost;
+    public decimal? SuggestedInvestment => Snapshot is { } snapshot ? snapshot.RecommendedCost : SuggestedQuantity * LandedUnitCost;
     public decimal? SuggestedMonths => MonthlySales is > 0 ? (decimal?)SuggestedQuantity / MonthlySales.Value : null;
     public string Decision => FirstPurchase?.Decision ?? (ProfitPerUnit is <= 0 ? "Review your pricing first"
         : SavedSuggestion == 0 ? "Postpone this order"
@@ -69,17 +73,17 @@ public sealed class PurchaseAnalysisReport(AdvisorAnalysis analysis, PurchaseSce
         : Scenario?.NextSteps?.Where(value => !string.IsNullOrWhiteSpace(value)).ToArray() ?? [];
 
     public int? CommittedToNewProduct => FirstPurchase?.ConfirmedCustomerUnits is int confirmed && Quantity is > 0
-        ? Math.Min(Quantity.Value, Math.Max(0, confirmed - (Fit?.UnitsCoveredByStock ?? 0)))
+        ? Math.Min(Quantity.Value, Math.Max(0, confirmed))
         : null;
 
-    public IReadOnlyList<PurchaseSellThrough> SellThrough =>
-        Quantity is > 0 && Investment is decimal investment && ProceedsPerSale is decimal proceeds
+    public IReadOnlyList<PurchaseSellThrough> SellThrough => Snapshot?.Totals.SellThrough ??
+        (Quantity is > 0 && Investment is decimal investment && ProceedsPerSale is decimal proceeds
             ? new[] { 25, 50, 75, 100 }.Select(percent =>
             {
                 var sold = (int)Math.Ceiling(Quantity.Value * percent / 100m);
                 return new PurchaseSellThrough(percent, sold, Quantity.Value - sold, sold * proceeds - investment);
             }).ToArray()
-            : [];
+            : []);
 
     private static string? FirstText(params string?[] values) => values.FirstOrDefault(value =>
         !string.IsNullOrWhiteSpace(value) && !value.Trim().Equals("short action", StringComparison.OrdinalIgnoreCase)

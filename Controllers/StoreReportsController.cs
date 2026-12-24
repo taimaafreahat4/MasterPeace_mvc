@@ -80,6 +80,9 @@ public sealed class StoreReportsController(StockMindDb db, BusinessCalendar cale
         var statementIds = statements.Select(s => s.StatementId).ToArray();
         var settlementRows = await db.SettlementReceipts.AsNoTracking().Where(r => statementIds.Contains(r.StatementId))
             .OrderByDescending(r => r.RecordedAt).ToListAsync();
+        var commissionPayments = await db.CommissionPaymentBatches.AsNoTracking().Where(p => p.SellerId == id
+                && p.CapturedAtUtc >= fromUtc && p.CapturedAtUtc < untilUtc)
+            .OrderByDescending(p => p.CapturedAtUtc).ToListAsync();
         var productIds = entries.Where(e => e.ProductId != null).Select(e => e.ProductId!.Value).Distinct().ToArray();
         var products = await db.Products.AsNoTracking().Where(p => productIds.Contains(p.ProductId))
             .Include(p => p.Category).Include(p => p.Inventory).Include(p => p.ProductImages.Where(i => i.IsPrimary))
@@ -121,7 +124,7 @@ public sealed class StoreReportsController(StockMindDb db, BusinessCalendar cale
             entries.Where(x => x.OrderId != null).Select(x => x.OrderId!.Value).Distinct().Count(),
             entries.Sum(x => x.GrossProductSales), sales, commission, entries.Sum(x => x.SellerEarnings),
             statements.Sum(x => x.OutstandingAmount), aiRevenue, productPerformance, orderPerformance,
-            entries, statements, settlementRows, monthly);
+            entries, statements, settlementRows, commissionPayments, monthly);
         return View("Store", model);
     }
 
@@ -172,33 +175,6 @@ public sealed class StoreReportsController(StockMindDb db, BusinessCalendar cale
             return true;
         });
         return success ? RedirectToAction(nameof(Statement), new { id }) : NotFound();
-    }
-
-    [HttpPost]
-    public async Task<IActionResult> RecordSettlement(long id, decimal amount, string paymentMethod, string? reference, string? notes)
-    {
-        if (amount <= 0 || paymentMethod.Length > 40 || reference?.Length > 180 || notes?.Length > 1000) return BadRequest();
-        await using var transaction = await Commerce.Lock(db);
-        var statement = await db.MonthlyFinancialStatements.SingleOrDefaultAsync(x => x.StatementId == id);
-        if (statement is null) return NotFound();
-        if (statement.FinalizedAt is null) return BadRequest("Finalize the statement before confirming a settlement.");
-        var confirmed = await db.SettlementReceipts.Where(x => x.StatementId == id && x.ReceiptStatus == "Confirmed")
-            .SumAsync(x => (decimal?)x.Amount) ?? 0;
-        if (amount > statement.CommissionAmount - confirmed) return BadRequest("Settlement exceeds the outstanding commission.");
-        var now = DateTime.UtcNow;
-        db.SettlementReceipts.Add(new() { StatementId = id, Amount = amount, PaymentMethod = paymentMethod.Trim(),
-            ExternalReference = reference?.Trim(), Notes = notes?.Trim(), ReceiptStatus = "Confirmed",
-            RecordedByUserId = UserId, RecordedAt = now, ConfirmedByUserId = UserId, ConfirmedAt = now });
-        statement.SettledAmount = confirmed + amount;
-        statement.OutstandingAmount = statement.CommissionAmount - statement.SettledAmount;
-        statement.LastSettlementAt = now;
-        statement.StatementStatus = statement.OutstandingAmount == 0 ? "Settled"
-            : statement.OutstandingAmount < 0 ? "Adjusted" : "Awaiting Settlement";
-        db.AuditLogs.Add(new() { ActorUserId = UserId, EntityName = "MonthlyFinancialStatements",
-            EntityId = id.ToString(CultureInfo.InvariantCulture), ActionName = "settlement-confirmed" });
-        await db.SaveChangesAsync();
-        await transaction.CommitAsync();
-        return RedirectToAction(nameof(Statement), new { id });
     }
 
     [HttpPost]

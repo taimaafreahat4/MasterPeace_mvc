@@ -16,6 +16,8 @@
 .df-simple-results .df-verdict{grid-column:1/-1}
 .df-simple-results .df-verdict .df-status{margin:12px 0}
 .df-simple .df-history-chart .df-chart-scroll{margin-top:16px;direction:ltr}
+.df-forecast-reading{background:#f4efff;border:1px solid #e3d7ff;border-radius:12px;padding:8px 16px;margin-top:16px;line-height:1.8}
+.df-forecast-reading strong{color:#47278f}
 .df-simple .df-history-chart .df-chart-scroll svg{min-width:360px;width:100%}
 .df-simple .df-big{font-size:clamp(2.8rem,5.5vw,5rem);line-height:1.15;letter-spacing:-.04em;margin:5px 0}
 .df-big small{font-size:.38em;letter-spacing:normal;color:var(--df-muted)}

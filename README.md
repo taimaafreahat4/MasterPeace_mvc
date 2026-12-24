@@ -60,19 +60,38 @@ Recommendations support the merchant's decision. Calculated figures and their in
 
 ## How a decision becomes an action
 
-```text
-Supplier quote or sales records
-            ↓
-Cost, margin, demand and availability calculations
-            ↓
-AI-supported explanation or suggestion
-            ↓
-Merchant reviews and decides
-            ↓
-Listing, purchase plan, bundle or stock action
-```
+![Animated StockMind loop: Discover, Analyze, Decide, Act and Learn](docs/media/stockmind_decision_loop.gif)
 
 Core commerce rules, stock reservations and payment verification run on the server. AI assists with explanation, discovery and suggestions; it does not replace those checks.
+
+## System diagrams
+
+### Architecture
+
+```mermaid
+flowchart LR
+    Buyer[Buyer] --> MVC[ASP.NET Core MVC]
+    Seller[Seller] --> MVC
+    Admin[Administrator] --> MVC
+    MVC --> Services[Business services]
+    Services --> DB[(SQL Server)]
+    Services --> AI[Configured AI providers]
+    Services --> Payments[Payment and email providers]
+```
+
+### New product purchase analysis
+
+```mermaid
+flowchart TD
+    Input[Product details and supplier quote] --> Cost[Calculate landed cost and margin]
+    Input --> Demand[Review entered demand and selling window]
+    Cost --> Rules[Check profit, timing, demand and budget]
+    Demand --> Rules
+    Rules --> Report[Explained recommendation and calculations]
+    Report --> Decision[Merchant decides whether and how much to buy]
+```
+
+The purchase analysis uses the proposed product's inputs and demand evidence. Existing store or category stock is not an input to its recommendation. Inventory records remain relevant to separate surplus and forecasting workflows.
 
 ## Technology and project structure
 

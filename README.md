@@ -7,7 +7,7 @@
 
 [![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/) ![ASP.NET Core MVC](https://img.shields.io/badge/ASP.NET_Core-MVC-512BD4) ![SQL Server](https://img.shields.io/badge/SQL_Server-Database-CC2927)
 
-![StockMind home page](docs/media/home.png)
+[![Watch the StockMind website walkthrough](docs/media/stockmind-home-tour.gif)](docs/media/stockmind-home-tour.mp4)
 
 **Project files:** [Latest project documentation](docs/final-document-stockmind.docx) · [Presentation](docs/StockMind_Project_Presentation_English_Professional_Complete.pptx)
 

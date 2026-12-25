@@ -58,9 +58,11 @@ Recommendations support the merchant's decision. Calculated figures and their in
 | Bundle review | AI assistant |
 | <img src="docs/media/bundle_review.png" alt="Seller reviewing the products and price in a bundle" width="500"> | <img src="docs/media/chatbot.png" alt="StockMind assistant answering a user question" width="500"> |
 
+The seller cards are an overview of available tools. Purchase analysis uses the proposed product's quote and demand evidence; existing store stock does not decide whether to buy. The forecast compares available stock with its sales estimate separately.
+
 ## How a decision becomes an action
 
-![Animated StockMind loop: Discover, Analyze, Decide, Act and Learn](docs/media/stockmind_decision_loop.gif)
+![Animated StockMind seller workflows: purchase decision and demand forecast](docs/media/stockmind_seller_ai_workflow.gif)
 
 Core commerce rules, stock reservations and payment verification run on the server. AI assists with explanation, discovery and suggestions; it does not replace those checks.
 
@@ -79,19 +81,31 @@ flowchart LR
     Services --> Payments[Payment and email providers]
 ```
 
-### New product purchase analysis
+### Seller purchase analysis and forecast
 
 ```mermaid
-flowchart TD
-    Input[Product details and supplier quote] --> Cost[Calculate landed cost and margin]
-    Input --> Demand[Review entered demand and selling window]
-    Cost --> Rules[Check profit, timing, demand and budget]
-    Demand --> Rules
-    Rules --> Report[Explained recommendation and calculations]
-    Report --> Decision[Merchant decides whether and how much to buy]
+flowchart LR
+    subgraph Purchase["New-product purchase decision"]
+        Quote["Supplier quote, quantity, selling price"] --> Economics["Landed cost, profit and margin"]
+        Evidence["Comparable sales, equivalent-product sales, traffic, or confirmed demand"] --> Policy["Deterministic purchase policy"]
+        Economics --> Policy
+        Timing["Lead time, season, shelf life"] --> Policy
+        Budget["Optional budget"] --> Policy
+        Policy --> Verdict["Buy · buy a smaller trial · wait · do not buy"]
+        Policy -. "calculated reason only" .-> Gemini["Optional Gemini wording"]
+    end
+    subgraph Forecast["Demand forecast"]
+        Sales["Delivered-order history"] --> Math["Backtested statistical forecast"]
+        Factors["Supported trend, weekday, seasonality and stock-out factors"] --> Math
+        Math --> Plan["7 / 30 / 60 / 90 days and 12 monthly totals"]
+        Math -. "optional PDF narrative" .-> Qwen["Local Qwen through Ollama"]
+    end
+    Stock["Current store stock"] -. "separate comparison only" .-> Coverage["Forecast stock coverage"]
 ```
 
-The purchase analysis uses the proposed product's inputs and demand evidence. Existing store or category stock is not an input to its recommendation. Inventory records remain relevant to separate surplus and forecasting workflows.
+Purchase analysis is driven by the proposed product's quote, entered demand evidence, and selling constraints. Existing store, branch, category, and equivalent-product stock quantities do not enter the recommendation. Gemini only paraphrases the rule engine's reason; it cannot change the decision, suggested quantity, or financial figures.
+
+The forecast calculates expected sales from delivered history. The page compares current free stock separately; changing that quantity does not change expected demand. It uses up to 365 days of local history and needs at least 28 days of history plus 10 delivered units in the last 90 days for a product-specific estimate. It reports whole-unit demand for 7, 30, 60, and 90 days and for each of the next 12 full calendar months. Trend, weekday, and monthly seasonality are applied only when the recorded data supports them. Stock-out adjustment requires complete historical availability. Holidays and promotions are not applied without verified event history. Local Qwen can add qualitative context to the downloadable forecast PDF; the application-generated forecast values stay authoritative.
 
 ## Technology and project structure
 

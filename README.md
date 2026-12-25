@@ -9,6 +9,8 @@
 
 ![StockMind home page](docs/media/home.png)
 
+**Project files:** [Latest project documentation](docs/final-document-stockmind.docx) · [Presentation](docs/StockMind_Project_Presentation_English_Professional_Complete.pptx)
+
 ## What StockMind does
 
 StockMind connects a multi-seller marketplace with tools for buying, inventory and sales planning.
@@ -93,9 +95,3 @@ dotnet run --project .\StockMind.csproj --launch-profile "Preview (no database)"
 
 For database setup, provider configuration and deployment details, see [Customer AI setup](CUSTOMER_AI_SETUP.md) and the [project documentation](docs/final-document-stockmind.docx).
 
-## Project files
-
-- [Project documentation](docs/final-document-stockmind.docx)
-- [Project presentation](docs/StockMind_Project_Presentation_English_Professional_Complete.pptx)
-- [Catalog photography notes](docs/catalog-photography.md)
-- [Repository](https://github.com/taimaafreahat4/MasterPeace_mvc)

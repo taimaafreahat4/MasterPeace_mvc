@@ -39,6 +39,51 @@ StockMind connects a multi-seller marketplace with tools for buying, inventory a
 | --- | --- |
 | <img src="docs/media/bundle_review.png" alt="Seller bundle review" width="520"> | <img src="docs/media/chatbot.png" alt="StockMind AI assistant" width="520"> |
 
+## User flow: website login
+
+The login checks the submitted credentials on the server. Invalid details show an error and let the visitor retry or reset the password. Valid details open the workspace for that account's role.
+
+```mermaid
+flowchart LR
+    Start([Open StockMind]) --> Login[Open the login page]
+    Login --> Enter[Enter email and password]
+    Enter --> Check[Server checks credentials]
+    Check --> Valid{Credentials valid?}
+    Valid -->|No| Failed[Show login error]
+    Failed --> Retry{Try again or reset password?}
+    Retry -->|Try again| Login
+    Retry -->|Reset password| Reset[Request a secure reset link]
+    Valid -->|Yes| Role{Account role}
+    Role --> Buyer[Buyer workspace]
+    Role --> Seller[Seller workspace]
+    Role --> Admin[Admin console]
+```
+
+## User flow: buyer purchase and delivery
+
+After signing in or registering as a buyer, the customer can browse offers, add products to the cart, pay at checkout, and follow the order until it arrives.
+
+```mermaid
+flowchart LR
+    Visit([Visit StockMind]) --> Account{Have an account?}
+    Account -->|No| Register[Register as a buyer]
+    Account -->|Yes| SignIn[Sign in]
+    Register --> Browse[Browse the marketplace]
+    SignIn --> Browse
+    Browse --> Product[Choose a product and quantity]
+    Product --> Cart[Add it to the cart]
+    Cart --> Review[Review cart and delivery details]
+    Review --> Pay[Complete checkout and payment]
+    Pay --> Paid{Payment successful?}
+    Paid -->|No| Retry[Review details or retry payment]
+    Retry --> Pay
+    Paid -->|Yes| Confirmed[Order confirmed]
+    Confirmed --> Prepare[Seller prepares the order]
+    Prepare --> Shipped[Order is shipped]
+    Shipped --> Delivered[Order is delivered]
+    Delivered --> Received([Buyer receives the goods])
+```
+
 ## How seller decisions work
 
 ![Animated purchase and demand forecast workflows](docs/media/stockmind_seller_ai_workflow.gif)

@@ -12,21 +12,32 @@ public sealed class DemandForecastPdfService
     private const string Purple = "#6134CB";
     private const string Border = "#E5DFF1";
     private const string Pale = "#F7F4FF";
+    private const string Positive = "#167657";
+    private const string Negative = "#A22C48";
+    private static readonly Lazy<byte[]> BrandWordmark = new(() => File.ReadAllBytes(
+        Path.Combine(AppContext.BaseDirectory, "App_Data", "Branding", "stockmind-wordmark.png")));
+    private static readonly Lazy<bool> ArabicFontReady = new(() =>
+    {
+        using var stream = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "App_Data", "Fonts", "NotoNaskhArabic-Regular.ttf"));
+        QuestPDF.Drawing.FontManager.RegisterFontFromStream(stream);
+        return true;
+    });
 
     public byte[] Create(DemandForecastReport report, string storeName,
         DemandForecastAiInsight? insight, string aiStatus, string modelName)
     {
+        _ = ArabicFontReady.Value;
         return Document.Create(document => document.Page(page =>
         {
             page.Size(PageSizes.A4);
             page.MarginHorizontal(38);
             page.MarginVertical(32);
-            page.DefaultTextStyle(style => style.FontFamily("Lato").FontSize(9).FontColor(Navy));
+            page.DefaultTextStyle(style => style.FontFamily("Lato", "Noto Naskh Arabic").FontSize(9).FontColor(Navy));
             page.Header().Element(container => Header(container, storeName, report));
             page.Content().Element(container => Content(container, report, insight, aiStatus, modelName));
             page.Footer().PaddingTop(8).BorderTop(1).BorderColor(Border).Row(row =>
             {
-                row.RelativeItem().Text("STOCK MIND  ·  Seller demand report").FontSize(8).FontColor(Muted);
+                row.RelativeItem().Text("StockMind  ·  Seller demand report").FontSize(8).FontColor(Muted);
                 row.AutoItem().Text(text =>
                 {
                     text.Span("Page ").FontSize(8).FontColor(Muted);
@@ -42,13 +53,11 @@ public sealed class DemandForecastPdfService
     {
         container.PaddingBottom(10).BorderBottom(1).BorderColor(Border).Row(row =>
         {
-            row.ConstantItem(34).Height(34).Background(Purple).AlignCenter().AlignMiddle()
-                .Text("S").FontSize(21).Bold().FontColor(Colors.White);
+            row.ConstantItem(150).Height(31).AlignMiddle().Image(BrandWordmark.Value).FitWidth();
             row.RelativeItem().PaddingLeft(10).Column(column =>
             {
-                column.Item().Text("Stock Mind").FontSize(14).Bold().FontColor(Navy);
                 column.Item().Text(string.IsNullOrWhiteSpace(storeName) ? "Seller forecast report" : storeName)
-                    .FontSize(8).FontColor(Muted);
+                    .FontSize(9).Bold().FontColor(Navy);
             });
             row.AutoItem().AlignRight().Column(column =>
             {
@@ -72,21 +81,16 @@ public sealed class DemandForecastPdfService
                 title.Item().Text(report.ProductName).FontSize(22).Bold().FontColor(Navy);
                 title.Item().Text($"{report.Category}  ·  {report.ScopeName}  ·  {report.HorizonDays}-day planning horizon")
                     .FontSize(9).FontColor(Muted);
-                title.Item().Text($"Sales window: {report.WindowStartUtc:dd MMM yyyy} to {report.RefreshedAtUtc:dd MMM yyyy} UTC")
+                title.Item().Text($"Sales window: up to 365 days of Jordan-local delivered sales, ending {report.RefreshedAtUtc:dd MMM yyyy}")
                     .FontSize(8).FontColor(Muted);
             });
-
-            if (planning.UsesSimulatedSales)
-                column.Item().Background(Pale).Padding(8).Text("Sales data note. This forecast uses simulated deliveries for testing.")
-                    .FontSize(8).FontColor(Muted);
 
             column.Item().Row(row =>
             {
                 row.Spacing(8);
-                Metric(row.RelativeItem(), "Low", Units(selected.Low), "Slower pace");
-                Metric(row.RelativeItem(), "Expected", Units(selected.Expected), "Recent pace");
-                Metric(row.RelativeItem(), "High", Units(selected.High), "Faster pace");
+                Metric(row.RelativeItem(), "Expected demand", Units(selected.Expected), "Rounded whole-unit estimate");
                 Metric(row.RelativeItem(), "Free stock now", Units(planning.FreeStock), selected.Coverage);
+                Metric(row.RelativeItem(), "Forecast period", $"{report.HorizonDays} days", "Selected horizon");
             });
 
             var graphCaption = report.HasSalesEvidence
@@ -97,46 +101,87 @@ public sealed class DemandForecastPdfService
 
             column.Item().Row(row =>
             {
-                row.Spacing(9);
-                row.RelativeItem().Element(section => SectionBox(section, "Will my stock be enough?", body =>
+                if (selected.Expected is int expected)
                 {
-                    body.Item().Text($"{Units(report.Available)} on hand  /  {Units(report.Reserved)} reserved").FontSize(8.5f);
-                    body.Item().Text($"{Units(planning.FreeStock)} free now  /  {Units(report.Incoming)} incoming").FontSize(8.5f).Bold();
-                    body.Item().Text(planning.StockSummary).FontSize(8).FontColor(Muted);
-                }));
-                row.RelativeItem().Element(section => SectionBox(section, "Where this forecast comes from", body =>
+                    var covered = planning.FreeStock >= expected;
+                    var difference = Math.Abs(planning.FreeStock - expected);
+                    body.Item().Background(covered ? "#E5F7EE" : "#FFEBEC").Padding(9)
+                        .Text(covered
+                            ? $"Stock is enough for this period. About {difference:N0} units should remain after expected sales."
+                            : $"Stock may not cover expected sales. You may need about {difference:N0} more units.")
+                        .FontSize(9).Bold().FontColor(covered ? Positive : Negative);
+                    body.Item().PaddingTop(7).Row(row =>
+                    {
+                        row.Spacing(8);
+                        Metric(row.RelativeItem(), "Available to sell", Units(planning.FreeStock), "After reserved stock");
+                        Metric(row.RelativeItem(), "Expected sales", Units(expected), $"Next {report.HorizonDays} days");
+                        Metric(row.RelativeItem(), covered ? "Estimated stock left" : "Estimated shortage",
+                            Units(difference), covered ? "If sales match the estimate" : "To cover the estimate");
+                    });
+                    body.Item().PaddingTop(5).Text($"On hand: {Units(report.Available)}  ·  Reserved: {Units(report.Reserved)}  ·  Incoming: {Units(report.Incoming)}")
+                        .FontSize(8).FontColor(Muted);
+                }
+                else
                 {
-                    body.Item().Text($"{planning.PeriodsWithSales} of {report.SalesHistory.Count} six-day periods had delivered sales.").FontSize(8.5f);
-                    body.Item().Text(report.SalesDateBasis).FontSize(8).FontColor(Muted);
-                    body.Item().Text(report.EvidenceMessage).FontSize(8).FontColor(Muted);
+                    body.Item().Text("There is not enough recorded sales history to estimate demand yet.").FontSize(9).FontColor(Muted);
+                    body.Item().Text($"Available to sell: {Units(planning.FreeStock)}. Keep recording delivered orders and review this report again later.")
+                        .FontSize(8.5f).FontColor(Navy);
+                }
+            }));
+
+            var graphCaption = report.Statistics is { } statistics
+                ? $"{statistics.Model} model. {statistics.Confidence} confidence. Backtest error: {(statistics.Wape is double w ? w.ToString("P0") : "not available")}. The chart shows whole-unit sales estimates for each of the next twelve full calendar months."
+                : "An estimate requires at least 28 days of history and 10 delivered units in 90 days.";
+            if (report.Statistics is not null)
+                ChartSection(column, "Monthly sales forecast · next 12 months", graphCaption,
+                    DemandForecastChartBuilder.ForecastTimeline(report));
+            else
+                column.Item().Text(graphCaption).FontSize(8).FontColor(Muted);
+
+            if (report.Statistics is { } forecastStats)
+            {
+                column.Item().Element(section => SectionBox(section, "What is driving this forecast?", body =>
+                {
+                    body.Item().Text($"Model: {forecastStats.Model}  ·  Data quality: {forecastStats.Confidence}  ·  History: {forecastStats.History.Count} days")
+                        .FontSize(8).FontColor(Muted);
+                    if (forecastStats.Wape is double error)
+                        body.Item().Text($"Backtest error: {error:P0}. This measures how far earlier estimates were from recorded sales.")
+                            .FontSize(8).FontColor(Muted);
+                    foreach (var driver in forecastStats.Drivers)
+                    {
+                        body.Item().Row(row =>
+                        {
+                            row.RelativeItem().Text(driver.Name).FontSize(8.5f).Bold().FontColor(Navy);
+                            row.AutoItem().Text(driver.Applied ? "Included" : "Not applied").FontSize(7.5f)
+                                .Bold().FontColor(driver.Applied ? Positive : Muted);
+                        });
+                        body.Item().Text(driver.Detail).FontSize(8).FontColor(Muted);
+                    }
+                    body.Item().Text($"Data source: {report.SalesDateBasis}. {report.EvidenceMessage}").FontSize(8).FontColor(Muted);
                 }));
-            });
+            }
 
             column.Item().Element(section => SectionBox(section, "The same product over other periods", body =>
             {
-                body.Item().Text("Stock coverage compares each scenario with free stock today.").FontSize(8).FontColor(Muted);
+                body.Item().Text("Each whole-unit estimate is compared with free stock today.").FontSize(8).FontColor(Muted);
                 body.Item().Table(table =>
                 {
                     table.ColumnsDefinition(columns =>
                     {
                         columns.RelativeColumn(1.2f);
                         columns.RelativeColumn();
-                        columns.RelativeColumn();
-                        columns.RelativeColumn();
                         columns.RelativeColumn(1.65f);
                     });
                     table.Header(header =>
                     {
-                        foreach (var label in new[] { "Period", "Low", "Expected", "High", "Stock coverage now" })
+                        foreach (var label in new[] { "Period", "Expected units", "Stock coverage now" })
                             TableHeader(header.Cell(), label);
                     });
                     foreach (var item in planning.Horizons)
                     {
                         var active = report.HorizonDays == item.Days;
                         TableCell(table.Cell(), $"{item.Days} days", active);
-                        TableCell(table.Cell(), Value(item.Low), active);
                         TableCell(table.Cell(), Value(item.Expected), active);
-                        TableCell(table.Cell(), Value(item.High), active);
                         TableCell(table.Cell(), item.Coverage, active);
                     }
                 });

@@ -152,7 +152,7 @@ for(var k=0;k<5;k++){var bs=new THREE.Mesh(new THREE.SphereGeometry(.45,10,8),M(
 for(var k2=0;k2<3;k2++){var cn2=new THREE.Mesh(new THREE.ConeGeometry(.22,.6,10),M(0xff7a1a,0,.6));cn2.position.set(-12+k2*.9,.3,12);scene.add(cn2)}
 [26,29.5].forEach(function(R,i){var lp2=new THREE.Mesh(new THREE.TorusGeometry(R,.07,6,140,Math.PI*1.1),i?MB(0x7C3AED,.5):neon);lp2.rotation.x=Math.PI/2;lp2.position.set(14,.05,2);scene.add(lp2)});
 var skyCube=new THREE.Mesh(BOX,M(0x6355c4,.3,.3,0x3d3399));skyCube.scale.setScalar(2.6);skyCube.position.set(2,21,-2);skyCube.add(new THREE.LineSegments(new THREE.EdgesGeometry(BOX),new THREE.LineBasicMaterial({color:0xc4b5fd})));scene.add(skyCube);
-var logoMap=new THREE.TextureLoader().load("../components/logo.png");logoMap.encoding=THREE.sRGBEncoding;
+var logoMap=new THREE.TextureLoader().load("../components/stockmind-symbol.png?v=transparent-logo-2");logoMap.encoding=THREE.sRGBEncoding;
 var logoPlate=new THREE.Mesh(new THREE.PlaneGeometry(.58,.58),new THREE.MeshBasicMaterial({map:logoMap,transparent:true,depthWrite:false}));
 logoPlate.position.z=.505;skyCube.add(logoPlate);
 var SN=260,sa=new Float32Array(SN*3);for(var s=0;s<SN;s++){var th=r()*Math.PI*2,ph=.15+r()*1.2;sa[s*3]=Math.cos(th)*Math.sin(ph)*160;sa[s*3+1]=Math.cos(ph)*160;sa[s*3+2]=Math.sin(th)*Math.sin(ph)*160-30}

@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="@Asset("login.css?v=auth-3", "login/login.css?v=auth-3")">
+<link rel="stylesheet" href="@Asset("login.css?v=transparent-logo-2", "login/login.css?v=transparent-logo-2")">
     <link rel="stylesheet" href="@Asset("../responsive.css?v=stockmind-design-1", "responsive.css?v=stockmind-design-1")">
     @if (Model is not null) { <link rel="stylesheet" href="@Asset("google-account.css", "login/google-account.css")"> }
 </head>
@@ -66,10 +66,7 @@ else
 {
 <header class="topbar">
     <a href="../home/index.html" class="brand">
-        <span class="brand-ico">
-            <img src="@Asset("../components/logo.png", "components/logo.png")" alt="">
-        </span>
-        <span>Stock <b>Mind</b></span>
+        <img class="brand-wordmark" src="@Asset("../components/stockmind-wordmark.png?v=transparent-logo-2", "components/stockmind-wordmark.png?v=transparent-logo-2")" alt="StockMind.">
     </a>
 
     <a href="../home/index.html" class="back">
@@ -241,7 +238,7 @@ else
 
 @if (Model is not null)
 {
-    <script src="@Asset("../components/navbar.js?v=nav-language-2", "components/navbar.js?v=nav-language-2")"></script>
+    <script src="@Asset("../components/navbar.js?v=transparent-logo-2", "components/navbar.js?v=transparent-logo-2")"></script>
     <script>initStockMindNavbar();</script>
 }
 

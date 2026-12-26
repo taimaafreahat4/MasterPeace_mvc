@@ -5,7 +5,7 @@
 
 const USER_KEY = "stockMindUser";
 const ACCOUNT_KEY = "stockMindAccount";
-const DEFAULT_AVATAR = "../components/logo.png";
+const DEFAULT_AVATAR = "../components/stockmind-symbol.png?v=transparent-logo-2";
 
 let currentUser = null;
 let currentAccount = null;

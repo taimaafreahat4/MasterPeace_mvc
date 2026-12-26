@@ -35,9 +35,9 @@ public sealed class PurchaseAnalysisPdfService
             page.DefaultTextStyle(style => style.FontFamily("Lato").FontSize(9.5f).FontColor(Ink));
             page.Header().PaddingBottom(11).BorderBottom(1).BorderColor(Border).Row(row =>
             {
-                row.RelativeItem().Column(column =>
+                row.ConstantItem(150).Height(31).AlignMiddle().Image(BrandWordmark.Value).FitWidth();
+                row.RelativeItem().PaddingLeft(10).Column(column =>
                 {
-                    column.Item().Text("Stock Mind").FontSize(16).Bold().FontColor(Purple);
                     column.Item().Text(Empty(storeName, "Seller workspace")).FontColor(Muted);
                 });
                 row.AutoItem().AlignRight().Column(column =>
@@ -186,7 +186,7 @@ public sealed class PurchaseAnalysisPdfService
             });
             page.Footer().PaddingTop(7).BorderTop(1).BorderColor(Border).Row(row =>
             {
-                row.RelativeItem().Text("Stock Mind  /  Private seller report").FontSize(8).FontColor(Muted);
+                row.RelativeItem().Text("StockMind  /  Private seller report").FontSize(8).FontColor(Muted);
                 row.AutoItem().Text(text =>
                 {
                     text.Span("Page ");

@@ -4,6 +4,8 @@
 @{
     Layout = "_SellerWorkspace";
     ViewData["Title"] = "AI Analysis";
+    var ar = Context.Request.Cookies["stockMindLanguage"] == "ar";
+    string T(string en, string arabic) => ar ? arabic : en;
     var history = (IEnumerable<SellerAnalysisSummary>)ViewBag.History;
     var locations = (IReadOnlyList<PurchaseLocationOption>)ViewBag.Locations;
     var selectedLocation = locations.FirstOrDefault(location => location.Id == Model.LocationId);
@@ -20,7 +22,7 @@
     <header class="buy-hero">
         <p class="buy-kicker">AI Analysis</p>
         <h1>Should I buy this new product?</h1>
-        <p>Check whether a new product is worth stocking. Compare the supplier quote with your selling window, customer demand, and similar stock at the location that would sell it.</p>
+        <p>Check whether a new product is worth buying using its costs, expected demand, selling window and delivery timing.</p>
     </header>
 
     <form id="purchase-form" class="buy-form" asp-action="Index" method="post" enctype="multipart/form-data"
@@ -117,6 +119,10 @@
                         </dialog>
                         <p class="buy-photo__status" role="status" aria-live="polite" data-photo-status></p>
                     </section>
+                    <fieldset class="buy-demand-inputs"><legend>@T("Product timing", "طبيعة المنتج")</legend>
+                        <label><input asp-for="SeasonalProduct" type="checkbox"> @T("Seasonal product", "منتج موسمي")</label>
+                        <label><input asp-for="ProductExpires" type="checkbox"> @T("Product expires", "منتج له صلاحية")</label>
+                    </fieldset>
                     <fieldset class="buy-demand-inputs">
                         <legend>Costs after the supplier price</legend>
                         <p>Enter inbound shipping as one total for the entire shipment. Stock Mind divides it by the planned quantity when estimating a per-unit cost. Leave optional costs empty only when they do not apply.</p>
@@ -284,3 +290,16 @@
 </div>
 <script defer src="~/seller/stockmind_seller_center/mvc-analysis.js" asp-append-version="true"></script>
 <script defer src="~/seller/stockmind_seller_center/product-photo.js" asp-append-version="true"></script>
+
+<script>
+(() => {
+ const form=document.getElementById('purchase-form');
+ const sync=()=>{
+   const seasonal=form.querySelector('[name="SeasonalProduct"]').checked;
+   ['TargetSellingSeason','NeededBy'].forEach(n=>form.querySelector('[name="'+n+'"]').required=seasonal);
+   form.querySelector('[name="Planning.ShelfDaysOnArrival"]').required=form.querySelector('[name="ProductExpires"]').checked;
+   form.querySelector('[name="Planning.PaymentDelayDays"]').disabled=form.querySelector('[name="Planning.PaymentTerms"]').value==='Advance';
+ };
+ form.addEventListener('change',sync);sync();
+})();
+</script>

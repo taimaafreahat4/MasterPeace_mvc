@@ -22,6 +22,9 @@ public sealed record DemandForecastReport(
     IReadOnlyList<DemandForecastHistoryPoint> SalesHistory)
 {
     public bool IncludesTestDeliveries { get; init; }
+    public StockMind.Services.ForecastStatisticalResult? Statistics { get; init; }
+    public StockMind.Services.ForecastFactorSelection? SelectedFactors { get; init; }
+    public bool IsSimilarItemEstimate { get; init; }
 }
 
 public sealed record SellerProductOption(long ProductId, string Name, string? Sku, int CategoryId, string Category);

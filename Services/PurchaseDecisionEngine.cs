@@ -13,7 +13,7 @@ public static class PurchaseDecisionEngine
     public const int EngineVersion = 3;
 
     public static FirstPurchaseAssessment Evaluate(PurchaseForm quote, DateOnly today, string location,
-        PurchaseSubstitute? substitute, PurchaseMapPoint? point, string? address, PurchaseEvidenceSnapshot evidence)
+        PurchaseSubstitute? substitute, PurchaseMapPoint? point, string? address, PurchaseEvidenceSnapshot evidence, PurchaseDecisionOptions? options = null)
     {
         var input = quote.Planning;
         var online = input.Channel == PurchaseChannel.StockMind;

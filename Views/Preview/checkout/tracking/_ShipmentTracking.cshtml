@@ -12,7 +12,7 @@
             entry.EventDescription == "Order received" ? Model.CreatedAt : entry.OccurredAt))
         .OrderByDescending(entry => entry.OccurredAt).ThenByDescending(entry => entry.EventId).ToList();
 }
-<header class="tracking-header" data-order-refresh-complete="@(orderState is "delivered" or "cancelled" ? "true" : null)">
+<header class="tracking-header" data-order-status="@orderState" data-order-refresh-complete="@(orderState is "delivered" or "cancelled" ? "true" : null)">
     <div>
         <h1 class="keep-ui-type">Track your order</h1>
         <p>Follow your shipment from confirmation to delivery.</p>

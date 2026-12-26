@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="@Asset("signup.css", "login/signup.css")">
+<link rel="stylesheet" href="@Asset("signup.css?v=transparent-logo-2", "login/signup.css?v=transparent-logo-2")">
     <link rel="stylesheet" href="@Asset("../responsive.css?v=stockmind-design-1", "responsive.css?v=stockmind-design-1")">
     @if (Model is not null) { <link rel="stylesheet" href="@Asset("google-account.css", "login/google-account.css")"> }
 </head>
@@ -40,10 +40,7 @@ else
 {
 <header class="topbar">
     <a href="../home/index.html" class="brand">
-        <span class="brand-ico">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>
-        </span>
-        <span>Stock <b>Mind</b></span>
+        <img class="brand-wordmark" src="@Asset("../components/stockmind-wordmark.png?v=transparent-logo-2", "components/stockmind-wordmark.png?v=transparent-logo-2")" alt="StockMind.">
     </a>
 
     <a href="../home/index.html" class="back">
@@ -209,7 +206,7 @@ else
 <script src="https://unpkg.com/lucide@@latest"></script>
 @if (Model is not null)
 {
-    <script src="@Asset("../components/navbar.js?v=nav-language-2", "components/navbar.js?v=nav-language-2")"></script>
+    <script src="@Asset("../components/navbar.js?v=transparent-logo-2", "components/navbar.js?v=transparent-logo-2")"></script>
     <script>initStockMindNavbar();</script>
 }
 

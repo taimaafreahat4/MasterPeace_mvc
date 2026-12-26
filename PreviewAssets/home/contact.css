@@ -134,3 +134,5 @@
     .contact-hero { padding-top: 99px; }
     .contact-compose .contact-preview { padding-inline: 14px; }
 }
+
+.contact-preview-stage__header .contact-preview-wordmark { display:block; width:185px; height:38px; object-fit:contain; }

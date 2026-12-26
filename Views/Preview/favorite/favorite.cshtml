@@ -16,8 +16,8 @@
 
 <link rel="stylesheet" href="@Asset("favorite.css", "favorite/favorite.css")">
 <link rel="stylesheet" href="/category/market-cart.css?v=quantity-confirm-2">
-<link rel="stylesheet" href="@Asset("../components/navbar.css?v=mobile-menu-2", "components/navbar.css?v=mobile-menu-2")">
-<link rel="stylesheet" href="@Asset("../components/footer.css", "components/footer.css")">
+<link rel="stylesheet" href="@Asset("../components/navbar.css?v=transparent-logo-2", "components/navbar.css?v=transparent-logo-2")">
+<link rel="stylesheet" href="@Asset("../components/footer.css?v=transparent-logo-2", "components/footer.css?v=transparent-logo-2")">
 
     <link rel="stylesheet" href="@Asset("../responsive.css?v=card-actions-1", "responsive.css?v=card-actions-1")">
     @if (Model is not null) { <link rel="stylesheet" href="/css/stock-brand.css?v=db-product-photo-1"> }
@@ -156,7 +156,7 @@ document.getElementById("footer-container").innerHTML=html;
 </script>
 
 @if (Model is not null) { @await Html.PartialAsync("~/Views/Shared/_GitHubSession.cshtml") }
-<script src="@Asset("../components/navbar.js?v=nav-language-2", "components/navbar.js?v=nav-language-2")"></script>
+<script src="@Asset("../components/navbar.js?v=transparent-logo-2", "components/navbar.js?v=transparent-logo-2")"></script>
 <script src="@Asset("../components/site-validation.js", "components/site-validation.js")"></script>
 @if (Model is null) { <script src="@Asset("favorite.js?v=card-actions-1", "favorite/favorite.js?v=card-actions-1")"></script> }
 

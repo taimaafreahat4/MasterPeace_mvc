@@ -399,3 +399,6 @@ a{ color:inherit; text-decoration:none; }
     background:
     radial-gradient(circle at center,#30206e 0%,#21134f 45%,#160d38 100%);
 }
+
+.brand-wordmark { display:block; width:240px; height:49px; object-fit:contain; }
+@media(max-width:520px){.brand-wordmark{width:200px;height:41px}}

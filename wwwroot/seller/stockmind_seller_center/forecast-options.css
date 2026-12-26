@@ -1,0 +1,45 @@
+.df-simple .df-optional{margin-top:18px;padding:22px 26px}
+.df-simple .df-optional summary{display:flex;align-items:center;gap:10px;cursor:pointer;color:#6630d8;font-weight:800;font-size:1.08rem}
+.df-simple .df-optional summary small{font-size:.75rem;font-weight:500;color:#657493}
+.df-simple .df-options-intro,.df-simple .df-options-empty{margin:16px 0;color:#657493;line-height:1.6}
+.df-simple .df-history-chart .df-plot{display:block;width:100%;min-width:680px;max-height:330px}
+.df-simple .df-history-chart .df-chart-scroll{overflow-x:auto}
+.df-simple .df-plot-grid{stroke:#dfe2f3;stroke-width:1}
+.df-simple .df-plot-label{fill:#617191;font:11px system-ui,sans-serif}
+.df-simple .df-plot-bar{fill:#a78bfa;animation:df-forecast-rise .5s both;transform-origin:bottom}
+@keyframes df-forecast-rise{from{transform:scaleY(0)}}
+.df-simple .df-plot-band{fill:#22d3ee44;animation:df-forecast-fade .7s both}
+@keyframes df-forecast-fade{from{opacity:0}}
+.df-simple .df-plot-line{fill:none;stroke:#7c3aed;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1000;stroke-dashoffset:1000;animation:df-forecast-draw 1.3s .2s forwards}
+@keyframes df-forecast-draw{to{stroke-dashoffset:0}}
+.df-simple .df-plot-today{animation:df-forecast-dash 1.5s linear infinite}
+@keyframes df-forecast-dash{to{stroke-dashoffset:-18}}
+.df-simple .df-plot-point{fill:#7c3aed;stroke:#fff;stroke-width:2;cursor:pointer}
+.df-simple .df-options-form{margin-top:14px;border:1px solid #e2ddf1;border-radius:16px;overflow:hidden;background:#fff}
+.df-simple .df-option-row{display:grid;grid-template-columns:42px minmax(0,1fr) auto 110px;align-items:center;gap:14px;padding:15px 18px;border-bottom:1px solid #e9e5f2;min-height:70px}
+.df-simple .df-option-row:last-of-type{border-bottom:0}
+.df-simple .df-option-icon{width:35px;height:35px;display:grid;place-items:center;background:#eee5ff;color:#6930d7;border-radius:10px;font-weight:800}
+.df-simple .df-option-row strong,.df-simple .df-option-row small{display:block}
+.df-simple .df-option-row strong{font-size:.91rem}
+.df-simple .df-option-row small{font-size:.78rem;color:#657493;line-height:1.4;margin-top:3px}
+.df-simple .df-option-row>b{font-size:.86rem;color:#5831bd;white-space:nowrap}
+.df-simple .df-option-fixed{justify-self:end;padding:6px 10px;border-radius:9px;background:#f2eff9;color:#657493;font-size:.73rem;white-space:nowrap}
+.df-simple .df-option-unavailable{background:#faf9fd}
+.df-simple .df-option-unavailable .df-option-icon{background:#f0eef4;color:#8d93a4}
+.df-simple .df-switch{justify-self:end;position:relative;display:inline-flex;width:44px;height:26px;cursor:pointer}
+.df-simple .df-switch input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer}
+.df-simple .df-switch span{width:44px;height:26px;border-radius:20px;background:#c9c4d6;transition:background .2s}
+.df-simple .df-switch span::after{content:"";display:block;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #1b234044;margin:4px;transition:transform .2s}
+.df-simple .df-switch input:checked+span{background:#6b2ce5}
+.df-simple .df-switch input:checked+span::after{transform:translateX(18px)}
+.df-simple[dir="rtl"] .df-switch input:checked+span::after{transform:translateX(-18px)}
+.df-simple .df-switch input:focus-visible+span{outline:2px solid #22d3ee;outline-offset:2px}
+.df-simple .df-switch input:disabled+span{opacity:.45;cursor:not-allowed}
+.df-simple .df-option-actions{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:15px 18px;background:#faf8ff}
+.df-simple .df-option-actions>a{color:#6730dc;text-decoration:underline;font-weight:700}
+html[data-theme="dark"] .df-simple .df-options-form{background:#152341;border-color:#35415d}
+html[data-theme="dark"] .df-simple .df-option-row{border-color:#35415d}
+html[data-theme="dark"] .df-simple .df-option-unavailable,html[data-theme="dark"] .df-simple .df-option-actions{background:#1b2848}
+@media(max-width:680px){.df-simple .df-option-row{grid-template-columns:34px minmax(0,1fr) auto;gap:8px;padding:12px}.df-simple .df-option-row>b{grid-column:2}.df-simple .df-switch,.df-simple .df-option-fixed{grid-column:3;grid-row:1 / span 2}.df-simple .df-optional{padding:16px}}
+@media(prefers-reduced-motion:reduce){.df-simple .df-switch *{transition:none!important}}
+@media(prefers-reduced-motion:reduce){.df-simple .df-history-chart .df-plot *{animation:none!important}}

@@ -33,6 +33,10 @@ public sealed class PurchasePlanningInput
     [Range(0, 100)] public decimal? SupplierOnTimePercent { get; set; }
     [Range(0, 3650)] public int? ShelfDaysOnArrival { get; set; }
 
+    [Range(1, 100000)] public int? MinimumOrderQuantity { get; set; }
+    public string PaymentTerms { get; set; } = "Advance";
+    [Range(0,365)] public int? PaymentDelayDays { get; set; }
+    [Range(0,100000000)] public decimal? CashInSlowStock { get; set; }
     public string ChannelLabel => Channel == PurchaseChannel.StockMind ? "Online · Stock Mind" : "Physical shop";
 }
 

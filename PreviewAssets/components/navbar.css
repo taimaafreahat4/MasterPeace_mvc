@@ -50,11 +50,9 @@
 
 
 .navbar-logo-image {
-    width: 38px;
-    height: 38px;
-
+    width: 220px;
+    height: 45px;
     object-fit: contain;
-
     display: block;
 }
 
@@ -700,3 +698,11 @@ html[dir="rtl"] .stockmind-nav .notification-item__copy { grid-column:1; grid-ro
     html[dir="rtl"] .stockmind-nav .navbar-logo { border-left:0; padding-left:0; }
     html[dir="rtl"] .stockmind-nav .notification-panel { left:0; }
 }
+
+
+/* Supplied StockMind wordmark */
+.stockmind-nav .navbar-logo { gap: 0; }
+.stockmind-nav .navbar-logo-image { width: 220px; height: 45px; object-fit: contain; }
+@media (max-width: 992px) { .stockmind-nav .navbar-logo-image { width: 175px; height: 36px; } }
+
+@media (max-width: 520px) { .stockmind-nav .navbar-logo-image { width: 145px; height: 30px; } }

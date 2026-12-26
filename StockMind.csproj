@@ -27,6 +27,7 @@
   <ItemGroup>
     <Content Include="PreviewAssets/**/*" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="App_Data/Fonts/**/*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="App_Data/Branding/**/*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

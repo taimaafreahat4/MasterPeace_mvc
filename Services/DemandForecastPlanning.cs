@@ -17,8 +17,10 @@ public sealed class DemandForecastPlanning(DemandForecastReport report)
     public IReadOnlyList<ForecastHorizon> Horizons => Periods.Select(days =>
     {
         if (days == report.HorizonDays) return Selected;
-        var (low, expected, high) = DemandForecastService.CalculateRange(
-            report.HasSalesEvidence ? report.SalesLast30Days : null, days);
+        var calculated = report.Statistics?.Periods.FirstOrDefault(period => period.Days == days);
+        var (low, expected, high) = calculated is not null
+            ? ((int?)calculated.Low, (int?)calculated.Expected, (int?)calculated.High)
+            : ((int?)null, (int?)null, (int?)null);
         return Build(days, low, expected, high);
     }).ToArray();
 
@@ -26,12 +28,10 @@ public sealed class DemandForecastPlanning(DemandForecastReport report)
     {
         get
         {
-            if (report.ForecastMidpoint is not int target || report.ForecastHigh is not int high)
+            if (report.ForecastMidpoint is not int target)
                 return "Demand coverage becomes available when this scope has recorded deliveries.";
-            if (FreeStock >= high)
-                return $"Current free stock covers the high scenario, with {FreeStock - high:N0} units left.";
             if (FreeStock >= target)
-                return $"Current free stock covers expected demand. The high scenario needs {high - FreeStock:N0} more units.";
+                return $"Current free stock covers estimated demand, with {FreeStock - target:N0} units left.";
             if (StockWithIncoming >= target)
                 return $"Current free stock is {target - FreeStock:N0} units below expected demand. Incoming stock could cover the gap once it arrives.";
             return $"Current free stock is {target - FreeStock:N0} units below expected demand. After incoming stock arrives, the gap would be {target - StockWithIncoming:N0} units.";
@@ -40,11 +40,10 @@ public sealed class DemandForecastPlanning(DemandForecastReport report)
 
     private ForecastHorizon Build(int days, int? low, int? expected, int? high)
     {
-        var (coverage, tone) = (expected, high) switch
+        var (coverage, tone) = expected switch
         {
-            (null, _) or (_, null) => ("Insufficient sales", "neutral"),
-            (_, int upper) when FreeStock >= upper => ("Covers full range", "good"),
-            (int midpoint, _) when FreeStock >= midpoint => ("Covers expected", "review"),
+            null => ("Insufficient sales", "neutral"),
+            int units when FreeStock >= units => ("Covers estimate", "good"),
             _ => ("Below expected", "short")
         };
         return new ForecastHorizon(days, low, expected, high, coverage, tone);

@@ -3,7 +3,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const $ = id => document.getElementById(id);
   const requestedId = new URLSearchParams(location.search).get("order");
   const list = $("orderItems");
-  const fallbackImage = "../../components/logo.png";
+  const fallbackImage = "../../components/stockmind-symbol.png?v=transparent-logo-2";
   const money = value => `JOD ${(Number(value) || 0).toFixed(2)}`;
 
   function loadOrder() {

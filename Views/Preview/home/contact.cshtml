@@ -10,7 +10,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Contact | Stock Mind</title>
   <link rel="stylesheet" href="@Asset("../components/navbar.css", "components/navbar.css")">
-  <link rel="stylesheet" href="@Asset("../components/footer.css", "components/footer.css")">
+  <link rel="stylesheet" href="@Asset("../components/footer.css?v=transparent-logo-2", "components/footer.css?v=transparent-logo-2")">
   <link rel="stylesheet" href="@Asset("contact.css?v=clipboard-1", "home/contact.css?v=clipboard-1")">
 </head>
 <body class="contact-page contact-compose">
@@ -52,8 +52,8 @@
           <div class="contact-clipboard-clip" aria-hidden="true"></div>
           <div class="contact-preview">
             <header class="contact-preview-stage__header">
-              <img src="@Asset("../components/logo.png", "components/logo.png")" width="42" height="42" alt="">
-              <div><strong>Stock Mind</strong><h2 id="message-preview-title">Message preview</h2></div>
+              <img class="contact-preview-wordmark" src="@Asset("../components/stockmind-wordmark.png?v=transparent-logo-2", "components/stockmind-wordmark.png?v=transparent-logo-2")" alt="StockMind.">
+              <div><h2 id="message-preview-title">Message preview</h2></div>
             </header>
             <div class="contact-letter-meta"><span>To Stock Mind Support</span><time id="contactDraftDate"></time></div>
             <dl>
@@ -71,7 +71,7 @@
   </main>
   <div id="footer-container"></div>
   @if (database) { @await Html.PartialAsync("~/Views/Shared/_GitHubSession.cshtml") }
-<script src="@Asset("../components/navbar.js?v=nav-language-2", "components/navbar.js?v=nav-language-2")"></script>
+<script src="@Asset("../components/navbar.js?v=transparent-logo-2", "components/navbar.js?v=transparent-logo-2")"></script>
   <script src="@Asset("../components/load-navbar.js", "components/load-navbar.js")"></script>
   <script src="@Asset("contact.js?v=clipboard-1", "home/contact.js?v=clipboard-1")"></script>
 </body>

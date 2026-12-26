@@ -7,26 +7,39 @@
     var ar = Context.Request.Cookies["stockMindLanguage"] == "ar";
     string T(string en, string arabic) => ar ? arabic : en;
     string N(long? n) => n?.ToString("N0", CultureInfo.InvariantCulture) ?? "—";
+    string Confidence(string? level) => ar ? level switch { "High" => "جودة عالية", "Medium" => "جودة متوسطة", "Low" => "جودة محدودة", _ => "غير متاح" } : level switch { "High" => "Higher data quality", "Medium" => "Moderate data quality", "Low" => "Limited data quality", _ => "Unavailable" };
+    string DriverName(string name) => ar ? name switch { "Base pace" => "معدل البيع الأساسي", "Trend" => "اتجاه المبيعات", "Weekday" => "أيام الأسبوع", "Seasonality" => "النمط الموسمي", "Stock-out adjustment" => "أيام نفاد المخزون", "Events and promotions" => "الأعياد والمناسبات والعروض", _ => name } : name;
     var r = Model.Report;
     var plan = r is null ? null : new DemandForecastPlanning(r);
     var free = plan?.FreeStock ?? 0;
     var expected = r?.ForecastMidpoint;
-    var daysCover = r?.SalesLast30Days is int sales && sales > 0 ? free * 30d / sales : (double?)null;
-    var tone = plan?.Selected.Tone ?? "neutral";
-    var status = expected is null ? T("More sales data needed", "نحتاج بيانات مبيعات أكثر")
-        : tone == "good" ? T("Enough stock", "المخزون كافٍ")
-        : tone == "review" ? T("Review safety stock", "راجع هامش الأمان") : T("Stock may run short", "قد ينفد المخزون");
+    var stats = r?.Statistics;
+    var selectedFactors = r?.SelectedFactors;
+    var manual = selectedFactors is not null;
+    var canCompareTrend = stats is not null && stats.History.Count >= 56
+        && stats.History.TakeLast(28).Count(x => x.InStock != false) >= 20
+        && stats.History.TakeLast(56).Take(28).Count(x => x.InStock != false) >= 20;
+    var canCompareWeekdays = stats is not null && stats.History.Count >= 56
+        && stats.History.TakeLast(56).Count(x => x.InStock != false) >= 42;
+    var canCompareSeasons = stats is not null && stats.History.Count >= 365
+        && stats.History.Count(x => x.InStock != false) >= 300;
+    var useTrend = selectedFactors?.Trend ?? (stats?.TrendFactor != 1 && stats?.TrendFactor is not null);
+    var useWeekday = selectedFactors?.Weekday ?? stats?.WeekdayApplied == true;
+    var useSeasonality = selectedFactors?.Seasonality ?? stats?.SeasonalityApplied == true;
+    var coveragePercent = expected is > 0 ? Math.Clamp(free / (double)expected.Value * 100, 0, 100) : 0;
+    var factorRows = stats?.Drivers.ToDictionary(x => x.Name) ?? new Dictionary<string, ForecastDriver>();
 }
 @section Styles {
     <link rel="stylesheet" href="~/seller/stockmind_seller_center/demand-forecast.css" asp-append-version="true">
-    <link rel="stylesheet" href="~/seller/stockmind_seller_center/forecast-simple.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/seller/stockmind_seller_center/demand-forecast-live.css" asp-append-version="true">
 }
-<div class="df-page df-simple" dir="@(ar ? "rtl" : "ltr")">
-    <header class="df-hero">
+
+<main class="df-page df-live" lang="@(ar ? "ar" : "en")" dir="@(ar ? "rtl" : "ltr")">
+    <header class="df-live-hero">
         <div>
-            <p class="df-kicker">@T("Demand forecast", "توقع الطلب")</p>
-            <h1>@T("How many units do I have, and how many might sell?", "كم قطعة عندي وكم ممكن أبيع؟")</h1>
-            <p>@T("Choose a product and period to compare available stock with expected sales.", "اختار المنتج والفترة وشوف المتوفر عندك مقارنة بالمبيعات المتوقعة.")</p>
+            <p class="df-live-eyebrow">@T("StockMind intelligence", "ذكاء StockMind للمخزون") · @T("Demand forecast", "توقع الطلب")</p>
+            <h1>@T("How many units might sell?", "كم قطعة ممكن تنباع؟")</h1>
+            <p>@T("Use recorded deliveries to estimate demand, then compare it with stock separately.", "استخدم سجلات التسليم لتقدير الطلب، وبعدها قارنه بالمخزون بشكل منفصل.")</p>
         </div>
         @if (r is not null)
         {
@@ -34,41 +47,55 @@
                 <input type="hidden" name="productId" value="@r.ProductId">
                 <input type="hidden" name="locationId" value="@r.SelectedLocationId">
                 <input type="hidden" name="horizonDays" value="@r.HorizonDays">
-                <button class="sm-btn sm-btn-primary" type="submit" name="includeAi" value="false"><i class="fa-solid fa-download" aria-hidden="true"></i> @T("Download PDF", "تنزيل PDF")</button>
+                <input type="hidden" name="manualFactors" value="@manual.ToString().ToLowerInvariant()">
+                <input type="hidden" name="useTrend" value="@useTrend.ToString().ToLowerInvariant()">
+                <input type="hidden" name="useWeekday" value="@useWeekday.ToString().ToLowerInvariant()">
+                <input type="hidden" name="useSeasonality" value="@useSeasonality.ToString().ToLowerInvariant()">
+                <button class="df-live-button" type="submit" name="includeAi" value="false"><i class="fa-solid fa-download" aria-hidden="true"></i> @T("Download PDF", "تنزيل PDF")</button>
             </form>
         }
     </header>
+
     @if (Model.Products.Count == 0)
     {
-        <section class="df-panel df-block">
-            <h2>@T("Add a product to start", "أضف منتجاً للبدء")</h2>
-            <a class="sm-btn sm-btn-primary" asp-controller="Seller" asp-action="Listings" asp-route-add="true">@T("Add product", "إضافة منتج")</a>
+        <section class="df-live-card df-live-empty">
+            <span class="df-live-empty-icon" aria-hidden="true">＋</span>
+            <h2>@T("Add a product to start", "أضف منتجًا للبدء")</h2>
+            <p>@T("The forecast needs a product and its recorded delivered orders.", "يحتاج التوقع إلى منتج وسجل طلبات مسلّمة له.")</p>
+            <a class="df-live-button" asp-controller="Seller" asp-action="Listings" asp-route-add="true">@T("Add product", "إضافة منتج")</a>
         </section>
     }
     else
     {
-        <form asp-action="Index" method="get" asp-fragment="forecast-results" class="df-panel df-filters">
-            <label>@T("Product", "المنتج")
+        <form asp-action="Index" method="get" asp-fragment="forecast-results" class="df-live-card df-live-filters" id="forecast-filters" data-forecast-auto data-loading-label="@T("Updating forecast…", "جارٍ تحديث التوقع…")">
+            @if (manual)
+            {
+                <input type="hidden" name="manualFactors" value="true">
+                <input type="hidden" name="useTrend" value="@useTrend.ToString().ToLowerInvariant()">
+                <input type="hidden" name="useWeekday" value="@useWeekday.ToString().ToLowerInvariant()">
+                <input type="hidden" name="useSeasonality" value="@useSeasonality.ToString().ToLowerInvariant()">
+            }
+            <label><span>@T("Product", "المنتج")</span>
                 <select name="productId" required>
                     @foreach (var p in Model.Products)
                     { <option value="@p.ProductId" selected="@(p.ProductId == Model.ProductId)">@p.Name · @p.Category</option> }
                 </select>
             </label>
-            <label>@T("Branch", "الفرع")
+            <label><span>@T("Branch", "الفرع")</span>
                 <select name="locationId">
-                    <option value="">@T("All locations", "كل الفروع")</option>
+                    <option value="">@T("All active locations", "كل الفروع الفعالة")</option>
                     @foreach (var l in Model.Locations)
                     { <option value="@l.LocationId" selected="@(l.LocationId == Model.LocationId)">@l.Name</option> }
                 </select>
             </label>
-            <fieldset class="df-period-field">
-                <legend>@T("Period", "الفترة")</legend>
-                <div class="df-periods">
+            <fieldset>
+                <legend>@T("Forecast period", "فترة التوقع")</legend>
+                <div class="df-live-periods">
                     @foreach (var d in DemandForecastPlanning.Periods)
                     { <label><input type="radio" name="horizonDays" value="@d" checked="@(d == Model.HorizonDays)"><span>@d @T("days", "يوم")</span></label> }
                 </div>
             </fieldset>
-            <button class="sm-btn sm-btn-primary" type="submit">@T("Update forecast", "تحديث التوقع")</button>
+            <button class="df-live-button" type="submit">@T("Update forecast", "تحديث التوقع")</button>
         </form>
     }
     @if (r is not null && plan is not null)
@@ -134,10 +161,25 @@
                         <tbody>
                         @foreach (var h in plan.Horizons)
                         {
-                            <tr class="@(h.Days == r.HorizonDays ? "is-current" : "")">
-                                <th><a asp-action="Index" asp-route-productId="@r.ProductId" asp-route-locationId="@r.SelectedLocationId" asp-route-horizonDays="@h.Days" asp-fragment="forecast-results">@h.Days @T("days", "يوم")</a></th>
-                                <td>@N(h.Expected)</td><td>@N(h.Low) – @N(h.High)</td>
-                            </tr>
+                            <p class="df-live-number"><strong data-forecast-count="@mid">@N(mid)</strong><span>@T("units", "قطعة")</span></p>
+                            <p class="df-live-range">@T("Rounded estimate from recorded sales", "تقدير مُقرّب بناءً على المبيعات المسجلة")</p>
+                            <div class="df-live-tags">
+                                <span class="df-live-tag df-live-tag-quality">@Confidence(stats?.Confidence)</span>
+                                @if (stats?.Wape is double wape)
+                                { <span class="df-live-tag">@T("Backtest error", "خطأ الاختبار السابق") · @Math.Round(wape * 100).ToString("N0")%</span> }
+                                else
+                                { <span class="df-live-tag">@T("Backtest sample is limited", "بيانات اختبار الدقة محدودة")</span> }
+                            </div>
+                            @if (stats is not null)
+                            {
+                                <div class="df-live-data-strip" aria-label="@T("Forecast data summary", "ملخص بيانات التوقع")">
+                                    <div><small>@T("History used", "السجل المستخدم")</small><strong>@stats.History.Count @T("days", "يوم")</strong></div>
+                                    <div><small>@T("Delivered units", "قطع مسلّمة")</small><strong>@N((long?)stats.History.Sum(x => (long)x.Units))</strong></div>
+                                    <div><small>@T("Backtest", "اختبار سابق")</small><strong>@(stats.Wape is double testedWape ? testedWape.ToString("P0", CultureInfo.InvariantCulture) : T("Limited", "محدود"))</strong></div>
+                                </div>
+                            }
+                            @if (r.IsSimilarItemEstimate)
+                            { <p class="df-live-note">@T("This is a category estimate from similar products at the selected scope because this item has too little sales history.", "هذا تقدير للفئة من منتجات مشابهة في النطاق المحدد، لأن سجل هذا المنتج غير كافٍ.")</p> }
                         }
                         </tbody>
                     </table>
@@ -179,4 +221,8 @@
             { <button class="sm-btn sm-btn-secondary" form="forecast-download" type="submit" name="includeAi" value="true">@T("Download PDF with AI notes", "تنزيل PDF مع شرح الذكاء الاصطناعي")</button> }
         </details>
     }
-</div>
+</main>
+
+@section Scripts {
+    <script src="~/seller/stockmind_seller_center/demand-forecast-live.js" asp-append-version="true" defer></script>
+}

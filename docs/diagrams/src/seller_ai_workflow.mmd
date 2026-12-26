@@ -1,0 +1,15 @@
+flowchart LR
+    subgraph Purchase["Purchase recommendation"]
+        Quote["Supplier quote and entered inputs"] --> Evidence["Comparable sales, equivalent-product sales, traffic, or confirmed demand"]
+        Evidence --> Policy["Deterministic purchase policy"]
+        Timing["Lead time, season, shelf life, and optional budget"] --> Policy
+        Policy --> Verdict["Buy · trial · wait · do not buy"]
+        Policy -. "calculated reason only" .-> Gemini["Optional Gemini wording"]
+    end
+    subgraph Forecast["Demand forecast"]
+        History["Delivered-order history"] --> Math["Backtested statistical forecast"]
+        Factors["Supported trend, weekday, seasonality, and stock-out factors"] --> Math
+        Math --> Months["Monthly whole-unit plan"]
+        Math -. "optional narrative in PDF" .-> Qwen["Local Qwen through Ollama"]
+    end
+    Stock["Existing store inventory"] -. "not an input" .-> Policy

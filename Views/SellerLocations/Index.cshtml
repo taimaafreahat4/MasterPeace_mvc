@@ -3,43 +3,19 @@
 <section class="analysis-hero"><div><p class="sm-eyebrow">SELLER CENTER · INVENTORY LOCATIONS</p><h1>Stock, by <em>location.</em></h1><p>Keep each shop or warehouse's available, reserved, and incoming quantities separate. Historical sales without a recorded fulfillment location remain unassigned.</p></div><div class="analysis-emblem" aria-hidden="true">⌖</div></section>
 <div asp-validation-summary="ModelOnly" role="alert"></div>
 
-@if (Model.NeedsSetup)
-{
-    <section class="analysis-frame location-setup">
-        <p class="sm-eyebrow">ONE-TIME SETUP</p><h2>Where do you keep your stock?</h2>
-        <p>Your existing product quantities will be moved into the first location. You can add a second location now or any time later.</p>
-        <form asp-action="Create" method="post" class="analysis-fields">
-            <label>Main location name <input asp-for="Setup.Name" required maxlength="120"></label>
-            <label>City <input asp-for="Setup.City" maxlength="100"></label>
-            <label>Country <input asp-for="Setup.Country" maxlength="100"></label>
-            <label>Address or note <input asp-for="Setup.Address" maxlength="250"></label>
-            <label>Second location (optional) <input asp-for="Setup.SecondLocationName" maxlength="120" placeholder="e.g. Irbid store"></label>
-            <label>Second location city <input asp-for="Setup.SecondCity" maxlength="100"></label>
-            <button class="sm-btn sm-btn-primary">Save locations and assign current stock →</button>
-        </form>
-    </section>
-}
-else
-{
-    <section class="analysis-frame">
-        <header><div><p class="sm-eyebrow">CONFIGURED LOCATIONS</p><h2>@Model.Locations.Count locations</h2><p>Only locations listed here can be used for stock allocation and transfers.</p></div></header>
-        <div class="location-cards">
-        @foreach (var location in Model.Locations)
-        {
-            <article class="analysis-card"><strong>@location.Name</strong><span>@(location.City ?? "City not set")</span>@if (location.IsPrimary) { <span class="location-primary">Primary</span> }</article>
-        }
+<div class="locations-page">
+    <header class="analysis-hero location-hero">
+        <div class="location-hero-copy">
+            <p class="sm-eyebrow">SELLER CENTER · STOCK LOCATIONS</p>
+            <h1>See your stock <em>by location.</em></h1>
+            <p>Set how much of each product is at each shop or warehouse. StockMind then shows what is free to sell, what is reserved, and what is still on the way.</p>
         </div>
-        @if (Model.Locations.Count < 10)
-        {
-            <details class="location-add"><summary>Add another location</summary>
-                <form asp-action="Add" method="post" class="analysis-fields">
-                    <label>Name <input asp-for="Setup.Name" required maxlength="120"></label><label>City <input asp-for="Setup.City" maxlength="100"></label>
-                    <label>Country <input asp-for="Setup.Country" maxlength="100"></label><label>Address or note <input asp-for="Setup.Address" maxlength="250"></label>
-                    <button class="sm-btn sm-btn-primary">Add location</button>
-                </form>
-            </details>
-        }
-    </section>
+        <aside class="location-hero-count" aria-label="Configured locations">
+            <span>Configured locations</span>
+            <strong>@Model.Locations.Count</strong>
+            <small>up to 10 locations</small>
+        </aside>
+    </header>
 
     <section class="analysis-frame">
         <header><div><p class="sm-eyebrow">PRODUCT STOCK</p><h2>Assign or adjust stock</h2><p>Update a product at a verified location. Aggregate stock totals are recalculated from active locations inside one transaction.</p></div></header>

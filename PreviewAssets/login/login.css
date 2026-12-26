@@ -733,3 +733,6 @@ body.done .replay{ opacity:1; pointer-events:auto; }
     .stage .login-card h2 { font-size:24px; }
 }
 .forgot-password-link{display:block;width:max-content;margin:8px 0 0 auto;color:var(--p);font-size:12px;font-weight:700;text-decoration:none}.forgot-password-link:hover{text-decoration:underline}.login-success{margin:12px 0;padding:10px 12px;border:1px solid #ccebdc;border-radius:11px;background:#effaf4;color:#19744f;font-size:12px;line-height:1.5}
+
+.brand-wordmark { display:block; width:240px; height:49px; object-fit:contain; }
+@media(max-width:520px){.brand-wordmark{width:200px;height:41px}}

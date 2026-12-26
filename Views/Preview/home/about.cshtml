@@ -6,7 +6,7 @@
     string Asset(string path) => database ? Url.Content("~/github-assets/" + path) : Url.Content("~/" + path);
     var marketUrl = database ? "/Market" : "/category/category.html";
     var sellerUrl = seller ? "/Seller/Tools" : "/login/login.html?role=seller";
-    var assistantImage = database ? Url.Content("~/images/customer-ai/stockmind-chatbot.png") : Asset("components/logo.png");
+    var assistantImage = database ? Url.Content("~/images/customer-ai/stockmind-chatbot.png") : Asset("components/stockmind-symbol.png?v=transparent-logo-2");
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -17,8 +17,8 @@
     <title data-language-ignore data-about-ar="عن StockMind | السوق وأدوات المخزون">About StockMind | Marketplace and inventory tools</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@@1.11.3/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="@Asset("design-system.css?v=stockmind-design-1")">
-    <link rel="stylesheet" href="@Asset("components/navbar.css?v=mobile-menu-2")">
-    <link rel="stylesheet" href="@Asset("components/footer.css")">
+    <link rel="stylesheet" href="@Asset("components/navbar.css?v=transparent-logo-2")">
+    <link rel="stylesheet" href="@Asset("components/footer.css?v=transparent-logo-2")">
     <link rel="stylesheet" href="@Asset("home/about.css?v=about-services-1")">
     <script src="@Asset("home/about.js?v=about-services-1")" defer></script>
 </head>
@@ -160,13 +160,13 @@
     {
         @await Html.PartialAsync("~/Views/Shared/_StockFooter.cshtml")
         @await Html.PartialAsync("~/Views/Shared/_GitHubSession.cshtml")
-        <script src="@Asset("components/navbar.js?v=about-nav-1")"></script>
+        <script src="@Asset("components/navbar.js?v=transparent-logo-2")"></script>
         <script>initStockMindNavbar();</script>
     }
     else
     {
         <div id="footer-container"></div>
-        <script src="@Asset("components/navbar.js?v=about-nav-1")"></script>
+        <script src="@Asset("components/navbar.js?v=transparent-logo-2")"></script>
         <script src="@Asset("components/load-navbar.js")"></script>
         <script>
             loadStockMindNavbar("navbar-container", "../components/");

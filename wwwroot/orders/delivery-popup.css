@@ -1,6 +1,7 @@
 .receipt-cta{display:flex;align-items:center;gap:16px;padding:20px 24px;margin:0 0 20px;border:1px solid #dfdaf0;border-radius:18px;background:var(--sm-theme-surface,#fff);box-shadow:0 8px 24px #1223480b;color:var(--sm-theme-text,#071735)}
 .receipt-cta__icon{display:grid;place-items:center;flex:0 0 48px;width:48px;height:48px;border-radius:14px;background:#eee7ff;color:#6d35db;font-size:1.4rem}
 .receipt-cta strong{font-size:1rem}.receipt-cta p{margin:4px 0 0;color:var(--sm-theme-muted,#61718e);font-size:.88rem}.receipt-cta .tracking-primary-button{margin-inline-start:auto;white-space:nowrap}
+.receipt-cta .tracking-primary-button[aria-disabled="true"]{opacity:.5;filter:grayscale(.25);pointer-events:none;box-shadow:none;cursor:not-allowed;transform:none}
 .receipt-dialog{width:min(920px,calc(100% - 32px));height:min(790px,calc(100% - 32px));max-width:none;max-height:none;overflow:hidden;padding:0;border:1px solid #d8d4ec;border-radius:22px;background:var(--sm-theme-surface,#fff);box-shadow:0 30px 90px #060c2d66;color:var(--sm-theme-text,#071735)}
 .receipt-dialog[open]{display:flex;flex-direction:column}.receipt-dialog::backdrop{background:#071735b8;backdrop-filter:blur(5px)}
 .receipt-dialog__header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 22px;background:linear-gradient(110deg,#071735,#33226a);color:#fff}

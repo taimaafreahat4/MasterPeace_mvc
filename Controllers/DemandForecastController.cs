@@ -14,6 +14,7 @@ public sealed class DemandForecastController(StockMindDb db, DemandForecastServi
 {
     [HttpGet]
     public async Task<IActionResult> Index(long? productId, long? locationId, int horizonDays = 30,
+        bool manualFactors = false, bool useTrend = false, bool useWeekday = false, bool useSeasonality = false,
         CancellationToken cancellationToken = default)
     {
         var sellerId = await SellerSubscriptions.SellerId(db, UserId, cancellationToken);
@@ -33,7 +34,9 @@ public sealed class DemandForecastController(StockMindDb db, DemandForecastServi
         DemandForecastReport? report = null;
         if (productId is long selectedProduct)
         {
-            report = await forecast.BuildAsync(sellerId, selectedProduct, locationId, horizonDays, cancellationToken);
+            var factors = manualFactors ? new ForecastFactorSelection(useTrend, useWeekday, useSeasonality) : null;
+            report = await forecast.BuildAsync(sellerId, selectedProduct, locationId, horizonDays,
+                cancellationToken, factors: factors);
             if (report is null && !products.Any(p => p.ProductId == selectedProduct)) return NotFound();
             if (report is null && locationId is not null) return NotFound();
         }
@@ -44,10 +47,13 @@ public sealed class DemandForecastController(StockMindDb db, DemandForecastServi
 
     [HttpPost]
     public async Task<IActionResult> Download(long productId, long? locationId, int horizonDays = 30,
-        bool includeAi = true, CancellationToken cancellationToken = default)
+        bool includeAi = true, bool manualFactors = false, bool useTrend = false,
+        bool useWeekday = false, bool useSeasonality = false, CancellationToken cancellationToken = default)
     {
         var sellerId = await SellerSubscriptions.SellerId(db, UserId, cancellationToken);
-        var report = await forecast.BuildAsync(sellerId, productId, locationId, horizonDays, cancellationToken);
+        var factors = manualFactors ? new ForecastFactorSelection(useTrend, useWeekday, useSeasonality) : null;
+        var report = await forecast.BuildAsync(sellerId, productId, locationId, horizonDays,
+            cancellationToken, factors: factors);
         if (report is null) return NotFound();
         var store = await db.SellerProfiles.AsNoTracking().Where(s => s.SellerId == sellerId)
             .Select(s => new { s.StoreName }).SingleAsync(cancellationToken);

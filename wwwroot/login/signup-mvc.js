@@ -29,7 +29,7 @@ image.addEventListener("change", () => {
     const valid = !file || (["image/png", "image/jpeg"].includes(file.type) && file.size <= 2097152);
     image.setCustomValidity(valid ? "" : "Choose a PNG or JPEG photo up to 2 MB.");
     if (file && valid) previewUrl = URL.createObjectURL(file);
-    preview.src = previewUrl ?? "/components/logo.png";
+    preview.src = previewUrl ?? "/components/stockmind-symbol.png?v=transparent-logo-2";
     if (!valid) image.reportValidity();
 });
 

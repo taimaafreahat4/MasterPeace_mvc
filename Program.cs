@@ -46,9 +46,12 @@ builder.Services.Configure<OllamaOptions>(builder.Configuration.GetSection("Olla
 builder.Services.Configure<CustomerAIOptions>(builder.Configuration.GetSection("CustomerAI"));
 builder.Services.AddScoped<SellerAiContextService>();
 builder.Services.AddScoped<PurchaseEvidenceService>();
+builder.Services.Configure<PurchaseDecisionOptions>(builder.Configuration.GetSection("PurchaseDecision"));
+builder.Services.AddScoped<GeminiPurchaseExplanation>();
 builder.Services.AddScoped<ProductPhotoFocus>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<DemandForecastService>();
+builder.Services.Configure<DemandForecastOptions>(builder.Configuration.GetSection("DemandForecast"));
 if (builder.Environment.IsDevelopment())
     builder.Services.AddHostedService<TestDelivery>();
 builder.Services.AddSingleton<DemandForecastPdfService>();

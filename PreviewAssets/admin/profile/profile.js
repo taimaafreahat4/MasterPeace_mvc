@@ -390,7 +390,7 @@ removeImage.addEventListener(
 
 
 profileImage.src =
-"../../components/logo.png";
+"../../components/stockmind-symbol.png?v=transparent-logo-2";
 
 
 localStorage.removeItem(

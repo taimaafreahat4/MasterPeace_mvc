@@ -1,6 +1,6 @@
 /* subscription.css
    Every rule is scoped under .sub-page so it can never clash with
-   navbar.css / footer.css (no global body, .nav, .footer, .brand ... rules). */
+   navbar.css / footer.css?v=transparent-logo-2 (no global body, .nav, .footer, .brand ... rules). */
 
 body { margin: 0; }
 

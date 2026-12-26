@@ -57,7 +57,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const row = document.createElement("div"); row.className = "summary-item";
       const image = document.createElement("div"); image.className = "summary-product-image";
       const img = document.createElement("img"); img.src = product.image || "../images/default-product.png"; img.alt = product.name || "Product";
-      img.onerror = () => { img.onerror = null; img.src = "../components/logo.png"; };
+      img.onerror = () => { img.onerror = null; img.src = "../components/stockmind-symbol.png?v=transparent-logo-2"; };
       image.append(img);
       const info = document.createElement("div");
       const name = document.createElement("div"); name.className = "summary-product-name"; name.textContent = product.name || "Marketplace product";

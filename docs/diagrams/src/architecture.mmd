@@ -1,0 +1,10 @@
+flowchart LR
+  C[Buyer, Seller, Admin browser] -->|HTTPS forms and requests| MVC[ASP.NET Core MVC, Razor, JSON APIs]
+  MVC --> S[Application services and validation]
+  S --> EF[Entity Framework Core 10]
+  EF --> DB[(SQL Server)]
+  S --> AI[Configured AI providers: Gemini, NVIDIA, local Ollama, Flux]
+  S --> PAY[PayPal and JoPACC adapters]
+  S --> MAIL[SMTP email via MailKit]
+  S --> PDF[QuestPDF reports]
+  S --> ML[ONNX photo model]

@@ -1,0 +1,16 @@
+erDiagram
+  ROLE ||--o{ USER : grants
+  USER ||--o| SELLER_PROFILE : may_have
+  SELLER_PROFILE ||--o{ PRODUCT : owns
+  PRODUCT ||--o| INVENTORY : tracks
+  PRODUCT ||--o{ LISTING : publishes
+  USER ||--o| CART : owns
+  CART ||--o{ CART_ITEM : contains
+  LISTING ||--o{ CART_ITEM : selected
+  USER ||--o{ ORDER : places
+  ORDER ||--|{ ORDER_ITEM : contains
+  LISTING ||--o{ ORDER_ITEM : snapshots
+  ORDER ||--o{ PAYMENT : paid_by
+  ORDER ||--o{ SHIPMENT : fulfilled_by
+  SELLER_PROFILE ||--o{ COMMISSION_ENTRY : accrues
+  SELLER_PROFILE ||--o{ MONTHLY_STATEMENT : summarized_in

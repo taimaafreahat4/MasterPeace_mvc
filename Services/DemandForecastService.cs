@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using StockMind.Data;
 using StockMind.Models;
 
@@ -6,22 +7,23 @@ namespace StockMind.Services;
 
 /// <summary>
 /// Shared, explainable demand calculation for the forecast page and saved AI reports.
-/// A scenario range is a planning range around the 30-day run rate, never a confidence interval.
+/// Uses local-calendar delivered sales with transparent statistical components.
 /// </summary>
-public sealed class DemandForecastService(StockMindDb db)
+public sealed class DemandForecastService(StockMindDb db, BusinessCalendar calendar, IOptions<DemandForecastOptions> settings)
 {
     private const int HistoryDays = 30;
 
     public async Task<DemandForecastReport?> BuildAsync(
         long sellerId, long productId, long? locationId, int horizonDays,
-        CancellationToken cancellationToken = default, bool excludeSimulatedSales = false)
+        CancellationToken cancellationToken = default, bool excludeSimulatedSales = false,
+        ForecastFactorSelection? factors = null)
     {
         if (horizonDays is not (7 or 30 or 60 or 90)) return null;
         var product = await db.Products.AsNoTracking()
             .Where(p => p.ProductId == productId && p.SellerId == sellerId && p.Status != "archived")
             .Select(p => new
             {
-                p.ProductId, p.ProductName, p.Sku, p.CreatedAt, p.Category.CategoryName,
+                p.ProductId, p.ProductName, p.Sku, p.CreatedAt, p.CategoryId, p.Category.CategoryName,
                 Available = p.Inventory == null ? 0 : p.Inventory.AvailableQuantity,
                 Reserved = p.Inventory == null ? 0 : p.Inventory.ReservedQuantity
             }).SingleOrDefaultAsync(cancellationToken);
@@ -40,7 +42,11 @@ public sealed class DemandForecastService(StockMindDb db)
             .ToListAsync(cancellationToken);
         var stockByLocation = stockRows.ToDictionary(i => i.LocationId);
         var refreshedAt = DateTime.UtcNow;
-        var windowStart = refreshedAt.AddDays(-HistoryDays);
+        var localToday = DateOnly.FromDateTime(calendar.ToLocal(refreshedAt));
+        var localHistoryStart = DateOnly.FromDateTime(calendar.ToLocal(product.CreatedAt));
+        var seriesStart = localToday.AddDays(-Math.Max(28, settings.Value.HistoryDays));
+        if (localHistoryStart > seriesStart) seriesStart = localHistoryStart;
+        var windowStart = calendar.ToUtc(seriesStart.ToDateTime(TimeOnly.MinValue));
         var salesCandidates = await db.OrderItems.AsNoTracking()
             .Where(i => i.SellerId == sellerId && i.Listing.ProductId == productId
                 && i.Order.OrderStatus == "delivered"
@@ -76,13 +82,102 @@ public sealed class DemandForecastService(StockMindDb db)
             ? salesRows.Where(s => s.FulfilledLocationId == location).ToList()
             : salesRows;
         var salesTotal = relevantSales.Count == 0 ? 0L : relevantSales.Sum(s => Math.Max(0, s.Units));
-        var hasEvidence = relevantSales.Count > 0 && salesTotal > 0;
-        var (low, midpoint, high) = CalculateRange(salesTotal, horizonDays);
+        var dailyTotals = relevantSales.GroupBy(s => DateOnly.FromDateTime(calendar.ToLocal(s.DeliveredAt)))
+            .ToDictionary(g => g.Key, g => (int)Math.Min(int.MaxValue, g.Sum(s => Math.Max(0,s.Units))));
+        var activeLocationIds = locations.Where(location => location.IsActive).Select(location => location.LocationId).ToHashSet();
+        var movementRows = await db.InventoryMovements.AsNoTracking()
+            .Where(m => m.Inventory.ProductId == productId && m.CreatedAt >= windowStart && m.CreatedAt <= refreshedAt
+                && (locationId.HasValue
+                    ? m.LocationId == locationId.Value
+                    : m.LocationId != null && activeLocationIds.Contains(m.LocationId.Value)))
+            .Select(m => new { m.LocationId, m.CreatedAt, m.QuantityChange })
+            .OrderBy(m => m.CreatedAt).ToListAsync(cancellationToken);
+        var hasEarlierMovements = await db.InventoryMovements.AsNoTracking()
+            .AnyAsync(m => m.Inventory.ProductId == productId && m.CreatedAt < windowStart
+                && (locationId.HasValue
+                    ? m.LocationId == locationId.Value
+                    : m.LocationId != null && activeLocationIds.Contains(m.LocationId.Value)), cancellationToken);
+        var movementStart = hasEarlierMovements ? seriesStart
+            : movementRows.Count == 0 ? (DateOnly?)null
+            : DateOnly.FromDateTime(calendar.ToLocal(movementRows[0].CreatedAt));
+        var daily = Enumerable.Range(0,Math.Max(0,localToday.DayNumber-seriesStart.DayNumber))
+            .Select(offset =>
+            {
+                var day = seriesStart.AddDays(offset);
+                bool? inStock = null;
+                if (movementStart is DateOnly firstMovement && day >= firstMovement)
+                {
+                    var startOfDay = calendar.ToUtc(day.ToDateTime(TimeOnly.MinValue));
+                    var laterChanges = movementRows.Where(m => m.CreatedAt >= startOfDay).Sum(m => (long)m.QuantityChange);
+                    var historicalAvailable = locationId is long selectedLocation
+                        ? (long)(stockByLocation.GetValueOrDefault(selectedLocation)?.AvailableQuantity ?? 0) - laterChanges
+                        : (stockRows.Count > 0
+                            ? stockRows.Where(stock => activeLocationIds.Contains(stock.LocationId)).Sum(s => (long)s.AvailableQuantity)
+                            : product.Available) - laterChanges;
+                    inStock = historicalAvailable > 0;
+                }
+                return new ForecastDailyObservation(day, dailyTotals.GetValueOrDefault(day), inStock);
+            }).ToArray();
+        var statistics = DemandForecastMath.Calculate(daily,localToday,settings.Value,factors);
+        var similarEstimate = false;
+        if (statistics is null)
+        {
+            var similarProductIds = await db.Products.AsNoTracking()
+                .Where(p => p.SellerId == sellerId && p.CategoryId == product.CategoryId
+                    && p.ProductId != productId && p.Status != "archived")
+                .Select(p => p.ProductId).ToListAsync(cancellationToken);
+            if (similarProductIds.Count > 0)
+            {
+                var similarStartDay = localToday.AddDays(-Math.Max(28, settings.Value.HistoryDays));
+                var similarStartUtc = calendar.ToUtc(similarStartDay.ToDateTime(TimeOnly.MinValue));
+                var similarRows = await db.OrderItems.AsNoTracking()
+                    .Where(i => i.SellerId == sellerId && similarProductIds.Contains(i.Listing.ProductId)
+                        && i.Order.OrderStatus == "delivered"
+                        && (i.Order.CreatedAt >= similarStartUtc || i.Order.Shipments.Any(s => s.SellerId == sellerId && s.DeliveredAt >= similarStartUtc))
+                        && (locationId == null || i.FulfilledLocationId == locationId))
+                    .Select(i => new
+                    {
+                        i.FulfilledLocationId,
+                        DeliveredAt = i.Order.Shipments.Where(s => s.SellerId == sellerId)
+                            .Select(s => s.DeliveredAt).FirstOrDefault() ?? i.Order.CreatedAt,
+                        Units = (long)i.Quantity * (i.UnitsPerLot ?? 1),
+                        Test = i.Order.GuestEmail == RecommendationDemo.SimulatedSalesEmail || i.Order.Shipments.Any(s =>
+                            s.ShipmentEvents.Any(e => e.EventDescription == TestDelivery.Completed))
+                    }).ToListAsync(cancellationToken);
+                similarRows.AddRange(await SellerBundleStock.DeliveredComponents(db, sellerId)
+                    .Where(m => similarProductIds.Contains(m.Inventory.ProductId)
+                        && (m.ReferenceOrder!.CreatedAt >= similarStartUtc
+                            || m.ReferenceOrder.Shipments.Any(s => s.SellerId == sellerId && s.DeliveredAt >= similarStartUtc))
+                        && (locationId == null || m.LocationId == locationId))
+                    .Select(m => new
+                    {
+                        FulfilledLocationId = m.LocationId,
+                        DeliveredAt = m.ReferenceOrder!.Shipments.Where(s => s.SellerId == sellerId)
+                            .Select(s => s.DeliveredAt).FirstOrDefault() ?? m.ReferenceOrder.CreatedAt,
+                        Units = -(long)m.QuantityChange,
+                        Test = m.ReferenceOrder.GuestEmail == RecommendationDemo.SimulatedSalesEmail || m.ReferenceOrder.Shipments.Any(s =>
+                            s.ShipmentEvents.Any(e => e.EventDescription == TestDelivery.Completed))
+                    }).ToListAsync(cancellationToken));
+                var similarDaily = similarRows.Where(s => s.DeliveredAt >= similarStartUtc && s.DeliveredAt <= refreshedAt
+                        && (!excludeSimulatedSales || !s.Test))
+                    .GroupBy(s => DateOnly.FromDateTime(calendar.ToLocal(s.DeliveredAt)))
+                    .ToDictionary(g => g.Key, g => (int)Math.Min(int.MaxValue, g.Sum(s => s.Units)));
+                var categorySeries = Enumerable.Range(0, Math.Max(0, localToday.DayNumber - similarStartDay.DayNumber))
+                    .Select(offset => { var day = similarStartDay.AddDays(offset); return new ForecastDailyObservation(day, similarDaily.GetValueOrDefault(day)); })
+                    .ToArray();
+                statistics = DemandForecastMath.Calculate(categorySeries, localToday, settings.Value, factors);
+                similarEstimate = statistics is not null;
+            }
+        }
+        var period = statistics?.Periods.FirstOrDefault(p => p.Days == horizonDays);
+        var hasEvidence = period is not null;
+        var low = period?.Low; var midpoint = period?.Expected; var high = period?.High;
+        var recentStart=localToday.AddDays(-30);
+        var recentSales = daily.Where(d => d.Day >= recentStart).Sum(d => (long)d.Units);
 
         var stockForScope = locationId is long stockLocation
             ? stockByLocation.GetValueOrDefault(stockLocation)
             : null;
-        var activeLocationIds = locations.Where(location => location.IsActive).Select(location => location.LocationId).ToHashSet();
         var activeStock = stockRows.Where(row => activeLocationIds.Contains(row.LocationId)).ToList();
         var available = locationId is not null
             ? stockForScope?.AvailableQuantity ?? 0
@@ -95,20 +190,23 @@ public sealed class DemandForecastService(StockMindDb db)
             : activeStock.Sum(s => s.IncomingQuantity);
         var selectedLocationName = locations.FirstOrDefault(l => l.LocationId == locationId)?.Name;
         var scopeName = locationId is null ? "All locations" : selectedLocationName ?? "Selected location";
-        var evidence = hasEvidence
-            ? $"Delivered Stock Mind orders · last {HistoryDays} days · {salesTotal:N0} units. The scenario range is ±20% of the observed run rate and is not a confidence interval."
+        var evidence = similarEstimate
+            ? $"Estimate from similar products in {product.CategoryName}, based on {daily.Length} Jordan-local days of delivered sales."
+            : hasEvidence
+            ? $"Delivered Stock Mind orders · last {daily.Length} local days · {salesTotal:N0} units. {statistics!.ConfidenceReason}"
             : locationId is not null && salesRows.Any(s => s.FulfilledLocationId is null)
                 ? "No delivered sales are mapped to this location. Older or unassigned sales remain unknown and are not attributed to this location."
                 : product.CreatedAt > windowStart
-                    ? "No delivered sales were recorded during the product's available history. This is not proof of zero market demand."
-                    : "No delivered sales were recorded in the last 30 days. This is not a confirmed zero-demand forecast.";
+                    ? "Fewer than 28 local days or 10 delivered units in 90 days. An estimate needs more recorded sales."
+                    : "Insufficient local sales history for a reliable estimate. This is not proof of zero market demand.";
 
         var byLocation = locations.Select(location =>
         {
             var ownSales = salesRows.Where(s => s.FulfilledLocationId == location.LocationId).ToList();
             var hasLocationEvidence = ownSales.Count > 0 && ownSales.Sum(s => Math.Max(0, s.Units)) > 0;
             var locationMid = hasLocationEvidence
-                ? Scale(ownSales.Sum(s => Math.Max(0, s.Units)), horizonDays)
+                ? Scale(ownSales.Where(s => DateOnly.FromDateTime(calendar.ToLocal(s.DeliveredAt)) >= recentStart)
+                    .Sum(s => Math.Max(0, s.Units)), horizonDays)
                 : (int?)null;
             var inventory = stockByLocation.GetValueOrDefault(location.LocationId);
             var salesStatus = hasLocationEvidence
@@ -119,7 +217,8 @@ public sealed class DemandForecastService(StockMindDb db)
             return new DemandForecastStockRow(location.LocationId, location.Name,
                 inventory?.AvailableQuantity ?? 0, inventory?.ReservedQuantity ?? 0,
                 inventory?.IncomingQuantity ?? 0,
-                hasLocationEvidence ? (int)Math.Min(int.MaxValue, ownSales.Sum(s => Math.Max(0, s.Units))) : null,
+                hasLocationEvidence ? (int)Math.Min(int.MaxValue, ownSales.Where(s => DateOnly.FromDateTime(calendar.ToLocal(s.DeliveredAt)) >= recentStart)
+                    .Sum(s => Math.Max(0, s.Units))) : null,
                 locationMid, salesStatus);
         }).ToList();
         var unassignedUnits = salesRows.Where(s => s.FulfilledLocationId is null).Sum(s => Math.Max(0, s.Units));
@@ -128,26 +227,26 @@ public sealed class DemandForecastService(StockMindDb db)
                 (int)Math.Min(int.MaxValue, unassignedUnits), null,
                 "Delivered sales exist, but their fulfillment location was not recorded."));
 
-        const int historyBuckets = 5;
-        var bucketDays = HistoryDays / historyBuckets;
-        var history = Enumerable.Range(0, historyBuckets).Select(index =>
+        var historyStart=localToday.AddDays(-Math.Min(56,daily.Length));
+        var history = Enumerable.Range(0, Math.Min(56,daily.Length)).Select(index =>
         {
-            var start = windowStart.AddDays(index * bucketDays);
-            var end = index == historyBuckets - 1 ? refreshedAt : start.AddDays(bucketDays);
-            var units = relevantSales.Where(s => s.DeliveredAt >= start
-                    && (index == historyBuckets - 1 ? s.DeliveredAt <= end : s.DeliveredAt < end))
-                .Sum(s => Math.Max(0, s.Units));
-            return new DemandForecastHistoryPoint(start, end, start.ToString("dd MMM"),
-                (int)Math.Min(int.MaxValue, units));
+            var day=historyStart.AddDays(index);
+            var start=calendar.ToUtc(day.ToDateTime(TimeOnly.MinValue));
+            var end=calendar.ToUtc(day.AddDays(1).ToDateTime(TimeOnly.MinValue));
+            return new DemandForecastHistoryPoint(start,end,day.ToString("dd MMM"),dailyTotals.GetValueOrDefault(day));
         }).ToList();
 
+        var displayedWindowStart = similarEstimate
+            ? calendar.ToUtc(localToday.AddDays(-Math.Max(28, settings.Value.HistoryDays)).ToDateTime(TimeOnly.MinValue))
+            : windowStart;
         return new DemandForecastReport(product.ProductId, product.ProductName, product.Sku,
-            product.CategoryName, horizonDays, locationId, scopeName, windowStart,
+            product.CategoryName, horizonDays, locationId, scopeName, displayedWindowStart,
             refreshedAt, Math.Max(0, available), Math.Max(0, reserved), Math.Max(0, incoming),
-            relevantSales.Count == 0 ? 0 : (int)Math.Min(int.MaxValue, salesTotal),
+            (int)Math.Min(int.MaxValue, recentSales),
             low, midpoint, high, hasEvidence, evidence,
-            "Seller shipment DeliveredAt when recorded; otherwise the legacy order CreatedAt timestamp.",
-            byLocation, history) { IncludesTestDeliveries = relevantSales.Any(s => s.Test) };
+            "Jordan local delivery date (Asia/Amman); legacy orders without a delivery timestamp use their order date.",
+                byLocation, history) { IncludesTestDeliveries = relevantSales.Any(s => s.Test), Statistics = statistics,
+                SelectedFactors = factors, IsSimilarItemEstimate = similarEstimate };
     }
 
     public static (int? Low, int? Midpoint, int? High) CalculateRange(long? deliveredUnits, int horizonDays)

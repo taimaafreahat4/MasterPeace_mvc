@@ -36,6 +36,7 @@ for (const element of document.querySelectorAll("[data-order-refresh]")) {
             if (element.hasAttribute("data-workspace-rows")) {
                 element.dispatchEvent(new Event("workspaceRowsUpdated"));
             }
+            document.dispatchEvent(new Event("orderTrackingUpdated"));
             stopped = Boolean(element.querySelector("[data-order-refresh-complete]"));
         } catch {
             // Keep the current view during a temporary connection problem.

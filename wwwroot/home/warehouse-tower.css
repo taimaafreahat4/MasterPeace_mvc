@@ -204,3 +204,5 @@
     }
     .stock-tower .detail { width: min(100%, 32rem); }
 }
+
+.stock-tower .tower-story__brand img { display:block; width:190px; height:39px; object-fit:contain; }

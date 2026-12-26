@@ -79,9 +79,7 @@
     color: #f8faff;
     vertical-align: top;
 }
-.sm-footer__logo svg { width: 36px; height: 36px; }
-.sm-footer__logo span { font-size: 24px; font-weight: 800; line-height: 1.2; letter-spacing: -.045em; }
-.sm-footer__logo strong { color: var(--footer-accent); font-weight: inherit; }
+.sm-footer__wordmark { display: block; width: 220px; height: 45px; object-fit: contain; }
 .sm-footer__brand p {
     max-width: 16.6em;
     margin-block: 10px 8px;
@@ -215,3 +213,5 @@ body:has(.customer-ai-launcher) .sm-footer__legal { padding-right: max(0px, 126p
     .sm-footer__legal { font-size: 12px; }
     body:has(.customer-ai-launcher) .sm-footer__legal { padding-right: 0; padding-bottom: 78px; }
 }
+
+.sm-footer__wordmark { display: block; width: 220px; height: 45px; object-fit: contain; }

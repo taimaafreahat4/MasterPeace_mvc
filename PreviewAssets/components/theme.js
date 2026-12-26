@@ -28,6 +28,18 @@
         return currentMode === "dark" || (currentMode === "system" && Boolean(media?.matches));
     }
 
+    function syncWordmarks(dark) {
+        document.querySelectorAll('img[data-stockmind-wordmark-light], img[src*="stockmind-wordmark.png"]').forEach(image => {
+            if (!image.dataset.stockmindWordmarkLight) {
+                image.dataset.stockmindWordmarkLight = image.getAttribute("src") || image.src;
+            }
+            const lightSource = image.dataset.stockmindWordmarkLight;
+            image.src = dark
+                ? lightSource.replace(/stockmind-wordmark\.png(?=[?#]|$)/, "stockmind-wordmark-dark.png")
+                : lightSource;
+        });
+    }
+
     function apply(mode) {
         currentMode = modes.has(mode) ? mode : "system";
         const dark = isDark();
@@ -35,6 +47,7 @@
         root.dataset.themeMode = currentMode;
         root.dataset.theme = dark ? "dark" : "light";
         root.style.colorScheme = dark ? "dark" : "light";
+        syncWordmarks(dark);
 
         document.querySelectorAll("[data-stockmind-theme-control]").forEach(control => {
             control.dataset.mode = currentMode;
@@ -264,6 +277,8 @@
 
     window.stockMindTheme = { get: () => currentMode, set, apply };
     apply(currentMode);
+    window.addEventListener("beforeprint", () => syncWordmarks(false));
+    window.addEventListener("afterprint", () => syncWordmarks(isDark()));
     if (media?.addEventListener) media.addEventListener("change", () => {
         if (currentMode === "system") apply("system");
     });

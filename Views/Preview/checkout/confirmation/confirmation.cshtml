@@ -13,8 +13,8 @@
   <meta name="theme-color" content="#0b1630">
   <title>Stock Mind | Order confirmation</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@@1.11.3/font/bootstrap-icons.min.css">
-  <link rel="stylesheet" href="@Asset("../../components/navbar.css?v=mobile-menu-2", "components/navbar.css?v=mobile-menu-2")">
-  <link rel="stylesheet" href="@Asset("../../components/footer.css", "components/footer.css")">
+  <link rel="stylesheet" href="@Asset("../../components/navbar.css?v=transparent-logo-2", "components/navbar.css?v=transparent-logo-2")">
+  <link rel="stylesheet" href="@Asset("../../components/footer.css?v=transparent-logo-2", "components/footer.css?v=transparent-logo-2")">
   <link rel="stylesheet" href="@Asset("../../responsive.css?v=stockmind-design-1", "responsive.css?v=stockmind-design-1")">
   <link rel="stylesheet" href="@Asset("confirmation.css?v=order-receipt-2", "checkout/confirmation/confirmation.css?v=order-receipt-2")">
   <link rel="stylesheet" href="@Asset("confirmation-polish.css?v=order-receipt-2", "checkout/confirmation/confirmation-polish.css?v=order-receipt-2")">
@@ -108,7 +108,7 @@
   <div id="footer-container"></div>
 
   @if (Model is not null) { @await Html.PartialAsync("~/Views/Shared/_GitHubSession.cshtml") }
-<script src="@Asset("../../components/navbar.js?v=invoice-notices-1", "components/navbar.js?v=invoice-notices-1")"></script>
+<script src="@Asset("../../components/navbar.js?v=transparent-logo-2", "components/navbar.js?v=transparent-logo-2")"></script>
   @if (Model is null) { <script src="@Asset("../../components/load-navbar.js", "components/load-navbar.js")"></script> }
   <script>
     @if (Model is null) { <text>loadStockMindNavbar("navbar-container", "../../components/");</text> }

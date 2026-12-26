@@ -184,7 +184,7 @@
     const cubeEdgesMaterial = new THREE.LineBasicMaterial({color:0xd7c8ff,transparent:true,opacity:0});
     const cubeEdges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(.98,.98,.98)),cubeEdgesMaterial);
     cube.add(cubeEdges);
-    const logoTexture = new THREE.TextureLoader().load('../components/logo.png',undefined,undefined,()=>console.warn('Stock Mind logo texture could not be loaded.'));
+    const logoTexture = new THREE.TextureLoader().load('../components/stockmind-symbol.png?v=transparent-logo-2',undefined,undefined,()=>console.warn('Stock Mind logo texture could not be loaded.'));
     logoTexture.colorSpace = THREE.SRGBColorSpace;
     const logoFaceMaterial = new THREE.MeshBasicMaterial({map:logoTexture,transparent:true,opacity:0,depthWrite:false});
     const logoFace = new THREE.Mesh(new THREE.PlaneGeometry(.48,.48),logoFaceMaterial);

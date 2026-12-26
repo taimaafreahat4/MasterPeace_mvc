@@ -11,7 +11,9 @@ var NAVBAR_IS_MVC_ASSET = NAVBAR_SRC
     ? new URL(NAVBAR_SRC, location.href).pathname.startsWith("/github-assets/")
     : false;
 var NAVBAR_LINK_ROOT = NAVBAR_IS_MVC_ASSET ? new URL("/", location.href).href : NAVBAR_ROOT;
-var NAVBAR_DEFAULT_AVATAR = NAVBAR_ROOT + "components/logo.png";
+var NAVBAR_DEFAULT_AVATAR = NAVBAR_ROOT + "components/stockmind-symbol.png?v=transparent-logo-2";
+var NAVBAR_WORDMARK = NAVBAR_ROOT + "components/stockmind-wordmark-dark.png?v=white-stock-1";
+var NAVBAR_SYMBOL = NAVBAR_ROOT + "components/stockmind-symbol.png?v=transparent-logo-2";
 
 /* Pages that load the navbar through load-navbar.js do not have a server layout.
  * Load the shared language behavior once for those pages as well. */
@@ -41,6 +43,10 @@ function readNavbarStorage(key, fallback) {
 /* المستخدم المسجّل دخوله (من login.js) + بيانات حسابه المحفوظة */
 function getNavbarUser() {
     if (window.stockMindDatabaseHome) return window.stockMindDatabaseHome.user;
+
+    // MVC pages use the authenticated server session. Browser storage can
+    // contain a different account from an earlier preview session.
+    if (NAVBAR_IS_MVC_ASSET) return null;
 
     const session = readNavbarStorage("stockMindUser", null);
 
@@ -491,7 +497,7 @@ function announceOrderNotification(item) {
     if (!item?.id || surfacedNotificationIds.has(item.id) || !notificationBelongsToViewer(item)) return;
     surfacedNotificationIds.add(item.id); showOrderToast(item);
     if ("Notification" in window && Notification.permission === "granted") {
-        try { new Notification(item.title || "Order update", {body:item.message || "There is an update to your order.",icon:`${NAVBAR_ROOT}components/logo.png`,tag:item.id}); } catch (_) {}
+        try { new Notification(item.title || "Order update", {body:item.message || "There is an update to your order.",icon:NAVBAR_SYMBOL,tag:item.id}); } catch (_) {}
     }
 }
 

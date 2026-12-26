@@ -410,3 +410,6 @@ a{ color:inherit; text-decoration:none; }
     .field input,.field textarea{width:100%;}
     .signup-btn{min-height:54px;}
 }
+
+.brand-wordmark { display:block; width:240px; height:49px; object-fit:contain; }
+@media(max-width:520px){.brand-wordmark{width:200px;height:41px}}

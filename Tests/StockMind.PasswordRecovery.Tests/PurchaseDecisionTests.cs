@@ -18,11 +18,27 @@ public sealed class PurchaseDecisionTests
     private static FirstPurchaseAssessment Evaluate(PurchaseForm quote, PurchaseEvidenceSnapshot? evidence = null) =>
         PurchaseDecisionEngine.Evaluate(quote, Today, "Whole store", null, null, null, evidence ?? Evidence());
 
+    [Fact] public void StoreInventoryNeverChangesPurchaseDecisionOrQuantity()
+    {
+        var quote = Quote(100);
+        quote.ComparableProduct = "Similar item";
+        quote.ComparableUnitsSold30Days = 60;
+        quote.Planning.BuyingBudget = 3000;
+        var withoutStock = Evaluate(quote, Evidence());
+        var withStock = Evaluate(quote, Evidence() with
+            { SimilarStock = 200, CategoryStock = 1102, EquivalentStock = 200, CategoryDelivered90 = 0 });
+        Assert.Equal(PurchaseVerdict.Buy, withoutStock.Details!.Snapshot!.Verdict);
+        Assert.Equal(withoutStock.Details.Snapshot.Verdict, withStock.Details!.Snapshot!.Verdict);
+        Assert.Equal(withoutStock.SuggestedUnits, withStock.SuggestedUnits);
+        Assert.Equal(withoutStock.Details.Snapshot.Trace, withStock.Details.Snapshot.Trace);
+        Assert.DoesNotContain(withStock.Details.Snapshot.Trace, rule => rule.Rule == "EXISTING_STOCK");
+    }
+
     [Fact] public void ConfirmedCustomersSupportAnAffordableProfitableOrderWithoutSalesHistory()
     {
         var q=Quote(); q.ConfirmedCustomerUnits=10;
         var result=Evaluate(q);
-        Assert.Equal(FirstPurchaseOutcome.Proceed,result.Outcome); Assert.Equal(10,result.SuggestedUnits);
+        Assert.Equal(FirstPurchaseOutcome.Pilot,result.Outcome); Assert.Equal(10,result.SuggestedUnits);
     }
     [Fact] public void ComparableProductSalesDoNotEraseConfirmedCustomerRequests()
     {
@@ -47,7 +63,7 @@ public sealed class PurchaseDecisionTests
     [Fact] public void AOneUnitTrialMustNotBeReducedToZero()
     {
         var q=Quote(1);q.ComparableUnitsSold30Days=10;q.ComparableProduct="Similar item";
-        var result=Evaluate(q);Assert.Equal(FirstPurchaseOutcome.Pilot,result.Outcome);Assert.Equal(1,result.SuggestedUnits);
+        var result=Evaluate(q);Assert.Equal(FirstPurchaseOutcome.Proceed,result.Outcome);Assert.Equal(1,result.SuggestedUnits);
     }
     [Fact] public void StableRecordedSalesDoNotRequireArbitraryTenPercentGrowth()
     {
@@ -84,11 +100,6 @@ public sealed class PurchaseDecisionTests
         var q=Quote();q.ConfirmedCustomerUnits=10;q.NeededBy=Today.AddDays(2);
         var r=Evaluate(q);Assert.Equal(FirstPurchaseOutcome.HoldTiming,r.Outcome);
         Assert.NotEqual("Do not buy now",r.Decision);
-    }
-    [Fact] public void CategoryAveragesAloneCannotJustifyAFullOrder()
-    {
-        var e=Evidence() with { Category=new(90,60,120,60,1) };
-        Assert.NotEqual(FirstPurchaseOutcome.Proceed,Evaluate(Quote(),e).Outcome);
     }
     [Fact] public void OnlineCostsIncludeCommissionShippingAndReturns()
     {

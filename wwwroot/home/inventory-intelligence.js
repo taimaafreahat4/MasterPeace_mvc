@@ -176,7 +176,7 @@ for(var k=0;k<5;k++){var bs=new THREE.Mesh(new THREE.SphereGeometry(.45,10,8),M(
 for(var k2=0;k2<3;k2++){var cn2=new THREE.Mesh(new THREE.ConeGeometry(.22,.6,10),M(0xff7a1a,0,.6));cn2.position.set(-12+k2*.9,.3,12);scene.add(cn2)}
 [26,29.5].forEach(function(R,i){var lp2=new THREE.Mesh(new THREE.TorusGeometry(R,.07,6,140,Math.PI*1.1),i?MB(0x7C3AED,.5):neon);lp2.rotation.x=Math.PI/2;lp2.position.set(14,.05,2);scene.add(lp2)});
 var skyCube=new THREE.Mesh(BOX,M(0x6355c4,.3,.3,0x3d3399));skyCube.scale.setScalar(2.6);skyCube.position.set(2,21,-2);skyCube.add(new THREE.LineSegments(new THREE.EdgesGeometry(BOX),new THREE.LineBasicMaterial({color:0xc4b5fd})));scene.add(skyCube);
-var logoTex=new THREE.TextureLoader().load('/components/logo.png');
+var logoTex=new THREE.TextureLoader().load('/components/stockmind-symbol.png?v=transparent-logo-2');
 logoTex.encoding=THREE.sRGBEncoding;
 var logoFaceMat=new THREE.MeshBasicMaterial({map:logoTex,transparent:true,depthWrite:false});
 var logoFace=new THREE.PlaneGeometry(.65,.65);

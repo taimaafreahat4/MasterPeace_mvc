@@ -41,48 +41,45 @@ StockMind connects a multi-seller marketplace with tools for buying, inventory a
 
 ## User flow: website login
 
-The login checks the submitted credentials on the server. Invalid details show an error and let the visitor retry or reset the password. Valid details open the workspace for that account's role.
+The animated flow shows how StockMind checks a sign-in and routes each account to its workspace.
 
-```mermaid
-flowchart LR
-    Start([Open StockMind]) --> Login[Open the login page]
-    Login --> Enter[Enter email and password]
-    Enter --> Check[Server checks credentials]
-    Check --> Valid{Credentials valid?}
-    Valid -->|No| Failed[Show login error]
-    Failed --> Retry{Try again or reset password?}
-    Retry -->|Try again| Login
-    Retry -->|Reset password| Reset[Request a secure reset link]
-    Valid -->|Yes| Role{Account role}
-    Role --> Buyer[Buyer workspace]
-    Role --> Seller[Seller workspace]
-    Role --> Admin[Admin console]
-```
+![Animated StockMind login flow](docs/media/login-user-flow.gif)
+
+<details>
+<summary>What happens when sign-in fails?</summary>
+
+StockMind shows an error and lets the visitor retry or request a password-reset link.
+</details>
+
+<details>
+<summary>What happens after sign-in succeeds?</summary>
+
+StockMind opens the workspace that matches the account role: buyer, seller, or administrator.
+</details>
 
 ## User flow: buyer purchase and delivery
 
-After signing in or registering as a buyer, the customer can browse offers, add products to the cart, pay at checkout, and follow the order until it arrives.
+The buyer journey is animated below. Click each item to see what happens at that stage.
 
-```mermaid
-flowchart LR
-    Visit([Visit StockMind]) --> Account{Have an account?}
-    Account -->|No| Register[Register as a buyer]
-    Account -->|Yes| SignIn[Sign in]
-    Register --> Browse[Browse the marketplace]
-    SignIn --> Browse
-    Browse --> Product[Choose a product and quantity]
-    Product --> Cart[Add it to the cart]
-    Cart --> Review[Review cart and delivery details]
-    Review --> Pay[Complete checkout and payment]
-    Pay --> Paid{Payment successful?}
-    Paid -->|No| Retry[Review details or retry payment]
-    Retry --> Pay
-    Paid -->|Yes| Confirmed[Order confirmed]
-    Confirmed --> Prepare[Seller prepares the order]
-    Prepare --> Shipped[Order is shipped]
-    Shipped --> Delivered[Order is delivered]
-    Delivered --> Received([Buyer receives the goods])
-```
+![Animated buyer purchase and delivery flow](docs/media/buyer-purchase-flow.gif)
+
+<details>
+<summary>1. Sign in and browse the marketplace</summary>
+
+Create a buyer account or sign in, then browse marketplace offers.
+</details>
+
+<details>
+<summary>2. Choose products and review the cart</summary>
+
+Open a product, select the quantity, add it to the cart, and review the order and delivery details.
+</details>
+
+<details>
+<summary>3. Pay and follow delivery</summary>
+
+Complete checkout. If payment fails, review the details and retry. After payment succeeds, the seller prepares and ships the order; the buyer can follow its progress until delivery.
+</details>
 
 ## How seller decisions work
 

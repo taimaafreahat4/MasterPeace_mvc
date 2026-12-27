@@ -482,3 +482,128 @@ html[data-theme="dark"] .decision-card__confidence { background:#17243c; }
 .buy-v2 .decision-card__trace p { line-height: 1.5; }
 html[data-theme="dark"] .buy-v2 .decision-card__checks .passed { background: #153e34; color: #9de8cd; }
 html[data-theme="dark"] .buy-v2 .decision-card__checks .review { background: #352b3e; color: #f5dce6; }
+
+/* Purchase report polish: clearer hierarchy and calmer, responsive information cards. */
+.buy-v2 { gap: clamp(17px, 2vw, 26px); }
+.buy-v2 .buy-report-heading { align-items: center; }
+.buy-v2 .buy-v2-strip { padding: clamp(16px, 2vw, 23px); }
+.buy-v2-data { gap: 10px; }
+.buy-v2-data > div {
+    display: grid;
+    align-content: center;
+    gap: 5px;
+    min-height: 68px;
+    padding: 11px 13px;
+    border: 1px solid #e9e3f3;
+    border-radius: 12px;
+    background: linear-gradient(145deg, #fff, #faf8ff);
+}
+.buy-v2-data dt { font-size: .72rem; font-weight: 700; letter-spacing: .025em; }
+.buy-v2-data dd { font-size: .9rem; line-height: 1.35; }
+.buy-v2 .decision-card {
+    border-width: 1px;
+    border-radius: 20px;
+    box-shadow: 0 14px 35px #1820440c;
+}
+.buy-v2 .decision-card__header {
+    min-height: 94px;
+    padding: clamp(17px, 2.1vw, 25px) clamp(18px, 2.4vw, 30px);
+    border-bottom: 1px solid color-mix(in srgb, var(--decision) 15%, transparent);
+}
+.buy-v2 .decision-card__header h2 { font-size: clamp(1.35rem, 2.4vw, 1.8rem); letter-spacing: -.025em; }
+.buy-v2 .decision-card__header .buy-kicker { font-size: .72rem; letter-spacing: .12em; }
+.buy-v2 .decision-card__confidence { padding: 8px 13px; font-size: .78rem; font-weight: 700; }
+.buy-v2 .decision-card__body { gap: clamp(14px, 1.7vw, 20px); padding: clamp(18px, 2.4vw, 30px); }
+.buy-v2 .decision-card__numbers { grid-template-columns: minmax(170px, .72fr) minmax(0, 1.28fr); gap: 14px; }
+.buy-v2 .decision-card__numbers > div {
+    min-width: 0;
+    padding: clamp(15px, 1.8vw, 22px);
+    border: 1px solid var(--buy-border);
+    border-radius: 15px;
+    background: linear-gradient(145deg, #fff, #faf8ff);
+}
+.buy-v2 .decision-card__numbers > div:first-child { background: var(--decision-tint); border-color: color-mix(in srgb, var(--decision) 18%, var(--buy-border)); }
+.buy-v2 .decision-card__numbers > div:first-child strong { color: var(--decision); font-size: clamp(2.8rem, 5vw, 4.1rem); }
+.buy-v2 .decision-card__numbers > div > span { gap: 12px; align-items: baseline; font-size: .84rem; }
+.buy-v2 .decision-card__numbers > div > span b { color: var(--buy-ink); font-size: 1rem; }
+.buy-v2 .decision-card__numbers p,
+.buy-v2 .decision-card__numbers small { margin-top: 8px; }
+.buy-v2 .decision-card__numbers small { display: block; line-height: 1.5; }
+.buy-v2 .decision-card__numbers meter { height: 9px; margin-block: 13px 8px; }
+.buy-v2 .decision-card__reason,
+.buy-v2 .buy-v2-reason {
+    padding: 13px 15px;
+    border: 1px solid color-mix(in srgb, var(--decision) 20%, var(--buy-border));
+    border-inline-start: 4px solid var(--decision);
+    border-radius: 11px;
+    background: var(--decision-tint);
+    color: var(--buy-ink);
+    line-height: 1.55;
+}
+.buy-v2 .decision-card__explanation { margin: -5px 0 0; color: var(--buy-muted); }
+.buy-v2 .decision-card__checks { gap: 8px; margin-block: 0; }
+.buy-v2 .decision-card__checks span { padding: 7px 11px; font-size: .78rem; font-weight: 700; }
+.buy-v2 .decision-card__checks span.review { color: #714409; }
+.buy-v2 .decision-card__actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-block-start: 2px;
+    padding: 13px 15px;
+    border: 1px solid var(--buy-border);
+    border-radius: 13px;
+    background: linear-gradient(100deg, #f8f5ff, #fff);
+}
+.buy-v2 .decision-card__actions .sm-btn { min-width: 170px; }
+.buy-v2 .decision-card__actions small {
+    max-width: 190px;
+    padding-inline-start: 13px;
+    border-inline-start: 1px solid var(--buy-border);
+    font-size: .76rem;
+}
+.buy-v2 .decision-card__trace {
+    padding: 0;
+    border: 1px solid var(--buy-border);
+    border-radius: 12px;
+    background: #fff;
+    overflow: hidden;
+}
+.buy-v2 .decision-card__trace summary { padding: 13px 15px; }
+.buy-v2 .decision-card__trace[open] summary { border-bottom: 1px solid var(--buy-border); background: #faf8ff; }
+.buy-v2 .decision-card__trace p { margin: 12px 15px; }
+.buy-v2 .buy-v2-metrics { gap: 13px; }
+.buy-v2 .buy-v2-metrics > .buy-block { display: grid; align-content: start; gap: 8px; min-height: 118px; border-radius: 15px; }
+.buy-v2 .buy-v2-metrics h2 { margin: 0; font-size: .82rem; font-weight: 700; }
+.buy-v2 .buy-v2-metrics strong { font-variant-numeric: tabular-nums; }
+.buy-v2 .buy-v2-metrics small { font-size: .76rem; }
+.buy-v2 > .buy-panel.buy-block { border-radius: 16px; }
+.buy-v2 .buy-v2-check-counts { margin-block: 13px 16px; }
+.buy-v2 .buy-v2-checks { border: 1px solid var(--buy-border); border-radius: 12px; overflow: hidden; }
+.buy-v2 .buy-v2-checks .buy-details { padding-inline: 13px; }
+.buy-v2 .buy-v2-checks .buy-details + .buy-details { border-block-start: 1px solid #eeeaf5; }
+.buy-v2 .buy-v2-checks .buy-details[open] { background: #fcfbff; }
+.buy-v2 .buy-v2-table thead th { padding-block: 12px; font-size: .74rem; letter-spacing: .045em; }
+.buy-v2 .buy-v2-table tbody tr:hover { background: #fcfbff; }
+html[data-theme="dark"] .buy-v2-data > div,
+html[data-theme="dark"] .buy-v2 .decision-card__numbers > div,
+html[data-theme="dark"] .buy-v2 .decision-card__trace,
+html[data-theme="dark"] .buy-v2 .decision-card__actions { background: #17243c; border-color: #34435f; }
+html[data-theme="dark"] .buy-v2 .decision-card__numbers > div:first-child { background: color-mix(in srgb, var(--decision) 13%, #17243c); }
+html[data-theme="dark"] .buy-v2 .decision-card__actions { background: linear-gradient(100deg, #1b2942, #17243c); }
+html[data-theme="dark"] .buy-v2 .decision-card__trace[open] summary,
+html[data-theme="dark"] .buy-v2 .buy-v2-checks .buy-details[open] { background: #1b2942; }
+html[data-theme="dark"] .buy-v2 .buy-v2-checks .buy-details + .buy-details { border-color: #34435f; }
+@media (max-width: 760px) {
+    .buy-v2 .decision-card__numbers { grid-template-columns: minmax(0, 1fr); }
+    .buy-v2 .decision-card__numbers > div:first-child strong { font-size: 3.2rem; }
+}
+@media (max-width: 600px) {
+    .buy-v2 .buy-v2-strip { align-items: stretch; }
+    .buy-v2 .buy-v2-strip > .sm-btn { align-self: start; }
+    .buy-v2 .decision-card__header { gap: 11px; }
+    .buy-v2 .decision-card__confidence { margin-inline-start: 59px; }
+    .buy-v2 .decision-card__actions { align-items: stretch; flex-direction: column; }
+    .buy-v2 .decision-card__actions .sm-btn { width: 100%; }
+    .buy-v2 .decision-card__actions small { max-width: none; margin: 0; padding: 8px 0 0; border-inline-start: 0; border-top: 1px solid var(--buy-border); text-align: start; }
+}

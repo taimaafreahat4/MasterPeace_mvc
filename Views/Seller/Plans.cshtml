@@ -23,52 +23,50 @@
 <partial name="_StockNavigation" />
 <main class="sub-page">
     <section class="hero"><div class="hero__inner">
-        <span class="pill">STOCK MIND &middot; FREEMIUM</span>
-        <h1>Start free. <span>Grow with Premium.</span></h1>
-        <p>Review the free option or choose a Premium plan for continued AI Recommendations and demand forecasts.</p>
+        <span class="pill">STOCK MIND &middot; AI PLANS</span>
+        <h1>Choose your <span>AI plan.</span></h1>
+        <p>Continue using AI recommendations and demand forecasts for your store.</p>
     </div></section>
-    <section class="plans">
-        <div class="plans-account-link">
-            <a class="history-link" asp-action="SubscriptionHistory" asp-route-productId="@Model.ProductId">
-                <i class="bi bi-clock-history" aria-hidden="true"></i>
-                Subscription history
-                <span aria-hidden="true">&#8594;</span>
-            </a>
-        </div>
-        @if (active is not null || next is not null || pending || Context.Request.Query.ContainsKey("required"))
-        {
-            <div class="subscription-status" role="status">
+    <section class="plans" aria-label="Available subscription plans">
+        <div class="plans__utility" role="status">
+            <div class="plans__utility-summary">
+                <span class="plans__utility-item"><strong>Free plan</strong> &middot; @trialsRemaining of 2 AI runs left</span>
                 @if (active is not null)
                 {
-                    <p>Premium is active until @active.EndAt.ToString("MMMM d, yyyy"). <a asp-controller="Seller" asp-action="Tools" asp-route-selected="true" asp-route-productId="@Model.ProductId">Continue to AI tools</a></p>
+                    <span class="plans__utility-item">Premium active until @active.EndAt.ToString("MMMM d, yyyy")</span>
                 }
-                @if (next is not null) { <p>Your next plan starts @next.StartAt.ToString("MMMM d, yyyy").</p> }
-                @if (pending) { <p>Your subscription request is awaiting confirmation.</p> }
-                @if (pending && ViewBag.PendingCheckoutId is Guid pendingCheckoutId)
+                @if (next is not null)
                 {
-                    <p><a asp-action="PlanConfirmation" asp-route-id="@pendingCheckoutId" asp-route-productId="@Model.ProductId">Open the pending request and check its payment status</a></p>
+                    <span class="plans__utility-item">Next plan starts @next.StartAt.ToString("MMMM d, yyyy")</span>
                 }
-                @if (active is null && ViewBag.Required == true) { <p>Choose the free option or a Premium plan to continue.</p> }
+                @if (pending)
+                {
+                    <span class="plans__utility-item plans__utility-pending">Subscription request awaiting confirmation</span>
+                    @if (ViewBag.PendingCheckoutId is Guid pendingCheckoutId)
+                    {
+                        <a class="plans__utility-link" asp-action="PlanConfirmation" asp-route-id="@pendingCheckoutId" asp-route-productId="@Model.ProductId">Check payment status</a>
+                    }
+                }
+                @if (active is null && ViewBag.Required == true)
+                {
+                    <span class="plans__utility-item">Choose a plan to continue.</span>
+                }
             </div>
-        }
-        <section class="freemium-overview" aria-label="Free plan">
-            <div><span class="free-plan-label">FREE PLAN &middot; JOD 0</span>
-                <h2>Try local AI reports before subscribing</h2>
-                <p>You have <strong>@trialsRemaining of 2 free AI runs</strong> remaining, shared by purchase analysis, surplus recommendations, and AI interpretations in forecast PDFs. A run is used only after Ollama responds and the report is generated successfully. No payment is required for the free runs.</p>
-                <p>Your seller dashboard and marketplace remain free. AI analysis runs on the local Ollama model on this computer.</p>
+            <div class="plans__utility-links">
+                @if (active is not null)
+                {
+                    <a class="plans__utility-link" asp-controller="Seller" asp-action="Tools" asp-route-selected="true" asp-route-productId="@Model.ProductId">Continue to AI tools <span aria-hidden="true">&#8594;</span></a>
+                }
+                else if (trialsRemaining > 0)
+                {
+                    <form asp-action="StartFreePlan" method="post" class="plans__utility-form">
+                        <input name="productId" type="hidden" value="@Model.ProductId">
+                        <button class="plans__utility-link">Continue with Free plan <span aria-hidden="true">&#8594;</span></button>
+                    </form>
+                }
+                <a class="plans__utility-link" asp-action="SubscriptionHistory" asp-route-productId="@Model.ProductId">Subscription history <span aria-hidden="true">&#8594;</span></a>
             </div>
-            @if (active is not null)
-            {
-                <a class="free-plan-button" asp-controller="Seller" asp-action="Tools" asp-route-selected="true" asp-route-productId="@Model.ProductId">Continue to AI tools &#8594;</a>
-            }
-            else if (trialsRemaining > 0)
-            {
-                <form asp-action="StartFreePlan" method="post">
-                    <input name="productId" type="hidden" value="@Model.ProductId">
-                    <button class="free-plan-button">Continue with the Free plan &#8594;</button>
-                </form>
-            }
-        </section>
+        </div>
         <div class="plans__grid">
         @foreach (var plan in Model.Plans)
         {
@@ -104,7 +102,6 @@
             </article>
         }
         </div>
-        <ul class="trust"><li>Pricing in JOD</li><li>No automatic renewal</li><li>Access starts after confirmation</li></ul>
     </section>
 </main>
 <partial name="_StockFooter" />

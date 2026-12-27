@@ -8,7 +8,7 @@
 }
 @section Styles { <link rel="stylesheet" href="~/css/workspace-simple.css" asp-append-version="true"> }
 <div class="ws-page ws-seller-page">
-    <header class="ws-heading"><div><span class="ws-eyebrow">SELLER WORKSPACE</span><h1>Your dashboard</h1><p>Your sales, your earnings, and the next step for your store.</p></div>@if(!pending){<a class="ws-button" href="/Seller/Listings?add=true"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add product</a>}</header>
+    <header class="ws-heading"><div><span class="ws-eyebrow">SELLER WORKSPACE</span><h1>Your dashboard</h1><p>Your sales, your earnings, and the next step for your store.</p></div>@if(!pending){<div class="ws-actions"><a class="ws-button secondary" href="/Seller/Tools"><i class="bi bi-stars" aria-hidden="true"></i> AI Explore</a><a class="ws-button" href="/Seller/Listings?add=true"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add product</a></div>}</header>
     @if(pending){<section class="ws-panel"><h2>Your application is under review</h2><p class="ws-note">Seller tools become available after administrator approval.</p><a class="ws-button" href="/Account/SellerApplication">View application</a></section>}
     else {
         <section class="ws-kpis" aria-label="This month's sales">

@@ -130,7 +130,6 @@
                 {
                     <a class="sm-btn sm-btn-primary" asp-action="Index" asp-route-analysisId="@id" asp-route-useSuggested="true">@T($"Review with {smaller:N0} units", $"مراجعة {smaller:N0} قطعة") →</a>
                 }
-                <a class="sm-btn sm-btn-secondary" asp-action="Index" asp-route-analysisId="@id">@T("Edit inputs", "تعديل المدخلات")</a>
                 @if (!Model.NeedsRefresh)
                 {
                     <small>@T("Decided by", "سبب القرار"): <b>@reasonLabel</b></small>
@@ -147,12 +146,6 @@
                 </details>
             }
         </div>
-    </section>
-    <section class="buy-v2-metrics" aria-label="@T("Key figures", "الأرقام الرئيسية")">
-        @foreach (var metric in copy.Metrics())
-        {
-            <div class="buy-panel buy-block"><h2>@metric.Label</h2><strong>@metric.Value</strong><small>@metric.Note</small></div>
-        }
     </section>
     <section class="buy-panel buy-block">
         <h2>@T("Before you buy", "قبل الشراء")</h2>

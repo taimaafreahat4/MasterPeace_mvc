@@ -321,15 +321,12 @@
         </section>
     </div>
 
-    <section class="mp-benefits" aria-label="Marketplace services">
-        <div><span class="mp-tile-icon"><i class="bi bi-shield-check" aria-hidden="true"></i></span><div><h3>Verified sellers</h3><p>Every seller is reviewed</p></div></div>
-        <div><span class="mp-tile-icon"><i class="bi bi-truck" aria-hidden="true"></i></span><div><h3>Delivery tracking</h3><p>Follow your order</p></div></div>
-        <div><span class="mp-tile-icon"><i class="bi bi-credit-card" aria-hidden="true"></i></span><div><h3>Payment options</h3><p>PayPal or cash on delivery</p></div></div>
-        @if (!User.IsInRole("seller") && !User.IsInRole("admin"))
-        {
+    @if (!User.IsInRole("seller") && !User.IsInRole("admin"))
+    {
+        <section class="mp-benefits" aria-label="Marketplace services">
             <div><span class="mp-tile-icon"><i class="bi bi-stars" aria-hidden="true"></i></span><div><h3>Before you buy</h3><button type="button" data-market-help>Ask StockMind AI</button></div></div>
-        }
-    </section>
+        </section>
+    }
 
 @section Scripts {
     <script src="~/category/marketplace.js" asp-append-version="true" defer></script>

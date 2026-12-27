@@ -231,11 +231,11 @@ public sealed class StoreReportsController(StockMindDb db, BusinessCalendar cale
         return RedirectToAction(nameof(Statement), new { id = statementId });
     }
 
-    public async Task<IActionResult> Export(DateTime? from, DateTime? to, string? orderStatus)
+    public async Task<IActionResult> Export(DateTime? from, DateTime? to, string? orderStatus, long? sellerId = null)
     {
         var filters = Resolve(from, to, orderStatus);
         var (fromUtc, untilUtc) = UtcBounds(filters);
-        var rows = await db.MarketplaceCommissionEntries.AsNoTracking().Where(x => x.EligibilityAt >= fromUtc
+        var rows = await db.MarketplaceCommissionEntries.AsNoTracking().Where(x => (!sellerId.HasValue || x.SellerId == sellerId.Value) && x.EligibilityAt >= fromUtc
             && x.EligibilityAt < untilUtc && (string.IsNullOrEmpty(filters.OrderStatus) || x.OrderId != null
                 && db.Orders.Any(o => o.OrderId == x.OrderId && o.OrderStatus == filters.OrderStatus)))
             .OrderBy(x => x.StoreNameSnapshot).ThenBy(x => x.EligibilityAt).ToListAsync();

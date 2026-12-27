@@ -31,10 +31,14 @@ internal static class SellerSubscriptions
         => await HasPremium(db, sellerId, DateTime.UtcNow, allowDemo, token)
             || await FreeTrialsRemaining(db, sellerId, token) > 0;
 
-    // Call inside the short commerce transaction, after Ollama has returned successfully.
+    // Call inside a short transaction, after the model has returned. All callers
+    // share this seller-specific lock; inventory/payment locks are not required.
     internal static async Task<bool> ConsumeAiTrial(StockMindDb db, long sellerId, bool allowDemo, CancellationToken token = default)
     {
         if (await HasPremium(db, sellerId, DateTime.UtcNow, allowDemo, token)) return true;
+        if (db.Database.CurrentTransaction is null)
+            throw new InvalidOperationException("AI trial consumption requires a transaction.");
+        await Commerce.AcquireAsync(db, $"StockMind.AiTrial:{sellerId}", token);
         var free = await db.Set<SellerFreePlan>().FindAsync([sellerId], token);
         if (free is null)
         {

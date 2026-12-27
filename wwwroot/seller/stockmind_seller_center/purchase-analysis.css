@@ -460,3 +460,25 @@ html[data-theme="dark"] .decision-card__confidence { background:#17243c; }
 .decision-timeline { display:flex;justify-content:space-between;gap:12px;border-bottom:3px solid #bfdbfe;padding-bottom:12px;color:var(--decision);font-size:.75rem;}
 
 .decision-card { font-family:"Segoe UI",Tahoma,Arial,sans-serif; font-size:16px; }
+
+
+/* Purchase report layout used by the decision-card preview. */
+.buy-v2 .buy-hero {
+    background: linear-gradient(112deg, #0a1932 0%, #152b55 55%, #5125a6 100%);
+}
+.buy-v2 .buy-hero .buy-kicker { color: #e4ddff; }
+.buy-v2 .decision-card { margin-block: 0; }
+.buy-v2 .decision-card__header h2 { font-family: Georgia, "Times New Roman", serif; }
+.buy-v2 .decision-card__body { display: grid; gap: 14px; }
+.buy-v2 .decision-card__numbers { margin-bottom: 0; }
+.buy-v2 .decision-card__numbers strong { color: var(--buy-ink); }
+.buy-v2 .decision-card__checks { margin-block: 0; }
+.buy-v2 .decision-card__checks .review { background: var(--decision-tint); color: var(--buy-ink); }
+.buy-v2 .decision-card__actions {
+    padding-block: 12px;
+    border-block-start: 1px solid var(--buy-border);
+}
+.buy-v2 .decision-card__trace { margin-top: 0; }
+.buy-v2 .decision-card__trace p { line-height: 1.5; }
+html[data-theme="dark"] .buy-v2 .decision-card__checks .passed { background: #153e34; color: #9de8cd; }
+html[data-theme="dark"] .buy-v2 .decision-card__checks .review { background: #352b3e; color: #f5dce6; }

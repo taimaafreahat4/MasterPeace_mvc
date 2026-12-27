@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 
 namespace StockMind.Models;
 
@@ -16,4 +17,5 @@ public sealed class RegisterForm
     [Required, DataType(DataType.Password), Compare(nameof(Password))] public string ConfirmPassword { get; set; } = "";
     public bool Seller { get; set; }
     public IFormFile? Photo { get; set; }
+    [ValidateNever] public SellerVerificationForm Verification { get; set; } = new();
 }

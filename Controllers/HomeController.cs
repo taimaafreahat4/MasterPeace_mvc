@@ -54,6 +54,9 @@ public sealed class HomeController(StockMindDb db) : StockController
     [HttpGet("/Home/About")]
     public IActionResult About() => PublicPage("about");
 
+    [HttpGet("/Home/ServiceAI"), HttpGet("/home/service-ai.html")]
+    public IActionResult ServiceAI() => PublicPage("service-ai");
+
     [HttpGet("/Home/Policies")]
     public IActionResult Policies() => PublicPage("policies");
 

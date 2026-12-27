@@ -606,9 +606,25 @@ body {
 @media(max-width:700px) { .notification-panel { right:0; } .stock-mind-toast { top:76px; width:calc(100vw - 24px); } }
 
 
-/* Supplied StockMind wordmark */
-.stockmind-nav .navbar-logo { gap: 0; }
-.stockmind-nav .navbar-logo-image { width: 220px; height: 45px; object-fit: contain; }
-@media (max-width: 992px) { .stockmind-nav .navbar-logo-image { width: 175px; height: 36px; } }
-
-@media (max-width: 520px) { .stockmind-nav .navbar-logo-image { width: 145px; height: 30px; } }
+/* The symbol and name share one wide, transparent image. */
+.stockmind-nav .navbar-logo {
+    gap: 0;
+    flex: 0 0 auto;
+    width: fit-content;
+    max-width: 100%;
+    justify-self: start;
+}
+.stockmind-nav .navbar-logo > img.navbar-logo-image {
+    display: block;
+    width: var(--nav-wordmark-width, 236px);
+    max-width: 100%;
+    height: auto;
+    aspect-ratio: 1898 / 385;
+    object-fit: contain;
+}
+@media (min-width: 993px) and (max-width: 1199px) {
+    .stockmind-nav { --nav-wordmark-width: clamp(158px, 16vw, 190px); }
+}
+@media (max-width: 992px) {
+    .stockmind-nav { --nav-wordmark-width: min(210px, 54vw); }
+}

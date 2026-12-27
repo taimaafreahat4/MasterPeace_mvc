@@ -55,8 +55,7 @@ Manage buyers and sellers accounts
 @if (member.SellerProfile is { } seller)
 {
 <strong>@seller.StoreName</strong> <span class="pill">@seller.VerificationStatus</span>
-<form class="inline" asp-action="Verify" asp-route-id="@seller.SellerId" method="post">
-<button class="admin-row-action is-success" name="approve" value="true" type="submit"><i class="bi bi-check2-circle" aria-hidden="true"></i><span>Approve</span></button><button class="admin-row-action is-danger" name="approve" value="false" type="submit"><i class="bi bi-x-circle" aria-hidden="true"></i><span>Reject</span></button></form>
+<a class="admin-row-action is-primary" asp-controller="AdminVerification" asp-action="Details" asp-route-sellerId="@seller.SellerId">Review documents</a>
 }
 </td></tr>
 }

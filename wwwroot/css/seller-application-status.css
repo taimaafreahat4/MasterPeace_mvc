@@ -1,0 +1,52 @@
+/* Page-specific application status. */
+.seller-application-page .stockmind-language-control--floating,.seller-application-page .stockmind-theme-control--floating{display:none!important}
+body.seller-application-page{margin:0;min-width:320px;background:radial-gradient(ellipse at 50% 10%,#ede4ff 0,transparent 65%),#f8f6fd;color:#13203e;font:400 14px/1.6 "Manrope","Segoe UI",Arial,sans-serif}
+.seller-application-page *{box-sizing:border-box}
+.seller-application-page .seller-application{width:min(840px,calc(100% - 40px));margin:32px auto}
+.seller-application-page .seller-application__brand{min-height:76px;margin-bottom:20px;padding:17px 27px;border-radius:20px;background:linear-gradient(110deg,#091936,#17294b);box-shadow:0 10px 25px #13203e0a}
+.seller-application-page .seller-application__brand img{width:218px;height:42px;max-width:58%;object-fit:contain;object-position:left}
+.seller-application-page .seller-application__brand>span{font-size:9px;letter-spacing:.14em;color:#c8b8ee}
+.seller-application-page .seller-application__card{padding:32px 36px 24px;border:1px solid #e4dcf3;border-radius:24px;background:#fff;box-shadow:0 16px 50px #32146708}
+.application-status-hero{text-align:center;max-width:650px;margin:0 auto 26px;display:flex;flex-direction:column;align-items:center}
+.application-status-symbol{display:grid;place-items:center;width:65px;height:65px;border-radius:21px;background:linear-gradient(145deg,#f3edff,#e9deff);color:#7135e8;box-shadow:0 0 0 7px #fbf8ff;margin-bottom:17px}
+.application-status-symbol svg{width:32px;height:32px}
+.application-status-pill{padding:4px 12px;border:1px solid #e4d6fb;border-radius:99px;background:#faf7ff;color:#7135e8;font-size:10px;font-weight:750;letter-spacing:.02em}
+.seller-application-page .application-status-hero h1{font:750 clamp(23px,3.2vw,30px)/1.25 "Manrope","Segoe UI",Arial,sans-serif!important;letter-spacing:-.8px;color:#102143!important;margin:14px 0 12px}
+.seller-application-page .application-status-hero>p{font-size:13px;line-height:1.75;margin:0;color:#72809a;max-width:580px}
+.seller-application-page .application-progress{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;list-style:none;padding:18px 15px;margin:0 0 24px;border:1px solid #e9e2f5;border-radius:14px;background:#fcfaff}
+.application-progress li{display:flex;gap:9px;align-items:center;min-width:0;color:#53627e}
+.application-step-icon{display:grid;place-items:center;width:28px;height:28px;flex:none;border-radius:50%;background:#f0e8ff;color:#7135e8;font-size:11px;font-weight:800}
+.application-progress .done .application-step-icon{background:#e4f5ee;color:#128161}
+.application-progress strong{display:block;font-size:11px;font-weight:700;line-height:1.4;color:#35435c}
+.application-progress small{display:block;font-size:10px;color:#8b95aa;margin-top:3px;line-height:1.4}
+.application-status-actions{text-align:center;margin-bottom:23px}
+.seller-application-page .application-button{display:inline-flex;align-items:center;gap:8px;justify-content:center;min-height:42px;padding:11px 21px;border:0;border-radius:11px;background:linear-gradient(110deg,#7135e8,#6025bf);color:#fff;text-decoration:none;font:700 12px/1.4 "Manrope","Segoe UI",Arial,sans-serif;box-shadow:0 6px 16px #7135e81f;cursor:pointer}
+.application-button svg{width:16px;height:16px}.application-button:hover{filter:brightness(1.07)}
+.seller-application-page .application-status-actions .application-small{max-width:510px;margin:11px auto 0;color:#8993a9;font-size:11px;line-height:1.7}
+.seller-application-page .application-submission{margin-top:0;padding-top:17px;border-top:1px solid #eee8f6}
+.application-submission>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;cursor:pointer;font-size:12px;color:#6036b2;font-weight:650}
+.application-submission>summary::-webkit-details-marker{display:none}.application-submission>summary:before{content:"+";font-size:17px;color:#9974d6}.application-submission[open]>summary:before{content:"−"}.application-submission>summary>span:first-child{margin-inline-end:auto}
+.application-request{font-size:10px;color:#9c8ab5;font-weight:500;white-space:nowrap}
+.application-submission dl{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:19px 0;padding:16px;border-radius:12px;background:#faf8fd}
+.application-submission dt{font-size:10px;color:#8c95a7!important;margin-bottom:3px}.application-submission dd{font-size:12px;color:#35435c!important;margin:0;overflow-wrap:anywhere}
+.application-file-list{display:grid;gap:7px}.application-file-list a{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:11px 13px;border:1px solid #ece5f6;border-radius:10px;text-decoration:none;color:#5c3b9a;font-size:11px}.application-file-list a:hover{background:#faf7ff}.application-file-list a>span:last-child{font-size:10px;color:#9070c2;white-space:nowrap}
+.seller-application-page #application-refresh-message:empty{display:none}.seller-application-page #application-refresh-message:not(:empty){margin:18px 0 0;padding:11px;background:#fff6df;color:#947233;border-radius:10px}
+.seller-application-page .application-feedback{padding:15px 17px;margin:0 0 22px;border:1px solid #eddcb9;border-radius:12px;background:#fff9ec;color:#8a6b2c;font-size:12px;line-height:1.7}.application-feedback p{margin:6px 0 0;overflow-wrap:anywhere}
+.application-status-hero.approved .application-status-symbol{background:#e5f7ef;color:#16825e;box-shadow:0 0 0 7px #f6fcf9}.application-status-hero.approved .application-status-pill{background:#edfaf4;color:#16825e;border-color:#cceadd}.application-status-hero.rejected .application-status-symbol{background:#ffedf1;color:#b54461}
+.seller-application-page .seller-application>footer{display:flex;justify-content:space-between;align-items:center;gap:15px;padding:17px 5px;font-size:10px;color:#939aad}
+.application-private-note{display:flex;gap:6px;align-items:center}.application-private-note svg{width:13px;height:13px;color:#9b88bc}.application-footer-actions{display:flex;gap:17px;align-items:center}.application-footer-actions a,.application-footer-actions button{background:none;border:0;padding:0;color:#80689f;font:inherit;cursor:pointer;text-decoration:none}.application-footer-actions a:hover,.application-footer-actions button:hover{text-decoration:underline}.application-footer-actions form{margin:0}
+.seller-application-page :is(a,button,summary):focus-visible{outline:3px solid #c9aff0;outline-offset:4px}
+.seller-application-page .application-form{margin-top:0}.application-form .registration-documents{background:#fcfaff}.application-form>.application-button{margin-top:6px}
+html[lang^="ar"] .seller-application-page .application-status-hero h1{font-family:"Noto Sans Arabic",Tahoma,Arial,sans-serif!important;letter-spacing:0}
+html[data-theme="dark"] body.seller-application-page{background:radial-gradient(ellipse at 50% 10%,#251d43,transparent 65%),#0b1427;color:#edf0ff}
+html[data-theme="dark"] .seller-application-page .seller-application__card{background:#15233a;border-color:#314361}
+html[data-theme="dark"] .seller-application-page .application-status-hero h1{color:#f2efff!important}
+html[data-theme="dark"] .seller-application-page .application-status-hero>p{color:#aab7d1}
+html[data-theme="dark"] .seller-application-page .application-progress{background:#18273f;border-color:#314361}
+html[data-theme="dark"] .seller-application-page .application-progress strong{color:#e3e7f6}
+html[data-theme="dark"] .seller-application-page .application-submission{border-color:#314361}
+html[data-theme="dark"] .seller-application-page .application-submission dl{background:#1b2a42}
+html[data-theme="dark"] .seller-application-page .application-submission dd{color:#e3e7f6!important}
+html[data-theme="dark"] .seller-application-page .application-file-list a{border-color:#314361;color:#d6bdff}
+@media(max-width:620px){.seller-application-page .seller-application{width:calc(100% - 26px);margin:20px auto}.seller-application-page .seller-application__card{padding:27px 21px 21px}.seller-application-page .seller-application__brand{padding:14px 21px;min-height:67px;border-radius:17px}.seller-application-page .seller-application__brand>span{font-size:8px}.seller-application-page .seller-application__brand img{width:190px}.seller-application-page .application-progress{grid-template-columns:1fr;padding:15px 18px;gap:14px}.application-status-hero{margin-bottom:23px}.application-status-symbol{width:57px;height:57px}.seller-application-page .seller-application>footer{align-items:flex-start;flex-direction:column;gap:12px}.application-submission dl{grid-template-columns:1fr}.application-private-note{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.seller-application-page *{scroll-behavior:auto!important;transition:none!important}}

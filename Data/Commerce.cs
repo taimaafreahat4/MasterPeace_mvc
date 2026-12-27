@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using StockMind.Models.Database;
+using Microsoft.Data.SqlClient;
 
 namespace StockMind.Data;
 
@@ -80,12 +81,7 @@ internal static class Commerce
         var transaction = await db.Database.BeginTransactionAsync();
         try
         {
-            await db.Database.ExecuteSqlRawAsync("""
-                DECLARE @result int;
-                EXEC @result = sys.sp_getapplock @Resource=N'StockMind.Commerce', @LockMode=N'Exclusive',
-                    @LockOwner=N'Transaction', @LockTimeout=10000;
-                IF @result < 0 THROW 50001, 'StockMind is busy. Please retry.', 1;
-                """);
+            await AcquireAsync(db, "StockMind.Commerce");
             return transaction;
         }
         catch
@@ -94,6 +90,25 @@ internal static class Commerce
             throw;
         }
     }
+
+    internal static async Task AcquireAsync(StockMindDb db, string resource, CancellationToken token = default)
+    {
+        try
+        {
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                DECLARE @result int;
+                EXEC @result = sys.sp_getapplock @Resource={resource}, @LockMode=N'Exclusive',
+                    @LockOwner=N'Transaction', @LockTimeout=10000;
+                IF @result < 0 THROW 50001, 'StockMind is busy. Please retry.', 1;
+                """, token);
+        }
+        catch (SqlException ex) when (ex.Number == 50001)
+        {
+            throw new CommerceBusyException(ex);
+        }
+    }
 }
+
+internal sealed class CommerceBusyException(Exception inner) : Exception("The operation is busy. Retry shortly.", inner);
 
 

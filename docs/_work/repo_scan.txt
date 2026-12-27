@@ -1,0 +1,371 @@
+# Controller endpoints
+AccountController.cs:36 | AccountController.Login | POST   | 
+AccountController.cs:87 | AccountController.Register | POST   | 
+AccountController.cs:170 | AccountController.ForgotPassword | GET   | 
+AccountController.cs:178 | AccountController.ForgotPassword | POST   | 
+AccountController.cs:266 | AccountController.ResetPassword | GET   | 
+AccountController.cs:275 | AccountController.ResetPassword | POST   | 
+AdminCommunicationController.cs:69 | AdminCommunicationController.Start | POST   | [Authorize(Roles = "admin")]
+AdminCommunicationController.cs:88 | AdminCommunicationController.Reply | POST   | [Authorize(Roles = "admin")]
+AdminCommunicationController.cs:108 | AdminCommunicationController.SetStatus | POST   | [Authorize(Roles = "admin")]
+AdminCommunicationController.cs:122 | AdminCommunicationController.Poll | GET   | [Authorize(Roles = "admin")]
+AdminController.cs:113 | AdminController.Moderate | POST   | [Authorize(Roles = "admin")]
+AdminController.cs:129 | AdminController.CreateRecommendationDemo | POST   | [Authorize(Roles = "admin")]
+AdminController.cs:169 | AdminController.UserStatus | POST   | [Authorize(Roles = "admin")]
+AdminController.cs:181 | AdminController.Verify | POST   | [Authorize(Roles = "admin")]
+AdminController.cs:202 | AdminController.Messages | GET  /admin/messages/messages.html | [Authorize(Roles = "admin")]
+AdminController.cs:232 | AdminController.Close | POST   | [Authorize(Roles = "admin")]
+AdminController.cs:243 | AdminController.ModerateFeedback | POST   | [Authorize(Roles = "admin")]
+AdminController.cs:268 | AdminController.Ship | POST   | [Authorize(Roles = "admin")]
+AdminController.cs:310 | AdminController.ScheduleDelivery | POST   | [Authorize(Roles = "admin")]
+AdminController.cs:357 | AdminController.ConfirmCash | POST   | [Authorize(Roles = "admin")]
+AdminController.cs:380 | AdminController.ConfirmSubscription | POST   | [Authorize(Roles = "admin")]
+AdminController.cs:414 | AdminController.ImportGoogleClient | POST   | [Authorize(Roles = "admin")]
+AdminController.cs:424 | AdminController.SaveEmailDeliverySettings | POST   | [Authorize(Roles = "admin")]
+AdminController.cs:502 | AdminController.TestEmailDelivery | POST   | [Authorize(Roles = "admin")]
+AdminController.cs:527 | AdminController.TestEmailConnection | POST   | [Authorize(Roles = "admin")]
+AdminController.cs:556 | AdminController.Settings | POST   | [Authorize(Roles = "admin")]
+CartController.cs:56 | CartController.Set | POST   | 
+CartController.cs:179 | CartController.Checkout | POST   | 
+CartController.cs:244 | CartController.PreparePayPal | POST   | 
+CartController.cs:287 | CartController.CapturePayPal | POST   | 
+CustomerAIController.cs:21 | CustomerAIController.Status | GET [Route("api/customer-ai")] status | [AllowAnonymous]
+CustomerAIController.cs:27 | CustomerAIController.Voice | POST [Route("api/customer-ai")] messages/{id:long}/voice | [AllowAnonymous]
+CustomerAIController.cs:51 | CustomerAIController.Chat | POST [Route("api/customer-ai")] chat | [AllowAnonymous]
+CustomerAIController.cs:74 | CustomerAIController.Generate | POST [Route("api/customer-ai")] images/generate | [AllowAnonymous]
+CustomerAIController.cs:85 | CustomerAIController.Conversations | GET [Route("api/customer-ai")] conversations | [AllowAnonymous]
+CustomerAIController.cs:110 | CustomerAIController.Conversation | GET [Route("api/customer-ai")] conversations/{id:long} | [AllowAnonymous]
+CustomerAIController.cs:117 | CustomerAIController.DeleteConversation | DELETE [Route("api/customer-ai")] conversations/{id:long} | [AllowAnonymous]
+CustomerAIController.cs:121 | CustomerAIController.Feedback | POST [Route("api/customer-ai")] messages/feedback | [AllowAnonymous]
+CustomerAIController.cs:128 | CustomerAIController.Image | GET [Route("api/customer-ai")] images/{*key} | [AllowAnonymous]
+DemandForecastController.cs:15 | DemandForecastController.Index | GET   | [Authorize(Roles = "seller")]
+DemandForecastController.cs:45 | DemandForecastController.Download | POST   | [Authorize(Roles = "seller")]
+GoogleAccountController.cs:19 | GoogleAccountController.Start | POST   | 
+GoogleAccountController.cs:38 | GoogleAccountController.Complete | GET   | 
+GoogleAccountController.cs:74 | GoogleAccountController.Complete | POST   | 
+HomeController.cs:11 | HomeController.Index | GET  / | 
+HomeController.cs:53 | HomeController.About | GET  /Home/About | 
+HomeController.cs:58 | HomeController.Policies | GET  /Home/Policies | 
+HomeController.cs:61 | HomeController.Help | GET  /Home/Help | 
+HomeController.cs:64 | HomeController.Contact | GET  /home/contact.html | 
+HomeController.cs:67 | HomeController.Navbar | GET  /components/navbar.html | 
+HomeController.cs:70 | HomeController.Footer | GET  /components/footer.html | 
+HomeController.cs:82 | HomeController.Feedback | GET  /Home/Feedback | 
+HomeController.cs:85 | HomeController.Feedback | POST  /Home/Feedback | 
+HomeController.cs:101 | HomeController.Contact | POST  /home/contact.html | 
+InvoicesController.cs:13 | InvoicesController.Index | GET   | [Authorize(Roles = "buyer,seller")]
+InvoicesController.cs:40 | InvoicesController.Details | GET   | [Authorize(Roles = "buyer,seller")]
+MarketController.cs:206 | MarketController.Favorite | POST   | 
+OrdersController.cs:56 | OrdersController.Track | GET   | [Authorize(Roles = "admin"), HttpGet("/admin/orders/orders.html")]; [Authorize(Roles = "admin"), HttpGet]; [Authorize(Roles = "buyer,seller")]
+OrdersController.cs:127 | OrdersController.LegacyOrder | GET  /checkout/tracking/tracking.html | [Authorize(Roles = "buyer,seller")]; [Authorize(Roles = "buyer,seller")]; [Authorize(Roles = "buyer,seller"), HttpPost]
+OrdersController.cs:128 | OrdersController.LegacyOrder | GET  /checkout/confirmation/confirmation.html | [Authorize(Roles = "buyer,seller")]; [Authorize(Roles = "buyer,seller")]; [Authorize(Roles = "buyer,seller"), HttpPost]
+OrdersController.cs:129 | OrdersController.LegacyOrder | GET  /checkout/feedback/feedback.html | [Authorize(Roles = "buyer,seller")]; [Authorize(Roles = "buyer,seller")]; [Authorize(Roles = "buyer,seller"), HttpPost]
+ProfileController.cs:45 | ProfileController.Index | POST   | [Authorize]
+ProfileController.cs:88 | ProfileController.Edit | POST   | [Authorize]
+ProfileController.cs:171 | ProfileController.UnreadNotificationCount | GET   | [Authorize]
+ProfileController.cs:175 | ProfileController.NotificationInbox | GET   | [Authorize]
+ProfileController.cs:212 | ProfileController.Read | POST   | [Authorize]
+PurchaseController.cs:81 | PurchaseController.Index | POST   | [Authorize(Roles = "seller")]
+PurchaseController.cs:236 | PurchaseController.RecordOutcome | POST   | [Authorize(Roles = "seller")]
+PurchasePhotosController.cs:14 | PurchasePhotosController.Enhance | POST  /Purchase/EnhancePhoto | [Authorize(Roles = "seller")]
+SellerCommunicationController.cs:55 | SellerCommunicationController.Start | POST   | [Authorize(Roles = "seller")]
+SellerCommunicationController.cs:74 | SellerCommunicationController.Reply | POST   | [Authorize(Roles = "seller")]
+SellerCommunicationController.cs:94 | SellerCommunicationController.Poll | GET   | [Authorize(Roles = "seller")]
+SellerController.cs:154 | SellerController.Edit | POST   | [Authorize(Roles = "seller")]
+SellerController.cs:269 | SellerController.Archive | POST   | [Authorize(Roles = "seller")]
+SellerController.cs:287 | SellerController.SaleDetails | GET   | [Authorize(Roles = "seller")]
+SellerController.cs:312 | SellerController.StoreProfile | POST   | [Authorize(Roles = "seller")]
+SellerController.cs:353 | SellerController.Analyze | POST   | [Authorize(Roles = "seller")]
+SellerController.Subscriptions.cs:54 | SellerController.SubscriptionHistory | GET   | 
+SellerController.Subscriptions.cs:66 | SellerController.StartFreePlan | POST   | 
+SellerController.Subscriptions.cs:88 | SellerController.PlanCheckout | GET   | 
+SellerController.Subscriptions.cs:103 | SellerController.PlanCheckout | POST   | 
+SellerController.Subscriptions.cs:187 | SellerController.CapturePayPal | POST   | 
+SellerController.Subscriptions.cs:255 | SellerController.CliqPaymentStatus | GET   | 
+SellerController.Subscriptions.cs:289 | SellerController.PlanConfirmation | GET   | 
+SellerController.Subscriptions.cs:302 | SellerController.RequestPlan | POST   | 
+SellerFinanceController.cs:84 | SellerFinanceController.PreparePayPalPayment | POST   | [Authorize(Roles = "seller")]
+SellerFinanceController.cs:169 | SellerFinanceController.CapturePayPalPayment | POST   | [Authorize(Roles = "seller")]; [ValidateAntiForgeryToken]
+SellerListingDraft.cs:11 | SellerController.DraftFromPhoto | POST   | 
+SellerLocationsController.cs:39 | SellerLocationsController.Create | POST   | [Authorize(Roles = "seller")]
+SellerLocationsController.cs:85 | SellerLocationsController.Add | POST   | [Authorize(Roles = "seller")]
+SellerLocationsController.cs:105 | SellerLocationsController.UpdateStock | POST   | [Authorize(Roles = "seller")]
+SettingsController.cs:24 | SettingsController.Index | POST   | [Authorize]
+StoreReportsController.cs:21 | StoreReportsController.Snapshot | GET   | [Authorize(Roles = "admin")]
+StoreReportsController.cs:143 | StoreReportsController.Finalize | POST   | [Authorize(Roles = "admin")]
+StoreReportsController.cs:180 | StoreReportsController.RecordRefund | POST   | [Authorize(Roles = "admin")]
+SurplusController.cs:26 | SurplusController.Center | GET   | [Authorize(Roles = "seller")]
+SurplusController.cs:30 | SurplusController.AnalyzeCatalogBundles | POST   | [Authorize(Roles = "seller")]
+SurplusController.cs:568 | SurplusController.Complements | GET   | [Authorize(Roles = "seller")]
+SurplusController.cs:582 | SurplusController.SaveComplement | POST   | [Authorize(Roles = "seller")]
+SurplusController.cs:619 | SurplusController.RemoveComplement | POST   | [Authorize(Roles = "seller")]
+SurplusController.cs:632 | SurplusController.ReviewTransfer | GET   | [Authorize(Roles = "seller")]
+SurplusController.cs:659 | SurplusController.ConfirmTransfer | POST   | [Authorize(Roles = "seller")]
+SurplusController.cs:715 | SurplusController.AcceptOutfitPair | POST   | [Authorize(Roles = "seller")]
+SurplusController.cs:721 | SurplusController.AcceptCatalogPair | POST   | [Authorize(Roles = "seller")]
+SurplusController.cs:765 | SurplusController.PrepareOutfitExample | POST   | [Authorize(Roles = "seller")]
+SurplusController.cs:790 | SurplusController.ReviewBundle | GET   | [Authorize(Roles = "seller")]
+SurplusController.cs:836 | SurplusController.ConfirmBundle | POST   | [Authorize(Roles = "seller")]
+SurplusController.cs:886 | SurplusController.SubmitBundle | POST   | [Authorize(Roles = "seller")]
+SurplusController.cs:933 | SurplusController.CancelBundle | POST   | [Authorize(Roles = "seller")]
+SurplusController.cs:962 | SurplusController.ReviewBulkListing | GET   | [Authorize(Roles = "seller")]
+SurplusController.cs:985 | SurplusController.ConfirmBulkListing | POST   | [Authorize(Roles = "seller")]
+SurplusController.cs:1048 | SurplusController.Index | POST   | [Authorize(Roles = "seller")]
+SurplusController.cs:1159 | SurplusController.ReportTranslation | GET   | [Authorize(Roles = "seller")]
+
+# Database DbSets
+Addresses: Address
+AdvisorAnalyses: AdvisorAnalysis
+AuditLogs: AuditLog
+Carts: Cart
+CartItems: CartItem
+Categories: Category
+Favorites: Favorite
+Inventories: Inventory
+InventoryMovements: InventoryMovement
+SellerLocations: SellerLocation
+ProductLocationInventories: ProductLocationInventory
+SellerProductComplements: SellerProductComplement
+SellerBundleDrafts: SellerBundleDraft
+Listings: Listing
+ModerationActions: ModerationAction
+Notifications: Notification
+Orders: Order
+OrderItems: OrderItem
+Payments: Payment
+PlanFeatures: PlanFeature
+Products: Product
+ListingPhotos: StockMind.Models.ListingPhoto
+ProductImages: ProductImage
+RecommendationAnalyses: RecommendationAnalysis
+Reviews: Review
+Roles: Role
+SellerProfiles: SellerProfile
+Shipments: Shipment
+ShipmentEvents: ShipmentEvent
+SiteFeedbacks: SiteFeedback
+SiteSettings: SiteSetting
+Subscriptions: Subscription
+SubscriptionPlans: SubscriptionPlan
+SupportTickets: SupportTicket
+Users: User
+UserPreferences: UserPreference
+MarketplaceCommissionEntries: MarketplaceCommissionEntry
+MonthlyFinancialStatements: MonthlyFinancialStatement
+SettlementReceipts: SettlementReceipt
+CommissionPaymentBatches: CommissionPaymentBatch
+SellerConversations: SellerConversation
+SellerConversationMessages: SellerConversationMessage
+VwHomeFeedbacks: VwHomeFeedback
+VwPublicListings: VwPublicListing
+RegistrationProfiles: RegistrationProfile
+GoogleAccountLinks: GoogleAccountLink
+PasswordResetTokens: PasswordResetToken
+CustomerAIConversations: CustomerAIConversation
+CustomerAIMessages: CustomerAIMessage
+CustomerAIAttachments: CustomerAIAttachment
+CustomerAIProductResults: CustomerAIProductResult
+CustomerAIGeneratedImages: CustomerAIGeneratedImage
+CustomerAIFeedback: CustomerAIFeedback
+
+# Entity classes and properties
+Models\Database\Address.cs | Address | AddressId:long, UserId:long, RecipientName:string, Phone:string?, Country:string, City:string, StreetAddress:string, PostalCode:string?, IsDefault:bool, User:User
+Models\Database\AdvisorAnalysis.cs | AdvisorAnalysis | AnalysisId:long, SellerId:long, ProductName:string, CategoryId:int?, ProductImageUrl:string?, PurchaseQuantity:int?, PurchaseUnitCost:decimal?, ExpectedSellingPrice:decimal?, StoreLocation:string?, BusinessCategory:string?, StoreType:string?, TargetCustomers:string?, VisitorsPerDay:int?, Recommendation:string?, RiskScore:decimal?, AnalysisJson:string?, CreatedAt:DateTime, Category:Category?, Seller:SellerProfile
+Models\Database\AnalysisPhotos.cs | AdvisorAnalysis | Photo:byte[]?, PhotoType:string?
+Models\Database\AnalysisPhotos.cs | RecommendationAnalysis | Photo:byte[]?, PhotoType:string?
+Models\Database\AuditLog.cs | AuditLog | AuditId:long, ActorUserId:long?, ActionName:string, EntityName:string, EntityId:string?, DetailsJson:string?, CreatedAt:DateTime, ActorUser:User?
+Models\Database\Cart.cs | Cart | CartId:long, UserId:long, UpdatedAt:DateTime, CartItems:ICollection<CartItem>, User:User
+Models\Database\CartItem.cs | CartItem | CartItemId:long, CartId:long, ListingId:long, Quantity:int, AddedAt:DateTime, Cart:Cart, Listing:Listing
+Models\Database\Category.cs | Category | CategoryId:int, ParentCategoryId:int?, CategoryName:string, IsActive:bool, AdvisorAnalyses:ICollection<AdvisorAnalysis>, InverseParentCategory:ICollection<Category>, ParentCategory:Category?, Products:ICollection<Product>
+Models\Database\CustomerAIAttachment.cs | CustomerAIAttachment | AttachmentId:long, MessageId:long, StorageKey:string, MimeType:string, FileSize:long, CreatedAt:DateTime, Message:CustomerAIMessage
+Models\Database\CustomerAIConversation.cs | CustomerAIConversation | ConversationId:long, UserId:long?, GuestSessionId:string?, Title:string, CreatedAt:DateTime, UpdatedAt:DateTime, IsArchived:bool, Messages:ICollection<CustomerAIMessage>
+Models\Database\CustomerAIFeedback.cs | CustomerAIFeedback | FeedbackId:long, MessageId:long, UserId:long?, Rating:byte, Comment:string?, CreatedAt:DateTime, Message:CustomerAIMessage
+Models\Database\CustomerAIGeneratedImage.cs | CustomerAIGeneratedImage | GeneratedImageId:long, MessageId:long, StorageKey:string, Prompt:string, Model:string, CreatedAt:DateTime, Message:CustomerAIMessage
+Models\Database\CustomerAIMessage.cs | CustomerAIMessage | MessageId:long, ConversationId:long, Role:string, Content:string, Intent:string?, Model:string?, Status:string, CreatedAt:DateTime, Conversation:CustomerAIConversation, Attachments:ICollection<CustomerAIAttachment>, ProductResults:ICollection<CustomerAIProductResult>, GeneratedImages:ICollection<CustomerAIGeneratedImage>
+Models\Database\CustomerAIProductResult.cs | CustomerAIProductResult | ResultId:long, MessageId:long, ProductId:long, RankingScore:decimal, MatchReasons:string?, Message:CustomerAIMessage, Product:Product
+Models\Database\Favorite.cs | Favorite | FavoriteId:long, UserId:long, ListingId:long, CreatedAt:DateTime, Listing:Listing, User:User
+Models\Database\FinancialRecords.cs | MarketplaceCommissionEntry | CommissionEntryId:long, SellerId:long, StatementId:long?, OrderId:long?, OrderItemId:long?, ProductId:long?, SourcePaymentId:long?, RelatedEntryId:long?, EntryType:string, IdempotencyKey:string, StoreNameSnapshot:string, ProductNameSnapshot:string?, Currency:string, Quantity:int, UnitPrice:decimal, GrossProductSales:decimal, DiscountAmount:decimal, RefundAmount:decimal, NetProductSales:decimal, CommissionRate:decimal, CommissionAmount:decimal, SellerEarnings:decimal, PaymentStatusSnapshot:string, TransactionAt:DateTime, EligibilityAt:DateTime, SettlementMonth:DateTime, CreatedAt:DateTime, CreatedByUserId:long?
+Models\Database\FinancialRecords.cs | MonthlyFinancialStatement | StatementId:long, SellerId:long, StatementMonth:DateTime, StoreNameSnapshot:string, Currency:string, EligibleOrderCount:int, QuantitySold:int, GrossProductSales:decimal, DiscountAmount:decimal, RefundAmount:decimal, NetProductSales:decimal, CommissionRate:decimal, CommissionAmount:decimal, SellerEarnings:decimal, SettledAmount:decimal, OutstandingAmount:decimal, StatementStatus:string, GeneratedAt:DateTime, FinalizedAt:DateTime?, LastSettlementAt:DateTime?
+Models\Database\FinancialRecords.cs | SettlementReceipt | SettlementReceiptId:long, StatementId:long, Amount:decimal, Currency:string, PaymentMethod:string, ExternalReference:string?, ReceiptStatus:string, Notes:string?, RecordedByUserId:long, RecordedAt:DateTime, ConfirmedByUserId:long?, ConfirmedAt:DateTime?
+Models\Database\FinancialRecords.cs | CommissionPaymentBatch | CommissionPaymentBatchId:Guid, SellerId:long, JodAmount:decimal, PayPalAmount:decimal, PayPalCurrency:string, PaymentStatus:string, PayPalOrderId:string?, PayPalCaptureId:string?, CreatedAtUtc:DateTime, CapturedAtUtc:DateTime?
+Models\Database\FinancialRecords.cs | SellerConversation | ConversationId:long, SellerId:long, AssignedAdminUserId:long?, Subject:string, Category:string, ConversationStatus:string, RelatedStatementId:long?, RelatedOrderId:long?, RelatedProductId:long?, CreatedAt:DateTime, UpdatedAt:DateTime, ArchivedAt:DateTime?
+Models\Database\FinancialRecords.cs | SellerConversationMessage | MessageId:long, ConversationId:long, SenderUserId:long, SenderRole:string, MessageContent:string, SentAt:DateTime, ReadByAdminAt:DateTime?, ReadBySellerAt:DateTime?
+Models\Database\GoogleAccountLink.cs | GoogleAccountLink | Subject:string, UserId:long, User:User
+Models\Database\Inventory.cs | Inventory | InventoryId:long, ProductId:long, AvailableQuantity:int, ReservedQuantity:int, ReorderLevel:int, UnitCost:decimal?, LastUpdated:DateTime, InventoryMovements:ICollection<InventoryMovement>, Product:Product
+Models\Database\InventoryMovement.cs | InventoryMovement | MovementId:long, InventoryId:long, MovementType:string, QuantityChange:int, Reason:string?, ReferenceOrderId:long?, LocationId:long?, CreatedAt:DateTime, Inventory:Inventory, ReferenceOrder:Order?, Location:SellerLocation?
+Models\Database\Listing.cs | Listing | ListingId:long, ProductId:long, FulfillmentLocationId:long?, SellingMethod:string, UnitPrice:decimal?, LotPrice:decimal?, LotUnits:int?, MinOrderQuantity:int, ListingQuantity:int, Status:string, PublishedAt:DateTime?, ExpiresAt:DateTime?, CartItems:ICollection<CartItem>, Favorites:ICollection<Favorite>, OrderItems:ICollection<OrderItem>, Product:Product, FulfillmentLocation:SellerLocation?
+Models\Database\ModerationAction.cs | ModerationAction | ActionId:long, ModeratorUserId:long, ProductId:long?, ReviewId:long?, FeedbackId:long?, ActionType:string, Reason:string?, CreatedAt:DateTime, Feedback:SiteFeedback?, ModeratorUser:User, Product:Product?, Review:Review?
+Models\Database\Notification.cs | Notification | NotificationId:long, UserId:long, Title:string, Body:string, NotificationType:string?, IsRead:bool, CreatedAt:DateTime, User:User
+Models\Database\Order.cs | Order | OrderId:long, OrderNumber:string, BuyerId:long?, GuestEmail:string?, ShippingName:string, ShippingPhone:string?, ShippingCountry:string, ShippingCity:string, ShippingAddress:string, DeliveryNotes:string?, Subtotal:decimal, ServiceFee:decimal, ShippingFee:decimal, GrandTotal:decimal, OrderStatus:string, EstimatedDeliveryDays:int?, EstimatedDeliveryAt:DateTime?, CreatedAt:DateTime, Buyer:User?, InventoryMovements:ICollection<InventoryMovement>, OrderItems:ICollection<OrderItem>, Payments:ICollection<Payment>, Shipments:ICollection<Shipment>, SiteFeedbacks:ICollection<SiteFeedback>
+Models\Database\OrderItem.cs | OrderItem | OrderItemId:long, OrderId:long, ListingId:long, SellerId:long, ProductNameSnapshot:string, SellingMethodSnapshot:string, Quantity:int, UnitsPerLot:int?, UnitPrice:decimal, LineTotal:decimal, FulfilledLocationId:long?, Listing:Listing, Order:Order, Review:Review?, Seller:SellerProfile, FulfilledLocation:SellerLocation?
+Models\Database\PasswordResetToken.cs | PasswordResetToken | PasswordResetTokenId:long, UserId:long, TokenHash:string, ExpiresAt:DateTime, CreatedAt:DateTime, UsedAt:DateTime?, User:User
+Models\Database\Payment.cs | Payment | PaymentId:long, OrderId:long?, SubscriptionId:long?, UserId:long?, Amount:decimal, Currency:string, PaymentMethod:string, PaymentStatus:string, ProviderReference:string?, PaidAt:DateTime?, CreatedAt:DateTime, Order:Order?, Subscription:Subscription?, User:User?
+Models\Database\PlanFeature.cs | PlanFeature | FeatureId:int, FeatureName:string, Plans:ICollection<SubscriptionPlan>
+Models\Database\Product.cs | Product | ProductId:long, SellerId:long, CategoryId:int, ProductName:string, Description:string?, ProductCondition:string, ApprovalStatus:string, SubmittedAt:DateTime?, ReviewedByUserId:long?, ReviewedAt:DateTime?, RejectionReason:string?, Sku:string?, Status:string, CreatedAt:DateTime, UpdatedAt:DateTime, Category:Category, Inventory:Inventory?, LocationInventories:ICollection<ProductLocationInventory>, Complements:ICollection<SellerProductComplement>, ComplementFor:ICollection<SellerProductComplement>, BundleDrafts:ICollection<SellerBundleDraft>, ComplementBundleDrafts:ICollection<SellerBundleDraft>, Listings:ICollection<Listing>, ModerationActions:ICollection<ModerationAction>, ProductImages:ICollection<ProductImage>, RecommendationAnalyses:ICollection<RecommendationAnalysis>, ReviewedByUser:User?, Seller:SellerProfile
+Models\Database\ProductImage.cs | ProductImage | ImageId:long, ProductId:long, ImageUrl:string, IsPrimary:bool, SortOrder:int, Product:Product
+Models\Database\ProductLocationInventory.cs | ProductLocationInventory | ProductLocationInventoryId:long, ProductId:long, LocationId:long, AvailableQuantity:int, ReservedQuantity:int, IncomingQuantity:int, LastUpdated:DateTime, RowVersion:byte[], Product:Product, Location:SellerLocation
+Models\Database\RecommendationAnalysis.cs | RecommendationAnalysis | RecommendationId:long, SellerId:long, InventoryProductId:long?, ProductName:string, ProductImageUrl:string?, QuantityOnHand:int?, SalesPerWeek:decimal?, SuggestedAction:string?, SuggestedDiscountPct:decimal?, ForecastJson:string?, AnalysisJson:string?, CreatedAt:DateTime, InventoryProduct:Product?, Seller:SellerProfile
+Models\Database\RegistrationProfile.cs | RegistrationProfile | UserId:long, User:User, Username:string, Photo:byte[]?, PhotoType:string?
+Models\Database\Review.cs | Review | ReviewId:long, OrderItemId:long, ReviewerId:long, Rating:byte, Comment:string?, ApprovalStatus:string, ReviewedByUserId:long?, ReviewedAt:DateTime?, RejectionReason:string?, CreatedAt:DateTime, ModerationActions:ICollection<ModerationAction>, OrderItem:OrderItem, ReviewedByUser:User?, Reviewer:User
+Models\Database\Role.cs | Role | RoleId:int, RoleName:string, Users:ICollection<User>
+Models\Database\SellerBundleDraft.cs | SellerBundleDraft | BundleDraftId:long, SellerId:long, ProductId:long, ComplementProductId:long, LocationId:long, Quantity:int, ProductUnitsPerBundle:int, ComplementUnitsPerBundle:int, BundlePrice:decimal, ConfirmedReason:string, Status:string, CreatedAt:DateTime, Seller:SellerProfile, Product:Product, ComplementProduct:Product, Location:SellerLocation
+Models\Database\SellerLocation.cs | SellerLocation | LocationId:long, SellerId:long, Name:string, City:string?, Country:string?, Address:string?, IsPrimary:bool, IsActive:bool, CreatedAt:DateTime, Seller:SellerProfile, ProductInventories:ICollection<ProductLocationInventory>, InventoryMovements:ICollection<InventoryMovement>, FulfilledOrderItems:ICollection<OrderItem>
+Models\Database\SellerProductComplement.cs | SellerProductComplement | ComplementId:long, SellerId:long, ProductId:long, ComplementProductId:long, ProductUnitsPerBundle:int, ComplementUnitsPerBundle:int, ConfirmedReason:string, IsActive:bool, CreatedAt:DateTime, Seller:SellerProfile, Product:Product, ComplementProduct:Product
+Models\Database\SellerProfile.cs | SellerProfile | SellerId:long, UserId:long, StoreName:string, Description:string?, LogoUrl:string?, Country:string?, City:string?, LocationDetails:string?, BusinessCategory:string?, StoreType:string?, TargetCustomers:string?, AverageVisitorsPerDay:int?, VerificationStatus:string, CreatedAt:DateTime, AdvisorAnalyses:ICollection<AdvisorAnalysis>, OrderItems:ICollection<OrderItem>, Products:ICollection<Product>, Locations:ICollection<SellerLocation>, ProductComplements:ICollection<SellerProductComplement>, BundleDrafts:ICollection<SellerBundleDraft>, RecommendationAnalyses:ICollection<RecommendationAnalysis>, Shipments:ICollection<Shipment>, Subscriptions:ICollection<Subscription>, User:User
+Models\Database\Shipment.cs | Shipment | ShipmentId:long, OrderId:long, SellerId:long?, TrackingNumber:string?, Carrier:string?, ShipmentStatus:string, ShippedAt:DateTime?, DeliveredAt:DateTime?, Order:Order, Seller:SellerProfile?, ShipmentEvents:ICollection<ShipmentEvent>
+Models\Database\ShipmentEvent.cs | ShipmentEvent | EventId:long, ShipmentId:long, Status:string, EventDescription:string?, EventLocation:string?, OccurredAt:DateTime, Shipment:Shipment
+Models\Database\SiteFeedback.cs | SiteFeedback | FeedbackId:long, UserId:long?, SourceType:string, OrderId:long?, DisplayName:string?, ContactEmail:string?, Category:string?, Rating:byte?, Message:string, ApprovalStatus:string, SubmittedAt:DateTime, ReviewedByUserId:long?, ReviewedAt:DateTime?, RejectionReason:string?, ModerationActions:ICollection<ModerationAction>, Order:Order?, ReviewedByUser:User?, User:User?
+Models\Database\SiteSetting.cs | SiteSetting | SettingKey:string, SettingValue:string?, UpdatedByUserId:long?, UpdatedAt:DateTime, UpdatedByUser:User?
+Models\Database\Subscription.cs | Subscription | SubscriptionId:long, SellerId:long, PlanId:int, Status:string, StartAt:DateTime, EndAt:DateTime, PricePaid:decimal, CreatedAt:DateTime, Payments:ICollection<Payment>, Plan:SubscriptionPlan, Seller:SellerProfile
+Models\Database\SubscriptionPlan.cs | SubscriptionPlan | PlanId:int, PlanCode:string, PlanName:string, DurationMonths:int, Price:decimal, Currency:string, IsActive:bool, Subscriptions:ICollection<Subscription>, Features:ICollection<PlanFeature>
+Models\Database\SupportTicket.cs | SupportTicket | TicketId:long, UserId:long?, GuestEmail:string?, Subject:string, Message:string, TicketStatus:string, AssignedAdminId:long?, CreatedAt:DateTime, AssignedAdmin:User?, User:User?
+Models\Database\User.cs | User | UserId:long, RoleId:int, FullName:string, Email:string, PasswordHash:string, Phone:string?, AvatarUrl:string?, AccountStatus:string, EmailVerified:bool, CreatedAt:DateTime, UpdatedAt:DateTime, Addresses:ICollection<Address>, AuditLogs:ICollection<AuditLog>, Cart:Cart?, Favorites:ICollection<Favorite>, ModerationActions:ICollection<ModerationAction>, Notifications:ICollection<Notification>, Orders:ICollection<Order>, Payments:ICollection<Payment>, Products:ICollection<Product>, ReviewReviewedByUsers:ICollection<Review>, ReviewReviewers:ICollection<Review>, Role:Role, SellerProfile:SellerProfile?, SiteFeedbackReviewedByUsers:ICollection<SiteFeedback>, SiteFeedbackUsers:ICollection<SiteFeedback>, SiteSettings:ICollection<SiteSetting>, SupportTicketAssignedAdmins:ICollection<SupportTicket>, SupportTicketUsers:ICollection<SupportTicket>, UserPreference:UserPreference?
+Models\Database\UserPreference.cs | UserPreference | UserId:long, OrderNotifications:bool, ShippingNotifications:bool, MarketingNotifications:bool, User:User
+Models\Database\VwHomeFeedback.cs | VwHomeFeedback | FeedbackId:long, UserId:long?, DisplayName:string?, Category:string?, Rating:byte?, Message:string, SubmittedAt:DateTime
+Models\Database\VwPublicListing.cs | VwPublicListing | ListingId:long, ProductId:long, SellingMethod:string, UnitPrice:decimal?, LotPrice:decimal?, LotUnits:int?, MinOrderQuantity:int, ListingQuantity:int, Status:string, PublishedAt:DateTime?, ExpiresAt:DateTime?
+Models\SellerMarketplace.cs | ListingPhoto | ProductId:long, Content:byte[], ContentType:string
+Models\SubscriptionCheckout.cs | SellerFreePlan | SellerId:long, AiTrialRunsUsed:int, RecommendationUsedAt:DateTime?
+Models\SubscriptionCheckout.cs | SubscriptionCheckout | CheckoutId:Guid, SubscriptionId:long, Subscription:Subscription, FullName:string, Email:string, StoreName:string?, Country:string, IsDemo:bool
+
+# Tests
+Tests\StockMind.PasswordRecovery.Tests\CustomerAssistantTests.cs | Fact | AssistantUnderstandsBroadArabicRequestsAndKeepsPrivateFactsScoped
+Tests\StockMind.PasswordRecovery.Tests\DeliveryMaintenanceShutdownTests.cs | Theory | StoppingAnIdleWorkerCompletesWithoutCancellationException
+Tests\StockMind.PasswordRecovery.Tests\DeliveryTests.cs | Fact | OtpExpiryAttemptLockConsumptionAndSaltAreEnforced
+Tests\StockMind.PasswordRecovery.Tests\DeliveryTests.cs | Fact | EvidenceCanonicalizationEncryptionAndTamperDetectionWork
+Tests\StockMind.PasswordRecovery.Tests\DeliveryTests.cs | Theory | BuyerOtpSigningIsSingleUsePrivateAndImmutable
+Tests\StockMind.PasswordRecovery.Tests\DeliveryTests.cs | Fact | ThreeWrongCodesLockOtpAndAdminMediatesIssues
+Tests\StockMind.PasswordRecovery.Tests\DeliveryTests.cs | Fact | RateLimitIsEnforced
+Tests\StockMind.PasswordRecovery.Tests\DemandForecastTests.cs | Theory | RangeUsesDeliveredUnitsAndSelectedPeriod
+Tests\StockMind.PasswordRecovery.Tests\DemandForecastTests.cs | Theory | MissingOrZeroSalesDoNotCreateAnEstimate
+Tests\StockMind.PasswordRecovery.Tests\DemandForecastTests.cs | Theory | ChartComparesDemandWithUnreservedStock
+Tests\StockMind.PasswordRecovery.Tests\PasswordRecoveryIntegrationTests.cs | Fact | ExistingAndUnknownEmailsShowTheSameGenericNotice
+Tests\StockMind.PasswordRecovery.Tests\PasswordRecoveryIntegrationTests.cs | Fact | InvalidEmailIsRejectedBeforeDelivery
+Tests\StockMind.PasswordRecovery.Tests\PasswordRecoveryIntegrationTests.cs | Fact | TokenIsRandomHashedExpiresInThirtyMinutesAndNewRequestInvalidatesOldToken
+Tests\StockMind.PasswordRecovery.Tests\PasswordRecoveryIntegrationTests.cs | Fact | ValidTokenChangesHashedPasswordOnceAndInvalidatesExistingLoginCookies
+Tests\StockMind.PasswordRecovery.Tests\PasswordRecoveryIntegrationTests.cs | Fact | MissingWrongAndExpiredTokensCannotChangePassword
+Tests\StockMind.PasswordRecovery.Tests\PasswordRecoveryIntegrationTests.cs | Fact | PasswordPolicyAndConfirmationAreEnforcedOnServer
+Tests\StockMind.PasswordRecovery.Tests\ProductPhotoFocusTests.cs | Fact | NativeVisionCoordinatesAreNormalizedBeforeCropping
+Tests\StockMind.PasswordRecovery.Tests\ProductPhotoFocusTests.cs | Theory | UncertainOrUnsafeFramingFallsBackToManualSelection
+Tests\StockMind.PasswordRecovery.Tests\ProductPhotoFocusTests.cs | Fact | MissingConfigurationDoesNotSendThePhoto
+Tests\StockMind.PasswordRecovery.Tests\PurchaseDecisionTests.cs | Fact | ConfirmedCustomersSupportAnAffordableProfitableOrderWithoutSalesHistory
+Tests\StockMind.PasswordRecovery.Tests\PurchaseDecisionTests.cs | Fact | ExistingStockMustNotEraseUnfilledCustomerRequests
+Tests\StockMind.PasswordRecovery.Tests\PurchaseDecisionTests.cs | Fact | LowHistoricalPaceMustNotOverrideExplicitConfirmedRequests
+Tests\StockMind.PasswordRecovery.Tests\PurchaseDecisionTests.cs | Fact | AOneUnitTrialMustNotBeReducedToZero
+Tests\StockMind.PasswordRecovery.Tests\PurchaseDecisionTests.cs | Fact | StableRecordedSalesDoNotRequireArbitraryTenPercentGrowth
+Tests\StockMind.PasswordRecovery.Tests\PurchaseDecisionTests.cs | Fact | MissingDemandIsUncertaintyRatherThanEvidenceOfLoss
+Tests\StockMind.PasswordRecovery.Tests\PurchaseDecisionTests.cs | Fact | LosingOrderIsRejectedEvenWhenCustomersAreConfirmed
+Tests\StockMind.PasswordRecovery.Tests\PurchaseDecisionTests.cs | Fact | ZeroBudgetCannotFundAConfirmedOrder
+Tests\StockMind.PasswordRecovery.Tests\PurchaseDecisionTests.cs | Fact | MissingBudgetIsNotReportedAsZeroBudget
+Tests\StockMind.PasswordRecovery.Tests\PurchaseDecisionTests.cs | Fact | BudgetCapsEvenConfirmedQuantities
+Tests\StockMind.PasswordRecovery.Tests\PurchaseDecisionTests.cs | Fact | LateArrivalIsDistinctFromAnUnprofitableOrder
+Tests\StockMind.PasswordRecovery.Tests\PurchaseDecisionTests.cs | Fact | CategoryAveragesAloneCannotJustifyAFullOrder
+Tests\StockMind.PasswordRecovery.Tests\PurchaseDecisionTests.cs | Fact | OnlineCostsIncludeCommissionShippingAndReturns
+Tests\StockMind.PasswordRecovery.Tests\PurchaseDecisionTests.cs | Fact | InboundFreightIsOneShipmentTotalAndAllocatedAcrossPlannedUnits
+Tests\StockMind.PasswordRecovery.Tests\StoreReportTests.cs | Fact | FinancialReportAndRefreshUseTheSameAppliedPeriod
+Tests\StockMind.PasswordRecovery.Tests\SurplusDecisionTests.cs | Theory | StockDecisionOverridesContradictoryModelOutput
+Tests\StockMind.PasswordRecovery.Tests\WholeLotPricingTests.cs | Theory | SellerUnitPriceIsMultipliedOnceForWholeLotAndCart
+
+# View files
+Views\Account\_GoogleButton.cshtml
+Views\Account\GoogleComplete.cshtml
+Views\Account\Login.cshtml
+Views\Account\Register.cshtml
+Views\Admin\_ModerationTotals.cshtml
+Views\Admin\_Nav.cshtml
+Views\Admin\Index.cshtml
+Views\Admin\Products.cshtml
+Views\Admin\Sellers.cshtml
+Views\Admin\Settings.cshtml
+Views\Admin\Subscriptions.cshtml
+Views\Admin\Support.cshtml
+Views\Admin\Users.cshtml
+Views\AdminCommunication\Index.cshtml
+Views\AdminCommunication\Thread.cshtml
+Views\Buyer\Index.cshtml
+Views\Cart\Checkout.cshtml
+Views\Cart\Index.cshtml
+Views\Delivery\_Lines.cshtml
+Views\Delivery\_Messages.cshtml
+Views\Delivery\Admin.cshtml
+Views\Delivery\Confirm.cshtml
+Views\Delivery\Evidence.cshtml
+Views\Delivery\SellerProof.cshtml
+Views\Delivery\Verify.cshtml
+Views\DemandForecast\Index.cshtml
+Views\Home\_InventoryIntelligence.cshtml
+Views\Home\_Testimonials.cshtml
+Views\Home\_WarehouseTower.cshtml
+Views\Home\About.cshtml
+Views\Home\Feedback.cshtml
+Views\Home\Help.cshtml
+Views\Home\Index.cshtml
+Views\Home\Policies.cshtml
+Views\Home\Privacy.cshtml
+Views\Home\Status.cshtml
+Views\Invoices\Details.cshtml
+Views\Invoices\Index.cshtml
+Views\Market\_MarketCard.cshtml
+Views\Market\Details.cshtml
+Views\Market\Favorites.cshtml
+Views\Market\Index.cshtml
+Views\Orders\_AdminOrderRows.cshtml
+Views\Orders\Confirmation.cshtml
+Views\Orders\Details.cshtml
+Views\Orders\Feedback.cshtml
+Views\Orders\Index.cshtml
+Views\Orders\Track.cshtml
+Views\Profile\Edit.cshtml
+Views\Profile\Index.cshtml
+Views\Profile\Notifications.cshtml
+Views\Purchase\Index.cshtml
+Views\Purchase\Report.cshtml
+Views\Seller\_ListingForm.cshtml
+Views\Seller\_Nav.cshtml
+Views\Seller\Index.cshtml
+Views\Seller\Insights.cshtml
+Views\Seller\Listings.cshtml
+Views\Seller\PlanCheckout.cshtml
+Views\Seller\PlanConfirmation.cshtml
+Views\Seller\Plans.cshtml
+Views\Seller\SaleDetails.cshtml
+Views\Seller\Sales.cshtml
+Views\Seller\StoreProfile.cshtml
+Views\Seller\SubscriptionHistory.cshtml
+Views\Seller\Tools.cshtml
+Views\SellerCommunication\Index.cshtml
+Views\SellerCommunication\Thread.cshtml
+Views\SellerFinance\Index.cshtml
+Views\SellerFinance\Statement.cshtml
+Views\SellerLocations\Index.cshtml
+Views\Settings\Index.cshtml
+Views\Shared\_AdminRejectionDialog.cshtml
+Views\Shared\_AdminWorkspace.cshtml
+Views\Shared\_AnalysisHistory.cshtml
+Views\Shared\_Cards.cshtml
+Views\Shared\_DeliveryPopup.cshtml
+Views\Shared\_GitHubSession.cshtml
+Views\Shared\_Layout.cshtml
+Views\Shared\_LoginIntroControls.cshtml
+Views\Shared\_OperationNoticeModal.cshtml
+Views\Shared\_OriginalAdminSidebar.cshtml
+Views\Shared\_Photo.cshtml
+Views\Shared\_SellerTabs.cshtml
+Views\Shared\_SellerWorkspace.cshtml
+Views\Shared\_StockFooter.cshtml
+Views\Shared\_StockNavigation.cshtml
+Views\Shared\_Storefront.cshtml
+Views\Shared\_ValidationScriptsPartial.cshtml
+Views\Shared\Components\AdminUnreadMessages\Default.cshtml
+Views\Shared\Components\SellerUnreadMessages\Default.cshtml
+Views\Shared\Components\StockAccount\Default.cshtml
+Views\Shared\Error.cshtml
+Views\StoreReports\Index.cshtml
+Views\StoreReports\Statement.cshtml
+Views\StoreReports\Store.cshtml
+Views\Surplus\BulkReview.cshtml
+Views\Surplus\BundleReview.cshtml
+Views\Surplus\Center.cshtml
+Views\Surplus\Complements.cshtml
+Views\Surplus\Index.cshtml
+Views\Surplus\Report.cshtml
+Views\Surplus\TransferReview.cshtml

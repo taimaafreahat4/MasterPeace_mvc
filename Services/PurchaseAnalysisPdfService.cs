@@ -15,6 +15,8 @@ public sealed class PurchaseAnalysisPdfService
     private const string Tint = "#F7F4FF";
     private const string Positive = "#167657";
     private const string Negative = "#A22C48";
+    private static readonly Lazy<byte[]> BrandWordmark = new(() => File.ReadAllBytes(
+        Path.Combine(AppContext.BaseDirectory, "App_Data", "Branding", "stockmind-wordmark.png")));
     private static readonly Lazy<bool> ArabicFontReady = new(() =>
     {
         using var stream = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "App_Data", "Fonts", "NotoNaskhArabic-Regular.ttf"));

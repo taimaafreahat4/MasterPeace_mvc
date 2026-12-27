@@ -112,8 +112,8 @@ public sealed class PurchasePresentation(PurchaseAnalysisReport report, bool ara
             PurchaseReason.MissingDemand => T("There is too little sales evidence to justify ordering now.", "بيانات المبيعات غير كافية لتبرير الطلب الآن."),
             PurchaseReason.Trial => T($"Start with {Number(s.RecommendedUnits)} units while you verify demand and the supplier quote.",
                 $"ابدئي بـ {Number(s.RecommendedUnits)} قطعة ريثما تتحققين من الطلب وعرض المورّد."),
-            _ => T($"The expected margin, timing and demand support the planned {Number(s.RecommendedUnits)} units.",
-                $"هامش الربح والتوقيت والطلب المتوقع تدعم شراء الكمية المخططة: {Number(s.RecommendedUnits)} قطعة.")
+            _ => T($"{d.Reasons.Count(f => f.Level == PurchaseFitLevel.Favorable)} of 7 checks support buying {Number(s.RecommendedUnits)} units. Review the remaining warnings below.",
+                $"{d.Reasons.Count(f => f.Level == PurchaseFitLevel.Favorable)} من 7 عوامل تدعم شراء {Number(s.RecommendedUnits)} قطعة. راجعي التنبيهات المتبقية أدناه.")
         };
     }
 

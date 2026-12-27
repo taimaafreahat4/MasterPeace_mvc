@@ -1,0 +1,11 @@
+flowchart LR
+  A[Browse an approved listing] --> B[Add unit quantity or one whole lot]
+  B --> C[Checkout validates price and stock]
+  C --> D{Payment method}
+  D -->|Cash on delivery| E[Create order and pending payment]
+  D -->|PayPal| F[Create and capture PayPal order]
+  F --> G[Verify status, amount, currency and reference]
+  E --> H[Persist order, items, inventory movement]
+  G --> H
+  H --> I[Seller fulfils; shipment is tracked]
+  I --> J[Delivery evidence and buyer feedback]

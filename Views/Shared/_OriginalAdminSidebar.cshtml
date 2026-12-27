@@ -1,47 +1,35 @@
-@inject StockMind.Data.StockMindDb AdminSidebarDb
-@using Microsoft.EntityFrameworkCore
 @{
-    var pendingProductCount = await AdminSidebarDb.Products.CountAsync(p => p.Status != "archived" && p.ApprovalStatus == "pending");
     var controller = ViewContext.RouteData.Values["controller"]?.ToString();
     var action = ViewContext.RouteData.Values["action"]?.ToString();
-    var current = controller == "Orders" ? "orders" : controller == "StoreReports" ? "reports" : controller == "AdminCommunication" ? "seller-messages" : controller == "Profile" ? "profile"
-        : action == "Index" ? "dashboard" : action == "Support" ? "feedback" : action == "Messages" ? "contact-messages" : action?.ToLowerInvariant();
+    string Active(string name, string? page = null) => controller == name && (page is null || action == page) ? "active" : "";
+    var moreOpen = controller is "AdminCommunication" or "Delivery" or "Profile" || controller == "Admin" && action is "Users" or "Support" or "Messages" or "Settings" or "Subscriptions";
 }
-<aside class="admin-sidebar" aria-label="Administrator navigation">
-  <div class="admin-brand-row">
-  <a href="/" class="admin-logo">
-    <span class="admin-brand-copy"><img src="/components/stockmind-wordmark-dark.png?v=white-stock-1" alt="StockMind."><small>ADMIN CONSOLE</small></span>
-    <img class="admin-symbol" src="/components/stockmind-symbol.png?v=transparent-logo-2" alt="StockMind.">
-  </a>
-
-    <div class="sidebar-quick-controls" aria-label="Quick preferences"></div>
-  </div>
-
-  <div class="sidebar-section-label">WORKSPACE</div>
-  <nav class="sidebar-menu">
-    <a href="/Delivery/Admin" class="@(controller=="Delivery"?"active":null)"><i class="bi bi-pen" aria-hidden="true"></i><span>Delivery confirmations</span></a>
-    <a href="/Admin/Index" data-admin-link="dashboard" class="@(current == "dashboard" ? "active" : null)"><i class="bi bi-grid-1x2" aria-hidden="true"></i><span>Overview</span></a>
-    <a href="/Admin/Users" data-admin-link="users" class="@(current == "users" ? "active" : null)"><i class="bi bi-people" aria-hidden="true"></i><span>Users</span></a>
-    <a href="/Admin/Sellers" data-admin-link="sellers" class="@(current == "sellers" ? "active" : null)"><i class="bi bi-shop" aria-hidden="true"></i><span>Sellers</span></a>
-    <a href="/Admin/Products" data-admin-link="products" class="@(current == "products" ? "active" : null)"><i class="bi bi-box-seam" aria-hidden="true"></i><span>Product approvals</span><em class="sidebar-count" id="admin-pending-products" hidden="@(pendingProductCount == 0)" aria-label="@pendingProductCount products waiting for review">@(pendingProductCount > 99 ? "99+" : pendingProductCount.ToString())</em></a>
-    <a href="/Admin/Support" data-admin-link="feedback" class="@(current == "feedback" ? "active" : null)"><i class="bi bi-chat-left-text" aria-hidden="true"></i><span>Feedback</span><em class="sidebar-count" id="admin-pending-feedback" hidden>0</em></a>
-    <a href="/Admin/Messages" data-admin-link="contact-messages" class="@(current == "contact-messages" ? "active" : null)"><i class="bi bi-envelope" aria-hidden="true"></i><span>Customer contact</span></a>
-    <a href="/Orders/AdminList" data-admin-link="orders" class="@(current == "orders" ? "active" : null)">
-        <i class="bi bi-bag" aria-hidden="true"></i><span>Orders</span>
-        <em class="sidebar-count" data-order-count data-order-refresh="@Url.Action("PendingDeliveryCount", "Orders")" hidden></em>
-    </a>
-    <a href="/StoreReports" data-admin-link="reports" class="@(current == "reports" ? "active" : null)"><i class="bi bi-graph-up-arrow" aria-hidden="true"></i><span>Store reports</span></a>
-    <a href="/AdminCommunication" data-admin-link="seller-messages" class="@(current == "seller-messages" ? "active" : null)"><i class="bi bi-chat-dots" aria-hidden="true"></i><span>Seller messages</span>@await Component.InvokeAsync("AdminUnreadMessages")</a>
-    <a href="/Admin/Settings" data-admin-link="settings" class="@(current == "settings" ? "active" : null)"><i class="bi bi-sliders" aria-hidden="true"></i><span>Settings</span></a>
-  </nav>
-
-  <div class="sidebar-bottom">
-    <form asp-controller="Account" asp-action="Logout" method="post"><button type="submit" class="workspace-logout"><i class="bi bi-box-arrow-right" aria-hidden="true"></i><span>Log out</span></button></form>
-  </div>
+<link rel="stylesheet" href="~/css/workspace-simple.css" asp-append-version="true">
+<aside class="admin-sidebar admin-simple-nav" aria-label="Administrator navigation">
+    <div class="ws-sidebar-header">
+        <a class="ws-brand" href="/Admin/Index"><img src="/components/stockmind-wordmark-dark.png?v=white-stock-1" alt="StockMind"></a>
+        <div class="sidebar-quick-controls ws-header-controls" aria-label="Appearance and language"></div>
+    </div>
+    <span class="ws-nav-label">MANAGEMENT</span>
+    <nav class="sidebar-menu" aria-label="Main administration">
+        <a class="@Active("Admin", "Index")" href="/Admin/Index"><i class="bi bi-grid-1x2" aria-hidden="true"></i><span>Overview</span></a>
+        <a class="@Active("Admin", "Sellers")" href="/Admin/Sellers"><i class="bi bi-shop" aria-hidden="true"></i><span>Sellers</span></a>
+        <a class="@Active("AdminVerification")" href="/AdminVerification"><i class="bi bi-patch-check" aria-hidden="true"></i><span>Seller applications</span></a>
+        <a class="@Active("Admin", "Products")" href="/Admin/Products"><i class="bi bi-box-seam" aria-hidden="true"></i><span>Product approvals</span></a>
+        <a class="@Active("Orders")" href="/Orders/AdminList"><i class="bi bi-bag" aria-hidden="true"></i><span>Orders</span></a>
+        <a class="@Active("FinancialReports")" href="/FinancialReports"><i class="bi bi-wallet2" aria-hidden="true"></i><span>Financial reports</span></a>
+        <a class="@Active("StoreReports")" href="/StoreReports"><i class="bi bi-file-earmark-bar-graph" aria-hidden="true"></i><span>Seller sales reports</span></a>
+    </nav>
+    <details class="ws-nav-more" open="@moreOpen"><summary>More tools <i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
+        <nav class="sidebar-menu" aria-label="Additional administration">
+            <a class="@Active("Admin", "Users")" href="/Admin/Users"><i class="bi bi-people" aria-hidden="true"></i><span>All users</span></a>
+            <a class="@Active("AdminCommunication")" href="/AdminCommunication"><i class="bi bi-chat-dots" aria-hidden="true"></i><span>Seller messages</span></a>
+            <a class="@Active("Admin", "Messages")" href="/Admin/Messages"><i class="bi bi-envelope" aria-hidden="true"></i><span>Contact messages</span></a>
+            <a class="@Active("Admin", "Support")" href="/Admin/Support"><i class="bi bi-chat-left-text" aria-hidden="true"></i><span>Feedback</span></a>
+            <a class="@Active("Delivery")" href="/Delivery/Admin"><i class="bi bi-truck" aria-hidden="true"></i><span>Delivery confirmations</span></a>
+            <a class="@Active("Admin", "Subscriptions")" href="/Admin/Subscriptions"><i class="bi bi-repeat" aria-hidden="true"></i><span>AI subscriptions</span></a>
+            <a class="@Active("Admin", "Settings")" href="/Admin/Settings"><i class="bi bi-gear" aria-hidden="true"></i><span>Settings</span></a>
+        </nav>
+    </details>
+    <div class="ws-nav-bottom"><a href="/Home/Index"><i class="bi bi-arrow-up-right" aria-hidden="true"></i> View website</a><form asp-controller="Account" asp-action="Logout" method="post"><button type="submit"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Log out</button></form></div>
 </aside>
-@await Html.PartialAsync("~/Views/Preview/components/customer-ai-launcher.cshtml")
-<script src="~/orders/order-refresh.js" asp-append-version="true" defer></script>
-
-
-
-

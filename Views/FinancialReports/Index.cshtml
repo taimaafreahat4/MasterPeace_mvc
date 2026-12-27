@@ -1,0 +1,35 @@
+@model StockMind.Models.FinancialReportPage
+@{
+    Layout = "_AdminWorkspace";
+    ViewData["Title"] = "Financial reports";
+    string Money(decimal amount) => amount.ToString("N2", System.Globalization.CultureInfo.InvariantCulture);
+}
+<div class="ws-page ws-finance-page">
+    <header class="ws-heading"><h1>Financial reports</h1><span class="ws-date">@Model.Period</span></header>
+    <form method="get" class="ws-filters"><label>Month<input type="month" name="month" value="@(Model.Month == "all" ? "" : Model.Month)"></label><input type="hidden" name="type" value="@Model.Type"><button class="ws-button" type="submit">Apply</button><a class="ws-link" href="/FinancialReports?month=all&amp;type=@Model.Type">All time</a><span class="ws-actions"><a class="ws-button secondary" asp-action="Export" asp-route-month="@Model.Month" asp-route-type="@Model.Type"><i class="bi bi-download" aria-hidden="true"></i> Export CSV</a><button class="ws-button secondary" type="button" onclick="window.print()"><i class="bi bi-printer" aria-hidden="true"></i> Print / PDF</button></span></form>
+    <section class="ws-kpis" aria-label="Platform money received in the selected period">
+        <article class="ws-kpi"><div class="ws-kpi-top"><span>Total received</span><i class="bi bi-wallet2 ws-icon" aria-hidden="true"></i></div><strong>@Money(Model.TotalReceived) <small>JOD</small></strong></article>
+        <article class="ws-kpi"><div class="ws-kpi-top"><span>AI subscriptions</span><i class="bi bi-repeat ws-icon" aria-hidden="true"></i></div><strong>@Money(Model.SubscriptionIncome) <small>JOD</small></strong></article>
+        <article class="ws-kpi"><div class="ws-kpi-top"><span>Commission received</span><i class="bi bi-percent ws-icon" aria-hidden="true"></i></div><strong>@Money(Model.CommissionIncome) <small>JOD</small></strong></article>
+    </section>
+    <div class="ws-strip"><div><span>Unpaid commission · all finalized statements</span><strong>@Money(Model.TotalOutstanding) <small>JOD</small></strong></div><a class="ws-link" href="#commission-statements">View statements <i class="bi bi-arrow-down" aria-hidden="true"></i></a></div>
+    <section class="ws-panel"><header class="ws-panel-header"><h2>Payment history</h2><a class="ws-link" href="/Admin/Subscriptions">Manage AI plans <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a></header>
+        <div class="ws-filter-line"><nav class="ws-tabs" aria-label="Payment type">
+            <a class="@(Model.Type == "all" ? "active" : "")" asp-action="Index" asp-route-month="@Model.Month" asp-route-type="all">All @Model.Payments.Count</a>
+            <a class="@(Model.Type == "subscription" ? "active" : "")" asp-action="Index" asp-route-month="@Model.Month" asp-route-type="subscription"><i class="bi bi-repeat" aria-hidden="true"></i> Subscriptions @Model.Payments.Count(p => p.Type == "subscription")</a>
+            <a class="@(Model.Type == "commission" ? "active" : "")" asp-action="Index" asp-route-month="@Model.Month" asp-route-type="commission"><i class="bi bi-percent" aria-hidden="true"></i> Monthly commission @Model.Payments.Count(p => p.Type == "commission")</a>
+        </nav><input class="ws-search" type="search" aria-label="Search payment history" placeholder="Search seller, plan or reference…" data-ws-search="payment-history"></div>
+        <div class="ws-table-wrap" id="payment-history"><table class="ws-table"><thead><tr><th>Date</th><th>Payment type</th><th>Seller</th><th>Plan / month</th><th>Reference</th><th>Status</th><th class="ws-money">Amount</th></tr></thead><tbody>
+        @foreach(var p in Model.VisiblePayments) {
+            <tr data-ws-row><td>@p.PaidAt.ToString("dd MMM yyyy")</td><td><span class="ws-tag @(p.Type == "commission" ? "amber" : "")"><i class="bi @(p.Type == "commission" ? "bi-percent" : "bi-repeat")" aria-hidden="true"></i> @(p.Type == "commission" ? "Commission" : "Subscription")</span></td><td><a href="/StoreReports/Store/@p.SellerId">@p.Store</a></td><td>@p.Description</td><td><a href="@p.DetailsUrl">@p.Reference</a></td><td><span class="ws-tag">Paid</span></td><td class="ws-money"><strong>@Money(p.Amount) @p.Currency</strong></td></tr>
+        }
+        </tbody></table><p class="ws-empty" data-ws-empty hidden="@Model.VisiblePayments.Any()"><i class="bi bi-receipt" aria-hidden="true"></i>No matching payments.</p></div>
+        @if(Model.Payments.Any(p => p.Currency != "JOD")) { <p class="ws-note">Payments in other currencies appear in the history. Summary cards total JOD receipts only.</p> }
+    </section>
+    <section class="ws-panel" id="commission-statements"><header class="ws-panel-header"><h2>Monthly commission <span class="ws-unit">JOD</span></h2><a class="ws-link" href="/StoreReports">Seller sales reports <i class="bi bi-arrow-right" aria-hidden="true"></i></a></header>
+        <div class="ws-table-wrap"><table class="ws-table"><thead><tr><th>Seller / month</th><th>Units sold</th><th class="ws-money">Net sales</th><th class="ws-money">Commission · 30%</th><th class="ws-money">Collected</th><th class="ws-money">Still due</th><th>Status</th><th>Report</th></tr></thead><tbody>
+        @foreach(var s in Model.Statements){<tr><td><strong>@s.Store</strong><small>@s.Month.ToString("MMMM yyyy")</small></td><td>@s.Units</td><td class="ws-money">@Money(s.Sales)</td><td class="ws-money">@Money(s.Commission)</td><td class="ws-money">@Money(s.Collected)</td><td class="ws-money">@Money(Math.Max(0,s.Outstanding))</td><td><span class="ws-tag @(!s.Finalized ? "neutral" : s.Outstanding > 0 ? "amber" : "")">@(!s.Finalized ? "In progress" : s.Outstanding > 0 ? "Awaiting payment" : "Paid / settled")</span></td><td><a href="/StoreReports/Statement/@s.Id">View statement ↗</a></td></tr>}
+        </tbody></table>@if(Model.Statements.Count == 0){<p class="ws-empty">No monthly statements for this period.</p>}</div>
+    </section>
+</div>
+<script src="~/js/workspace-simple.js" asp-append-version="true" defer></script>

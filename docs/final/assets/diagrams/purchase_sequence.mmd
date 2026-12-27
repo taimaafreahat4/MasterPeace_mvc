@@ -1,0 +1,13 @@
+sequenceDiagram
+ participant Customer
+ participant Cart
+ participant PayPal
+ participant SQL
+ Customer->>Cart: Submit order
+ Cart->>PayPal: Prepare checkout
+ Cart->>SQL: Save pending payment
+ Customer->>PayPal: Approve
+ PayPal-->>Cart: Return for capture
+ Cart->>PayPal: Verify amount and reference
+ Cart->>SQL: Save confirmed order
+ SQL-->>Cart: Commit

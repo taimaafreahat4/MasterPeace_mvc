@@ -1,0 +1,16 @@
+@model SellerVerificationForm
+<section class="registration-documents" data-registration-documents>
+    <header><span class="registration-documents__eyebrow">SELLER VERIFICATION</span><h2>Business details &amp; documents</h2><p>Upload these with your registration. An administrator must approve your application before you can sign in.</p></header>
+    <label asp-for="LegalBusinessName">Legal business name *<input asp-for="LegalBusinessName" autocomplete="organization" required minlength="2" maxlength="180" placeholder="Name shown on the business registration"></label>
+    <label asp-for="RegistrationNumber">Business registration number *<input asp-for="RegistrationNumber" required minlength="2" maxlength="80"></label>
+    <label asp-for="BusinessAddress">Business address *<textarea asp-for="BusinessAddress" autocomplete="street-address" rows="2" required minlength="6" maxlength="400"></textarea></label>
+    <label asp-for="ApplicantCapacity">I am applying as *<select asp-for="ApplicantCapacity" data-applicant-capacity><option value="owner">Business owner</option><option value="representative">Authorized representative</option></select></label>
+    <label class="registration-documents__upload" asp-for="Registration"><strong>Business registration *</strong><small>A clear commercial or company registration document.</small><input asp-for="Registration" type="file" accept=".pdf,.jpg,.jpeg,.png" data-max-file-bytes="5242880" required></label>
+    <label class="registration-documents__upload" asp-for="Identity"><strong>Owner / representative identity document *</strong><small>Visible only to you and the authorized review team.</small><input asp-for="Identity" type="file" accept=".pdf,.jpg,.jpeg,.png" data-max-file-bytes="5242880" required></label>
+    <label class="registration-documents__upload" asp-for="Authorization"><strong>Authorization letter <span data-authorization-label>(if representative)</span></strong><input asp-for="Authorization" data-authorization-file type="file" accept=".pdf,.jpg,.jpeg,.png" data-max-file-bytes="5242880"></label>
+    <label class="registration-documents__check"><input asp-for="RequiresActivityLicense" data-requires-license> My business activity requires a license</label>
+    <label class="registration-documents__upload" asp-for="ActivityLicense"><strong>Activity license <span data-license-label>(if required)</span></strong><input asp-for="ActivityLicense" data-license-file type="file" accept=".pdf,.jpg,.jpeg,.png" data-max-file-bytes="5242880"></label>
+    <details><summary>Add a goods invoice (optional)</summary><label asp-for="GoodsInvoice">Supplier / purchase invoice<input asp-for="GoodsInvoice" type="file" accept=".pdf,.jpg,.jpeg,.png" data-max-file-bytes="5242880"></label></details>
+    <p class="registration-documents__note">PDF, JPG or PNG · up to 5 MB per file. Documents stay private and are not published on your store.</p>
+    <label class="registration-documents__check"><input asp-for="Declaration" required> I confirm these details and documents are accurate, I am authorized to represent this business, and I agree to their use for business verification.</label>
+</section>

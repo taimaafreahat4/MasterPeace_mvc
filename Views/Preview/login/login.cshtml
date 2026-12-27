@@ -5,10 +5,7 @@
     var error = ViewData.ModelState.Values.SelectMany(value => value.Errors).FirstOrDefault()?.ErrorMessage;
     var noticeCode = Context.Request.Query["notice"].ToString();
     var notice = StockMind.Models.OperationNotice.Text(noticeCode);
-    var googleError = noticeCode is "google-unavailable" or "google-failed" or "google-role-required" or "google-role-mismatch";
-    var requestedRole = Model?.RequestedRole?.Trim().ToLowerInvariant();
-    var buyerSelected = requestedRole == "buyer";
-    var sellerSelected = requestedRole == "seller";
+    var googleError = noticeCode is "google-unavailable" or "google-failed" or "google-registration-required";
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -138,44 +135,17 @@ else
                 <div class="shine"></div>
 
                 <h2>Welcome Back <span class="wave">👋</span></h2>
-                <p class="sub">Choose Buyer or Seller. Admin accounts can sign in without selecting a role.</p>
+                <p class="sub">Sign in with your registered email and password.</p>
                 @if (notice is not null)
                 {
                     <p class="@(googleError ? "form-error show" : "login-success")" role="@(googleError ? "alert" : "status")">@notice</p>
                 }
 
-                <div class="roles @(buyerSelected || sellerSelected ? "has-selection" : null)" id="roles" role="group" aria-label="Choose your account role" data-validation-anchor="RequestedRole">
-                    <div class="role-slider" aria-hidden="true"></div>
-
-                    <button type="button" class="role @(buyerSelected ? "active" : null)" id="buyerRole" aria-pressed="@buyerSelected.ToString().ToLowerInvariant()">
-                    <em class="role-icon">
-                        <i data-lucide="users"></i>
-                    </em>
-                    <strong>Buyer</strong>
-                    <span>Buy products</span>
-                </button>
-
-
-                <button type="button" class="role @(sellerSelected ? "active" : null)" id="sellerRole" aria-pressed="@sellerSelected.ToString().ToLowerInvariant()">
-                    <em class="role-icon">
-                        <i data-lucide="store"></i>
-                    </em>
-                    <strong>Seller</strong>
-                    <span>Sell products</span>
-                </button>
-
-
-
-                </div>
-
-                <h3 id="loginType">@(buyerSelected ? "Login as Buyer" : sellerSelected ? "Login as Seller" : "Choose a role to continue")</h3>
-
-                <form id="loginForm" action="@(Model is null ? null : Url.Action("Login", "Account"))" method="@(Model is null ? null : "post")" novalidate>
+                <form data-database-login="@(Model is not null ? "true" : "false")" id="loginForm" action="@(Model is null ? null : Url.Action("Login", "Account"))" method="@(Model is null ? null : "post")" novalidate>
                     @if (Model is not null)
                     {
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl">
-                        <input type="hidden" name="RequestedRole" value="@Model.RequestedRole">
                     }
 
                     <div class="field">
@@ -238,7 +208,7 @@ else
 
 @if (Model is not null)
 {
-    <script src="@Asset("../components/navbar.js?v=transparent-logo-2", "components/navbar.js?v=transparent-logo-2")"></script>
+    <script src="@Asset("../components/navbar.js?v=wordmark-nav-3", "components/navbar.js?v=wordmark-nav-3")"></script>
     <script>initStockMindNavbar();</script>
 }
 
@@ -247,7 +217,7 @@ else
 </script>
 <script src="@Asset("../components/site-validation.js", "components/site-validation.js")"></script>
 <script src="@Asset("../seller/stockmind_seller_center/store-profile-data.js?v=store-category-filter-1", "seller/stockmind_seller_center/store-profile-data.js?v=store-category-filter-1")"></script>
-    <script src="@Asset("login.js?v=intro-4", "login/login.js?v=intro-4")"></script>
+    <script src="@Asset("login.js?v=account-login-5", "login/login.js?v=account-login-5")"></script>
 <script src="@Asset("../components/language.js?v=photo-editor-2", "components/language.js?v=photo-editor-2")"></script>
 </body>
 </html>

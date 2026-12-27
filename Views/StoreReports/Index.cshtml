@@ -1,99 +1,11 @@
 @model StockMind.Models.StoreReportsPage
-@{
-    ViewData["Title"] = "Store reports";
-    var from = Model.Filters.From.ToString("yyyy-MM-dd");
-    var to = Model.Filters.To.ToString("yyyy-MM-dd");
-    string Money(decimal value) => $"JOD {value:N2}";
-}
-
-<div id="store-report" class="simple-store-report"
-     data-snapshot-url="@Url.Action("Snapshot", "StoreReports")" data-refresh-seconds="60"
-     data-from="@from" data-to="@to" data-order-status="@Model.Filters.OrderStatus">
-    <div class="report-print-brand" aria-hidden="true"><strong>Stock Mind</strong><span>Marketplace revenue report</span></div>
-    <header class="simple-report-heading">
-        <div>
-            <h1>Store reports</h1>
-            <p>Review paid sales and commissions by store.</p>
-        </div>
-        <div class="report-header-actions">
-            <a class="report-button report-button-light" asp-action="Export" asp-route-from="@from" asp-route-to="@to" asp-route-orderStatus="@Model.Filters.OrderStatus">
-                <i class="bi bi-download" aria-hidden="true"></i> Export CSV
-            </a>
-            <button class="report-button report-pdf-button" type="button" onclick="window.print()">
-                <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Download PDF
-            </button>
-        </div>
-    </header>
-
-    <form class="simple-report-filters" method="get" aria-label="Filter store reports">
-        <label for="report-from">From<input id="report-from" type="date" name="from" value="@from"></label>
-        <label for="report-to">To<input id="report-to" type="date" name="to" value="@to"></label>
-        <label for="report-status">Order status
-            <select id="report-status" name="orderStatus">
-                <option value="">All paid orders</option>
-                @foreach (var status in new[] { "processing", "shipped", "delivered", "cancelled" })
-                {
-                    <option value="@status" selected="@(Model.Filters.OrderStatus == status)">@status</option>
-                }
-            </select>
-        </label>
-        <button class="report-button" type="submit">Apply filters</button>
-    </form>
-
-    <section class="simple-report-sheet" aria-labelledby="simple-report-title">
-        <div class="simple-report-summary">
-            <h2 id="simple-report-title">Financial summary</h2>
-            <dl class="simple-report-totals">
-                <div><dt>Net paid product sales</dt><dd data-report-value="sales">@Money(Model.NetProductSales)</dd></div>
-                <div><dt>Platform commission · 30%</dt><dd data-report-value="commission">@Money(Model.Commission)</dd></div>
-                <div><dt>Verified AI subscription revenue</dt><dd data-report-value="subscriptions">@Money(Model.AiSubscriptionRevenue)</dd></div>
-            </dl>
-            <p class="simple-report-note">Sales appear after delivery and payment confirmation.</p>
-        </div>
-
-        <div class="simple-report-list-heading">
-            <div>
-                <h2>All stores <span class="simple-report-store-count">(<span data-report-value="storeCount">@Model.Stores.Count</span>)</span></h2>
-                <p>Open a store report for transactions, monthly statements and settlements.</p>
-            </div>
-            <button class="simple-report-refresh" type="button" id="report-refresh" aria-label="Refresh now" title="Refresh now">
-                <i class="bi bi-arrow-clockwise" aria-hidden="true"></i><span>Refresh now</span>
-            </button>
-        </div>
-        <div class="simple-report-table-wrap" role="region" aria-label="Store financial reports" tabindex="0">
-            <table class="simple-report-table">
-                <thead>
-                    <tr>
-                        <th scope="col">Store / seller</th>
-                        <th scope="col">Net sales</th>
-                        <th scope="col">30% commission</th>
-                        <th scope="col">Seller 70%</th>
-                        <th scope="col">Commission due</th>
-                        <th scope="col">Report</th>
-                    </tr>
-                </thead>
-                <tbody id="report-stores">
-                    @foreach (var store in Model.Stores)
-                    {
-                        <tr>
-                            <td><strong>@store.StoreName</strong><small>@store.SellerName</small></td>
-                            <td class="simple-report-money">@Money(store.NetProductSales)</td>
-                            <td class="simple-report-money">@Money(store.Commission)</td>
-                            <td class="simple-report-money">@Money(store.SellerEarnings)</td>
-                            <td class="simple-report-money @(store.OutstandingCommission > 0 ? "is-due" : "")">@Money(store.OutstandingCommission)</td>
-                            <td><a class="report-link" asp-action="Store" asp-route-id="@store.SellerId" asp-route-from="@from" asp-route-to="@to" asp-route-orderStatus="@Model.Filters.OrderStatus">View report</a></td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-            <p id="report-empty" class="simple-report-empty" hidden="@(Model.Stores.Count != 0)">No stores found</p>
-        </div>
-        <div class="simple-report-footnote">
-            <p>Commission due is the unpaid balance of the monthly statements covered by these dates.</p>
-            <p class="simple-report-updated" role="status"><span>Last updated</span> <time id="report-last-updated">—</time></p>
-            <p class="simple-report-error" role="status">Refresh failed. Showing the last available report.</p>
-        </div>
-    </section>
-    <footer class="report-print-footer"><span>Stock Mind · Marketplace revenue report</span><span>Generated <time id="report-print-date">@DateTime.Now.ToString("yyyy-MM-dd HH:mm")</time></span></footer>
-</div>
-<script src="~/admin/store-reports/store-reports.js" asp-append-version="true"></script>
+@{ ViewData["Title"] = "Seller sales reports"; var from = Model.Filters.From.ToString("yyyy-MM-dd"); var to = Model.Filters.To.ToString("yyyy-MM-dd"); string Money(decimal value) => value.ToString("N2"); }
+<div class="ws-page">
+<header class="ws-heading"><div><span class="ws-eyebrow">SELLER PERFORMANCE</span><h1>Seller sales reports</h1><p>See what each seller sold and the commission generated for the platform.</p></div><div class="ws-actions"><a class="ws-button secondary" asp-action="Export" asp-route-from="@from" asp-route-to="@to" asp-route-orderStatus="@Model.Filters.OrderStatus"><i class="bi bi-download" aria-hidden="true"></i> Export CSV</a><button type="button" class="ws-button secondary" onclick="window.print()">Print / PDF</button></div></header>
+<form class="ws-filters" method="get"><label>From<input type="date" name="from" value="@from"></label><label>To<input type="date" name="to" value="@to"></label><label>Order status<select name="orderStatus"><option value="">All paid orders</option>@foreach(var status in new[]{"processing","shipped","delivered","cancelled"}){<option value="@status" selected="@(Model.Filters.OrderStatus == status)">@status</option>}</select></label><button class="ws-button" type="submit">Apply filters</button></form>
+<section class="ws-kpis"><article class="ws-kpi"><div class="ws-kpi-top"><span>Units sold</span><i class="bi bi-box-seam ws-icon" aria-hidden="true"></i></div><strong>@Model.SoldUnits.ToString("N0")</strong><p>Across @Model.StoreCount sellers · selected dates</p></article><article class="ws-kpi"><div class="ws-kpi-top"><span>Net product sales</span><i class="bi bi-bag-check ws-icon" aria-hidden="true"></i></div><strong>@Money(Model.NetProductSales) <small>JOD</small></strong><p>Eligible paid sales after recorded adjustments</p></article><article class="ws-kpi"><div class="ws-kpi-top"><span>Commission earned · 30%</span><i class="bi bi-percent ws-icon" aria-hidden="true"></i></div><strong>@Money(Model.Commission) <small>JOD</small></strong><p>View Financial reports for money received</p></article></section>
+<section class="ws-panel"><header class="ws-panel-header"><div><h2>All sellers</h2><p>Open a report to see products sold, order history and monthly statements.</p></div><span class="ws-table-count" data-ws-count="seller-reports">@Model.Stores.Count sellers</span></header><div class="ws-filter-line"><a class="ws-link" href="/FinancialReports">Platform financial reports ↗</a><input class="ws-search" type="search" placeholder="Search seller or store…" aria-label="Search sellers" data-ws-search="seller-reports"></div>
+<div class="ws-table-wrap" id="seller-reports"><table class="ws-table"><thead><tr><th>Seller / store</th><th>Units sold</th><th class="ws-money">Net sales</th><th class="ws-money">Commission · 30%</th><th class="ws-money">Seller share · 70%</th><th>Report</th></tr></thead><tbody>
+@foreach(var s in Model.Stores){<tr data-ws-row><td><strong>@s.StoreName</strong><small>@s.SellerName</small></td><td>@s.SoldUnits</td><td class="ws-money">@Money(s.NetProductSales)</td><td class="ws-money">@Money(s.Commission)</td><td class="ws-money">@Money(s.SellerEarnings)</td><td><a asp-action="Store" asp-route-id="@s.SellerId" asp-route-from="@from" asp-route-to="@to" asp-route-orderStatus="@Model.Filters.OrderStatus">View report ↗</a></td></tr>}
+</tbody></table><p class="ws-empty" data-ws-empty hidden="@(Model.Stores.Count > 0)">No matching sellers.</p></div><p class="ws-note">Amounts in JOD. Sales and commission follow recorded payments, refunds and adjustments. Current inventory is available inside each seller report.</p></section>
+</div><script src="~/js/workspace-simple.js" asp-append-version="true" defer></script>

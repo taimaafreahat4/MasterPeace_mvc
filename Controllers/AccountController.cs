@@ -16,7 +16,7 @@ using System.Security.Cryptography;
 
 namespace StockMind.Controllers;
 
-public sealed class AccountController(StockMindDb db, IPasswordHasher<User> hasher,
+public sealed partial class AccountController(StockMindDb db, IPasswordHasher<User> hasher,
     IPasswordResetEmailSender emailSender, IConfiguration configuration,
     ILogger<AccountController> logger, IWebHostEnvironment environment) : StockController
 {
@@ -25,11 +25,9 @@ public sealed class AccountController(StockMindDb db, IPasswordHasher<User> hash
     public IActionResult Login(string? returnUrl, string? role)
     {
         ViewBag.ReturnUrl = returnUrl;
-        var requestedRole = role?.Trim().ToLowerInvariant();
         return LoginView(new AccountForm
         {
-            Email = TempData["PasswordResetEmail"] as string ?? "",
-            RequestedRole = requestedRole is "buyer" or "seller" ? requestedRole : null
+            Email = TempData["PasswordResetEmail"] as string ?? ""
         });
     }
 
@@ -49,23 +47,18 @@ public sealed class AccountController(StockMindDb db, IPasswordHasher<User> hash
         }
 
         var accountRole = member.Role.RoleName.Trim().ToLowerInvariant();
-        var requestedRole = form.RequestedRole?.Trim().ToLowerInvariant();
         if (accountRole is not ("admin" or "buyer" or "seller"))
         {
             ModelState.AddModelError("", "This account does not have a supported sign-in role.");
             return LoginView(form);
         }
 
-        // Buyer and seller accounts must choose their matching role. Admin accounts
-        // are the only accounts allowed to sign in without a role selection.
-        if (accountRole != "admin" && requestedRole != accountRole)
+        if (accountRole == "seller" && !await db.SellerProfiles.AnyAsync(s => s.UserId == member.UserId && s.VerificationStatus == "approved", cancellationToken))
         {
-            ModelState.AddModelError(nameof(form.RequestedRole), requestedRole is "buyer" or "seller"
-                ? "This account cannot sign in with the selected role. Choose the role assigned to this account."
-                : "Choose Buyer or Seller to sign in. Admin accounts can continue without a role selection.");
-            return LoginView(form);
+            await PendingSellerAccess.BeginAsync(HttpContext, member);
+            return RedirectToAction(nameof(SellerApplication));
         }
-
+        await PendingSellerAccess.ClearAsync(HttpContext);
         if (accountRole is "buyer" or "seller")
         {
             await CartController.ImportGuestCartAsync(db, HttpContext.Session, member.UserId, accountRole == "seller");
@@ -84,10 +77,17 @@ public sealed class AccountController(StockMindDb db, IPasswordHasher<User> hash
         return RegistrationView(new RegisterForm { Seller = seller || role == "seller" });
     }
 
-    [HttpPost, EnableRateLimiting("account"), RequestSizeLimit(2_200_000)]
+    [HttpPost, EnableRateLimiting("account"), RequestSizeLimit(28_500_000)]
+    [RequestFormLimits(MultipartBodyLengthLimit = 28_500_000)]
     public async Task<IActionResult> Register(RegisterForm form, string? returnUrl, CancellationToken cancellationToken)
     {
         ViewBag.ReturnUrl = returnUrl;
+        List<SellerVerificationDocument> documents = [];
+        if (form.Seller)
+        {
+            TryValidateModel(form.Verification, nameof(form.Verification));
+            documents = await SellerVerificationUploads.ValidateAsync(form.Verification, ModelState, nameof(form.Verification), cancellationToken);
+        }
         if (!ModelState.IsValid) return RegistrationView(form);
         var email = form.Email.Trim().ToLowerInvariant();
         var username = await RegistrationUsername(db, email, form.Username, cancellationToken);
@@ -132,12 +132,36 @@ public sealed class AccountController(StockMindDb db, IPasswordHasher<User> hash
         {
             User = member, Username = username, Photo = photo, PhotoType = photoType
         });
-        try { await db.SaveChangesAsync(cancellationToken); }
+        SellerVerificationRequest? verification = null;
+        if (form.Seller)
+        {
+            verification = SellerVerificationUploads.Request(form.Verification, documents);
+            verification.Seller = member.SellerProfile!;
+            db.SellerVerificationRequests.Add(verification);
+        }
+        await using var registrationTransaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            if (verification is not null)
+            {
+                db.AuditLogs.Add(new() { ActorUserId = member.UserId, EntityName = "SellerVerificationRequest",
+                    EntityId = verification.Id.ToString(), ActionName = "verification-submitted", CreatedAt = DateTime.UtcNow });
+                await db.SaveChangesAsync(cancellationToken);
+            }
+            await registrationTransaction.CommitAsync(cancellationToken);
+        }
         catch (DbUpdateException e) when (e.InnerException is Microsoft.Data.SqlClient.SqlException { Number: 2601 or 2627 })
         {
             ModelState.AddModelError(nameof(form.Email), "The email or username is already registered.");
             return RegistrationView(form);
         }
+        if (form.Seller)
+        {
+            await PendingSellerAccess.BeginAsync(HttpContext, member);
+            return RedirectToAction(nameof(SellerApplication));
+        }
+        await PendingSellerAccess.ClearAsync(HttpContext);
         await CartController.ImportGuestCartAsync(db, HttpContext.Session, member.UserId, form.Seller);
         await ImportGuestCustomerAIHistoryAsync(member.UserId, cancellationToken);
         if (!form.Seller)
@@ -427,10 +451,11 @@ public sealed class AccountController(StockMindDb db, IPasswordHasher<User> hash
         return null;
     }
 
-    [Authorize, HttpPost]
+    [HttpPost]
     public async Task<IActionResult> Logout()
     {
         await HttpContext.SignOutAsync();
+        await PendingSellerAccess.ClearAsync(HttpContext);
         return RedirectToAction("Index", "Home");
     }
 

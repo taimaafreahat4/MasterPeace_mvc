@@ -1,0 +1,42 @@
+@model SellerVerificationPage
+@{
+    Layout = null;
+    var approved = Model.Seller.VerificationStatus == "approved";
+    var status = approved ? "approved" : Model.Latest?.Status ?? "needed";
+    var submitted = Model.Latest is not null;
+    var heading = approved ? "Your seller account is ready." : status == "submitted" ? "Your application is under review." : status == "changes_requested" ? "Please update your application." : status == "rejected" ? "Your application was not approved." : "Complete your seller application.";
+}
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Seller application | StockMind</title><link rel="stylesheet" href="~/css/seller-registration.css" asp-append-version="true"><link rel="stylesheet" href="~/css/seller-application-status.css" asp-append-version="true"></head>
+<body class="seller-application-page">
+<main class="seller-application" data-current-status="@status">
+    <header class="seller-application__brand"><img src="/github-assets/components/stockmind-wordmark-dark.png?v=white-stock-1" alt="StockMind."><span>SELLER APPLICATION</span></header>
+    <section class="seller-application__card">
+        <div class="application-status-hero @status">
+            <span class="application-status-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">@if(approved){<path d="m6 12 4 4 8-8"/>}else if(status == "submitted"){<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/>}else{<path d="M12 8v5m0 3h.01"/><circle cx="12" cy="12" r="8.5"/>}</svg></span>
+            <span class="application-status-pill">@SellerVerificationLabels.Status(status)</span>
+            <h1>@heading</h1>
+            <p>@(approved ? "Your business documents have been approved. Sign in to start managing your store." : status == "submitted" ? "We've received your account details and documents. Our team will review them before activating your seller access." : status == "changes_requested" ? "Review the administrator's feedback and submit your updated documents below." : status == "rejected" ? "Read the administrator's message below before submitting another application." : "Add your business details and documents so our team can verify your store.")</p>
+        </div>
+        <ol class="application-progress" aria-label="Application progress">
+            <li class="done"><span class="application-step-icon" aria-hidden="true">✓</span><div><strong>Account created</strong><small>Details received</small></div></li>
+            <li class="@(submitted ? "done" : "current")"><span class="application-step-icon" aria-hidden="true">@(submitted ? "✓" : "2")</span><div><strong>Business documents</strong><small>@(submitted ? "Documents submitted" : "Upload required files")</small></div></li>
+            <li class="@(approved ? "done" : "current")"><span class="application-step-icon" aria-hidden="true">@(approved ? "✓" : "3")</span><div><strong>Administrator review</strong><small>@(approved ? "Approved" : status == "submitted" ? "Approval pending" : SellerVerificationLabels.Status(status))</small></div></li>
+        </ol>
+        @if (!string.IsNullOrWhiteSpace(Model.Latest?.ReviewNotes)) { <div class="application-feedback"><strong>Administrator's message</strong><p>@Model.Latest.ReviewNotes</p></div> }
+        @if (approved) { <div class="application-status-actions"><a class="application-button" href="/Account/Login">Sign in to your account <span aria-hidden="true">→</span></a></div> }
+        else if(status == "submitted") { <div class="application-status-actions"><a class="application-button" href="/Account/SellerApplication"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6 7a7 7 0 0 1 12-1l2 3M4 15l2 3a7 7 0 0 0 12-1"/></svg> Check status</a><p class="application-small">Updates are checked automatically. You can return using the same email and password.</p></div> }
+        @if (Model.CanSubmit)
+        {
+            <form asp-action="SubmitSellerApplication" method="post" enctype="multipart/form-data" class="application-form"><div asp-validation-summary="All" class="registration-errors" role="alert"></div><partial name="_SellerRegistrationDocuments" model="Model.Form" /><button type="submit" class="application-button">Submit documents for review</button><p class="application-small">Include the complete document set with each submission.</p></form>
+        }
+        @if (Model.Latest is not null)
+        {
+            <details class="application-submission"><summary><span>Your application details</span><span class="application-request">Request #@Model.Latest.Id</span></summary><dl><div><dt>Business name</dt><dd>@Model.Latest.LegalBusinessName</dd></div><div><dt>Registration number</dt><dd>@Model.Latest.RegistrationNumber</dd></div><div><dt>Submitted</dt><dd>@Model.Latest.SubmittedAt.ToString("dd MMM yyyy, HH:mm") UTC</dd></div></dl><div class="application-file-list">@foreach (var doc in Model.Latest.Documents) { <a asp-action="ApplicationDocument" asp-route-id="@doc.Id"><span>@SellerVerificationLabels.Document(doc.Kind)</span><span>Download ↓</span></a> }</div></details>
+        }
+        <p class="application-small" id="application-refresh-message" role="status" aria-live="polite"></p>
+    </section>
+    <footer><span class="application-private-note"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Your documents stay private.</span><div class="application-footer-actions"><a href="/Account/Login">Back to sign in</a><form asp-action="Logout" method="post"><button type="submit">Use another account</button></form></div></footer>
+</main>
+<script src="~/js/seller-registration.js" asp-append-version="true" defer></script><script src="~/js/seller-application.js" asp-append-version="true" defer></script>
+</body></html>

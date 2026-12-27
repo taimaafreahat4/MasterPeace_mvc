@@ -1,0 +1,13 @@
+Stock Mind verification evidence — 22 Dec 2026
+
+Automated test command:
+dotnet test .\Tests\StockMind.PasswordRecovery.Tests\StockMind.PasswordRecovery.Tests.csproj --no-restore --output C:\Temp\StockMindTestOutput --logger "console;verbosity=normal"
+
+Result: Test run successful. Passed: 55. Failed: 0. Skipped: 0. Duration: 26.87 seconds (reported by the test host). Test runtime: .NET 10.0.16. The project contains 36 xUnit test methods; theory rows expand into multiple test cases.
+
+Build command:
+dotnet build .\StockMind.csproj --no-restore --output C:\Temp\stockmind-compile-check
+
+Result: Build succeeded. 0 warnings. 0 errors. Output was directed to a separate directory because the running Visual Studio app can hold the standard bin output files.
+
+Known output notes: test logs include expected protected trigger-update failures exercised by delivery security tests. The build/test output also includes existing warnings about a `database` parameter name in `SellerListingDraft` (MVC1004), TestServer request-body size limit support, and EF Core multiple-collection include behavior; none failed the test or build summary. No provider sandbox payment, SMTP message, browser UI test, or manual role test was executed in this run.

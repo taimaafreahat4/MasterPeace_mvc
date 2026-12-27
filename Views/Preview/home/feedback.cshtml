@@ -29,7 +29,7 @@
   </div>
 </main><div id="footer-container"></div>
 @if (database) { @await Html.PartialAsync("~/Views/Shared/_GitHubSession.cshtml") }
-<script src="@Asset("../components/navbar.js?v=transparent-logo-2", "components/navbar.js?v=transparent-logo-2")"></script><script src="@Asset("../components/load-navbar.js", "components/load-navbar.js")"></script><script>loadStockMindNavbar("navbar-container", "../components/"); fetch("../components/footer.html").then(r => r.ok ? r.text() : "").then(html => { if (html) document.getElementById("footer-container").innerHTML = html; }).catch(() => {});</script>
+<script src="@Asset("../components/navbar.js?v=guest-notifications-4", "components/navbar.js?v=guest-notifications-4")"></script><script src="@Asset("../components/load-navbar.js", "components/load-navbar.js")"></script><script>loadStockMindNavbar("navbar-container", "../components/"); fetch("../components/footer.html").then(r => r.ok ? r.text() : "").then(html => { if (html) document.getElementById("footer-container").innerHTML = html; }).catch(() => {});</script>
 <script>
 (() => {
   const form = document.getElementById("site-feedback-form");

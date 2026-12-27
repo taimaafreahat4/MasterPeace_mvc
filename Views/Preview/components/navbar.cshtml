@@ -3,7 +3,7 @@
 <link rel="stylesheet" href="/github-assets/design-system.css?v=stockmind-design-1">
 
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@@1.11.3/font/bootstrap-icons.min.css">
-<link rel="stylesheet" href="/github-assets/components/navbar.css?v=language-1">
+<link rel="stylesheet" href="/github-assets/components/navbar.css?v=wordmark-wide-4">
 <style>
 /* =====================================================
    STOCK MIND NAVBAR
@@ -46,8 +46,8 @@
 }
 
 .navbar-logo-image {
-    width: 38px;
-    height: 38px;
+    width: 236px;
+    height: auto;
     object-fit: contain;
     display: block;
 }
@@ -384,11 +384,6 @@ html[dir="rtl"] .profile-menu .menu-currency {
         font-size: 18px;
     }
 
-    .navbar-logo-image {
-        width: 34px;
-        height: 34px;
-    }
-
     .mobile-menu {
         display: flex;
         align-items: center;
@@ -493,7 +488,7 @@ html[dir="rtl"] .profile-menu .menu-currency {
 }
 .stockmind-nav .navbar-panel { display: contents; }
 .stockmind-nav .navbar-logo { gap: 8px; padding-right: 14px; border-right: 1px solid #677da555; }
-.stockmind-nav .navbar-logo-image { width: 36px; height: 36px; }
+
 .stockmind-nav .navbar-logo-text { font-size: 20px; letter-spacing: -.6px; }
 .stockmind-nav .navbar-logo-text strong { color: #b490ff; }
 .stockmind-nav .nav-links {
@@ -552,7 +547,7 @@ html[dir="rtl"] .profile-menu .menu-currency {
 
 @@media (min-width: 993px) {
     .stockmind-nav .nav-inner { width: min(1160px, calc(100% - 36px)); height: calc(100% - 4px); padding-inline: 22px; }
-    .stockmind-nav .navbar-logo-image { width: 38px; height: 38px; }
+
 }
 
 @@media (max-width: 992px) {
@@ -758,12 +753,10 @@ html[dir="rtl"] .profile-menu .menu-currency {
         <!-- LOGO -->
         <a href="/Home/Index" class="navbar-logo">
             <img
-                alt="Stock Mind"
-                class="navbar-logo-image"
+                src="/github-assets/components/stockmind-wordmark-dark.png?v=white-stock-1"
+                alt="StockMind."
+                class="navbar-logo-image" width="1898" height="385"
             >
-            <span class="navbar-logo-text">
-                Stock <strong>Mind</strong>
-            </span>
         </a>
 
         <!-- NAVIGATION LINKS -->
@@ -771,6 +764,7 @@ html[dir="rtl"] .profile-menu .menu-currency {
         <nav class="nav-links" id="navLinks" aria-label="Main navigation">
             <a href="/Home/Index" data-nav-route="Home/Index"><span data-i18n="Home">Home</span></a>
             <a href="/Market/Index" data-nav-route="Market/Index"><span data-i18n="Marketplace">Marketplace</span></a>
+            <a href="/Home/ServiceAI" data-nav-route="Home/ServiceAI" data-nav-preview-route="home/service-ai.html"><span data-i18n="Service AI">Service AI</span></a>
             <a href="/Home/Index#steps" data-nav-route="Home/Index#steps"><span data-i18n="How It Works">How It Works</span></a>
             <a href="/Home/About" data-nav-route="Home/About"><span data-i18n="About">About</span></a>
             <a href="/Home/Contact" data-nav-route="Home/Contact"><span data-i18n="Contact us">Contact us</span></a>
@@ -779,7 +773,8 @@ html[dir="rtl"] .profile-menu .menu-currency {
         <div class="nav-actions" id="navActions">
             <div class="nav-icon-group" id="navIconGroup" role="group">
 
-            <!-- Notifications: directly left of the cart -->
+            @if (User.Identity?.IsAuthenticated == true && ViewData["HideNavbarNotifications"] is not true)
+            {
             <div class="navbar-notifications" id="navbarNotifications">
                 <button type="button" class="navbar-notification-trigger" id="notificationTrigger" aria-label="Notifications" data-i18n-aria="Notifications" aria-expanded="false" aria-controls="notificationPanel">
                     <i class="bi bi-bell navbar-action-icon" aria-hidden="true"></i>
@@ -803,6 +798,7 @@ html[dir="rtl"] .profile-menu .menu-currency {
                     </div>
                 </section>
             </div>
+            }
 
             <!-- CART -->
                     <a href="/Cart/Index"

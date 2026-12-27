@@ -8,6 +8,41 @@ namespace StockMind.Services;
 /// <summary>Compares recorded sales, estimated demand, and available stock in whole units.</summary>
 public static class DemandForecastChartBuilder
 {
+    /// <summary>Twelve independent monthly totals from the same statistical forecast used by the page.</summary>
+    public static string ForecastTimeline(DemandForecastReport report, bool arabic = false)
+    {
+        var months = report.Statistics?.Next12Months;
+        if (months is null || months.Count != 12) return "";
+        var culture = CultureInfo.GetCultureInfo(arabic ? "ar-JO" : "en-US");
+        var ceiling = Math.Max(4, (int)(Math.Ceiling(months.Max(m => m.Expected) / 4d) * 4));
+        const double left = 65, right = 1160, top = 42, bottom = 264;
+        double X(int i) => left + (right - left) * i / 11;
+        double Y(int units) => bottom - (bottom - top) * units / ceiling;
+        var description = arabic ? "توقع القطع المباعة خلال الأشهر الاثني عشر القادمة" : "Estimated units sold in each of the next twelve full calendar months";
+        var svg = new StringBuilder($"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1225 350" role="img" aria-label="{WebUtility.HtmlEncode(description)}"><desc>{WebUtility.HtmlEncode(description)}</desc>""");
+        for (var tick = 0; tick <= 4; tick++)
+        {
+            var units = ceiling * tick / 4;
+            var y = Y(units);
+            svg.Append($"""<line x1="{N(left - 12)}" x2="{N(right + 16)}" y1="{N(y)}" y2="{N(y)}" stroke="#dde3f1"/>""");
+            Label(svg, 43, (int)y + 5, units.ToString("N0", culture), 14, "#6b7d9f", "end");
+        }
+        var path = string.Join(" ", months.Select((m, i) => $"{(i == 0 ? "M" : "L")} {N(X(i))} {N(Y(m.Expected))}"));
+        svg.Append($"""<path d="{path}" fill="none" stroke="#7435dc" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>""");
+        for (var i = 0; i < months.Count; i++)
+        {
+            var month = months[i];
+            var title = month.MonthStart.ToString("MMMM yyyy", culture) + (arabic ? " · المتوقع بيع " : " · Expected sales: ")
+                + month.Expected.ToString("N0", culture) + (arabic ? " قطعة" : " units");
+            svg.Append($"""<circle class="df-plot-point" data-month="{month.MonthStart:yyyy-MM}" data-units="{month.Expected}" cx="{N(X(i))}" cy="{N(Y(month.Expected))}" r="5.5" fill="#7435dc" stroke="white" stroke-width="2.5" tabindex="0" role="img" aria-label="{WebUtility.HtmlEncode(title)}"><title>{WebUtility.HtmlEncode(title)}</title></circle>""");
+            Label(svg, (int)X(i), (int)Y(month.Expected) - 14, month.Expected.ToString("N0", culture), 13, "#6c31d5", "middle");
+            Label(svg, (int)X(i), 299, month.MonthStart.ToString("MMM", culture), 13, "#6b7d9f", "middle");
+            Label(svg, (int)X(i), 322, month.MonthStart.Year.ToString(culture), 12, "#6b7d9f", "middle");
+        }
+        Label(svg, 610, 346, arabic ? "الشهر" : "Month", 15, "#6b7d9f", "middle");
+        return svg.Append("</svg>").ToString();
+    }
+
     public static string Timeline(DemandForecastReport report, bool arabic = false)
     {
         string T(string en, string ar) => arabic ? ar : en;

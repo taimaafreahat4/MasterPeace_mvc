@@ -1,0 +1,289 @@
+sections=1 paragraphs=199 tables=24
+SECTION 0: page=8.50x11.00in orient=PORTRAIT (0) margins=0.68,0.78,0.68,0.78 header=0.50 footer=0.50
+ header: 
+ footer: 
+STYLES
+Normal: font=Aptos size=10.0 bold=None color=263445; before=None,after=5.0
+Heading 1: font=None size=21.0 bold=True color=142B4A; before=11.0,after=None
+Heading 2: font=None size=14.0 bold=True color=13A6A0; before=11.0,after=None
+Heading 3: font=None size=11.0 bold=True color=F58220; before=11.0,after=None
+Caption: font=None size=9.0 bold=True color=4F81BD; before=None,after=None
+Subtitle: font=None size=12.0 bold=None color=4F81BD; before=None,after=None
+Title: font=None size=34.0 bold=True color=142B4A; before=11.0,after=None
+BODY ORDER
+P [Normal] GRADUATION / PROJECT
+P [Normal] DOCUMENTATION
+P [Normal] A practical guide to presenting your problem, solution, design, development, and results.
+TABLE 9x2 style=Table Grid
+ R0: PROJECT INFORMATION || DETAILS
+ R1: Project title || [Enter project name]
+ R2: Team name || [Enter team name]
+ R3: Team members || [Full names]
+ R4: Main technical trainer / Supervisor || [Name]
+ R5: Academy / Location || [Amman / Irbid / Zarqa / Balqa / Aqaba]
+ R6: Cohort || [Cohort number]
+ R7: Submission date || [DD Month YYYY]
+ R8: Project version || [1.0]
+P [Normal] Build • Document • Demonstrate
+P [Heading 1] Before You Start
+P [Normal] This template is designed for Orange Coding Academy graduation projects. It helps teams document the full journey from identifying a real-world problem to delivering and demonstrating a working software solution.
+P [Heading 2] Guidelines for Students
+P [List Bullet] Write in clear, professional English. Keep explanations concise and specific to your project.
+P [List Bullet] Replace all text in [square brackets] with your project information and remove instructional notes before submission.
+P [List Bullet] Use diagrams and screenshots to explain your work. Every figure and table must have a number, title, and short explanation.
+P [List Bullet] Document what your team actually designed and implemented. Do not include features that are only planned as if they are completed.
+P [List Bullet] Keep names, terminology, screen labels, and technical details consistent throughout the document.
+P [List Bullet] Use the same final project version in the documentation, presentation, and live demonstration.
+P [Heading 2] Suggested Project Report Structure
+TABLE 8x2 style=Table Grid
+ R0: Part || What it covers
+ R1: 1. Project Overview || Problem, objectives, target users, scope, and value proposition
+ R2: 2. Requirements & Analysis || Stakeholders, user stories, functional and non-functional requirements
+ R3: 3. System Design || Architecture, workflows, database, UI/UX, and integrations
+ R4: 4. Implementation || Technology stack, modules, key features, and screenshots
+ R5: 5. Testing & Results || Test cases, outcomes, feedback, and limitations
+ R6: 6. Project Management || Agile process, team roles, timeline, and lessons learned
+ R7: 7. Conclusion || Achievements, future improvements, references, and appendices
+P [Heading 2] Document Control
+TABLE 3x4 style=Table Grid
+ R0: Version || Date || Prepared by || Change summary
+ R1: 0.1 || [Date] || [Team member] || Initial draft
+ R2: 1.0 || [Date] || [Team] || Final submission
+P [Heading 1] 1. Project Overview
+P [Heading 2] 1.1 Project Summary
+P [Normal] Project summary:  [Explain the solution in 1–2 short paragraphs]
+P [Heading 2] 1.2 Problem Statement
+P [Normal] Problem:  [What real problem are you solving, and who experiences it?]
+P [Normal] Current challenges:  [Explain how the problem is handled today and its limitations]
+P [Heading 2] 1.3 Proposed Solution
+P [Normal] Solution:  [Explain how your system addresses the problem]
+P [Heading 2] 1.4 Project Objectives
+P [List Bullet] [Objective 1]
+P [List Bullet] [Objective 2]
+P [List Bullet] [Objective 3]
+P [Heading 2] 1.5 Target Users
+TABLE 3x3 style=Table Grid
+ R0: User type || Needs / goals || How the system supports them
+ R1: [User / role] || [What they need] || [Relevant features]
+ R2: [User / role] || [What they need] || [Relevant features]
+P [Heading 2] 1.6 Project Scope
+P [Normal] In scope:  [Features and deliverables included in this version]
+P [Normal] Out of scope:  [Items intentionally excluded]
+P [Heading 2] 1.7 Expected Value / Impact
+P [Normal] Expected value:  [Benefits for users, organizations, or the community]
+P [Heading 1] 2. Requirements & Analysis
+P [Normal] Explain what the system must do and why. Requirements should be understandable, testable, and linked to user needs.
+P [Heading 2] 2.1 Stakeholders
+TABLE 3x3 style=Table Grid
+ R0: Stakeholder || Role / interest || Involvement
+ R1: [Stakeholder] || [Interest] || [Consulted / user / approver]
+ R2: [Stakeholder] || [Interest] || [Consulted / user / approver]
+P [Heading 2] 2.2 User Stories
+P [Normal] Use this format: As a [type of user], I want [an action or feature], so that [benefit].
+TABLE 3x4 style=Table Grid
+ R0: ID || User story || Priority || Acceptance criteria
+ R1: US-01 || As a [user], I want to [action], so that [benefit]. || [High] || [How the team verifies it]
+ R2: US-02 || As a [user], I want to [action], so that [benefit]. || [Medium] || [How the team verifies it]
+P [Heading 2] 2.3 Functional Requirements
+TABLE 3x4 style=Table Grid
+ R0: ID || Requirement || Priority || Related user story
+ R1: FR-01 || The system shall [specific function]. || [High] || [US-01]
+ R2: FR-02 || The system shall [specific function]. || [Medium] || [US-02]
+P [Heading 2] 2.4 Non-Functional Requirements
+P [List Bullet] Performance: [Expected response time or performance behavior]
+P [List Bullet] Security: [Authentication, authorization, and data protection requirements]
+P [List Bullet] Usability: [Ease of use and user experience expectations]
+P [List Bullet] Compatibility: [Supported browsers, devices, or screen sizes]
+P [List Bullet] Availability / reliability: [Expected availability and error handling]
+P [Heading 2] 2.5 Use Case Description
+TABLE 7x2 style=Table Grid
+ R0: Item || Description
+ R1: Use case name || [e.g., Create an account]
+ R2: Primary actor || [User role]
+ R3: Preconditions || [What must be true before starting]
+ R4: Main flow || 1. [Step one]\n2. [Step two]\n3. [Step three]
+ R5: Alternative / error flow || [What happens if something goes wrong]
+ R6: Postconditions || [Expected result after completion]
+P [Heading 2] 2.6 Business Rules & Constraints
+P [Normal] Business rules:  [Rules the system must follow]
+P [Normal] Constraints:  [Technical, time, data, or operational limitations]
+P [Heading 1] 3. System Design
+P [Normal] Use diagrams and short explanations to show how the solution is structured and how users interact with it.
+P [Heading 2] 3.1 System Architecture
+P [Normal] Architecture overview:  [Describe frontend, backend, database, hosting, and external services]
+P [Normal] [Insert a system architecture diagram here]
+P [Heading 2] 3.2 System Workflow
+P [Normal] Workflow explanation:  [Describe the main process from user action to system response]
+P [Normal] [Insert flowchart / activity diagram here]
+P [Heading 2] 3.3 UML Diagrams
+P [List Bullet] Use Case Diagram – show actors and the system functions they use.
+P [List Bullet] Activity Diagram – show the steps and decisions in a key workflow.
+P [List Bullet] Sequence Diagram – show how components communicate for an important scenario.
+P [Normal] [Insert relevant UML diagrams and explain each one]
+P [Heading 2] 3.4 Database Design
+P [Normal] Database overview:  [Describe the database and its main entities]
+P [Normal] [Insert ERD – Entity Relationship Diagram here]
+TABLE 3x3 style=Table Grid
+ R0: Table / Entity || Purpose || Important fields / relationships
+ R1: [Entity name] || [What it stores] || [Key fields and links]
+ R2: [Entity name] || [What it stores] || [Key fields and links]
+P [Heading 2] 3.5 UI/UX Design
+P [Normal] Design approach:  [Explain user flows, layout, navigation, and design choices]
+P [Normal] [Insert wireframes, mockups, or prototype screens here]
+P [Heading 2] 3.6 API & Third-Party Integrations
+TABLE 2x4 style=Table Grid
+ R0: API / Service || Purpose || Main request / data || Status
+ R1: [Name] || [Purpose] || [Endpoint or data] || [Implemented / Planned / N/A]
+P [Heading 2] 3.7 Security & Permissions
+P [Normal] Security approach:  [Explain login, roles, permissions, validation, and protection of user data]
+P [Heading 1] 4. Implementation
+P [Normal] Describe the solution that was actually built. Focus on important technical decisions and demonstrate the working features.
+P [Heading 2] 4.1 Technology Stack
+TABLE 6x3 style=Table Grid
+ R0: Layer || Technology / Tool || How it is used
+ R1: Frontend || [e.g., HTML, CSS, JavaScript, React] || [Purpose]
+ R2: Backend || [e.g., Node.js, PHP, Python, .NET] || [Purpose]
+ R3: Database || [e.g., MySQL, PostgreSQL, Firebase] || [Purpose]
+ R4: Tools || [e.g., GitHub, Figma, VS Code] || [Purpose]
+ R5: Deployment || [Platform / hosting] || [Purpose]
+P [Heading 2] 4.2 Implemented Modules & Features
+TABLE 3x4 style=Table Grid
+ R0: Module / feature || Description || Main user || Implementation status
+ R1: [Feature name] || [What it does] || [User role] || [Completed / Partial]
+ R2: [Feature name] || [What it does] || [User role] || [Completed / Partial]
+P [Heading 2] 4.3 Key Implementation Details
+P [Normal] Technical explanation:  [Explain important logic, validations, algorithms, or design decisions]
+P [Heading 2] 4.4 Application Screenshots
+P [Normal] Add screenshots of the real implemented application. Crop them clearly, hide passwords or personal data, and add a caption explaining what each screenshot demonstrates.
+P [Normal] Figure 4.1: [Screen / feature name]
+P [Normal] [Insert screenshot here]
+P [Normal] Explanation:  [What does this screen show?]
+P [Normal] Figure 4.2: [Screen / feature name]
+P [Normal] [Insert screenshot here]
+P [Normal] Explanation:  [What does this screen show?]
+P [Normal] Figure 4.3: [Screen / feature name]
+P [Normal] [Insert screenshot here]
+P [Normal] Explanation:  [What does this screen show?]
+P [Heading 2] 4.5 Source Code Repository
+P [Normal] Repository URL:  [GitHub / GitLab link]
+P [Normal] Branch / release:  [Final branch, tag, or commit reference]
+P [Heading 1] 5. Testing & Results
+P [Normal] Show how the team verified that the system works and whether it meets the requirements.
+P [Heading 2] 5.1 Testing Approach
+P [Normal] Testing approach:  [Describe the types of testing performed and the environment used]
+P [Heading 2] 5.2 Test Cases & Results
+TABLE 3x6 style=Table Grid
+ R0: Test ID || Feature / scenario || Steps / test data || Expected result || Actual result || Status
+ R1: TC-01 || [Feature] || [Steps] || [Expected] || [Actual] || [Pass / Fail]
+ R2: TC-02 || [Feature] || [Steps] || [Expected] || [Actual] || [Pass / Fail]
+P [Heading 2] 5.3 User Feedback
+P [Normal] Feedback method:  [User interview, survey, usability session, or stakeholder review]
+P [Normal] Key findings:  [Summarize feedback and changes made]
+P [Heading 2] 5.4 Results Against Objectives
+TABLE 3x3 style=Table Grid
+ R0: Objective || Evidence / result || Status
+ R1: [Objective 1] || [Evidence] || [Achieved / Partially achieved]
+ R2: [Objective 2] || [Evidence] || [Achieved / Partially achieved]
+P [Heading 2] 5.5 Known Issues & Limitations
+TABLE 2x3 style=Table Grid
+ R0: Issue / limitation || Impact || Workaround / next action
+ R1: [Description] || [Low / Medium / High] || [Action]
+P [Heading 1] 6. Project Management
+P [Normal] Explain how the team planned, organized, and delivered the project.
+P [Heading 2] 6.1 Development Methodology
+P [Normal] Methodology:  [Explain how Agile / Scrum or another approach was used]
+P [Heading 2] 6.2 Team Roles & Responsibilities
+TABLE 3x3 style=Table Grid
+ R0: Team member || Role || Main responsibilities
+ R1: [Name] || [e.g., Scrum Master / Developer / Product Owner] || [Responsibilities]
+ R2: [Name] || [e.g., Developer / UI-UX] || [Responsibilities]
+P [Heading 2] 6.3 Project Timeline & Milestones
+TABLE 5x4 style=Table Grid
+ R0: Phase / milestone || Planned date || Actual date || Deliverable / outcome
+ R1: Planning || [Date] || [Date] || [Deliverable]
+ R2: Analysis & Design || [Date] || [Date] || [Deliverable]
+ R3: Development || [Date] || [Date] || [Deliverable]
+ R4: Testing & Finalization || [Date] || [Date] || [Deliverable]
+P [Heading 2] 6.4 Sprint Summary (if applicable)
+TABLE 3x4 style=Table Grid
+ R0: Sprint || Sprint goal || Completed work || Review / outcome
+ R1: Sprint 1 || [Goal] || [Work] || [Outcome]
+ R2: Sprint 2 || [Goal] || [Work] || [Outcome]
+P [Heading 2] 6.5 Challenges & Solutions
+TABLE 2x3 style=Table Grid
+ R0: Challenge || How the team addressed it || Lesson learned
+ R1: [Challenge] || [Action taken] || [Learning]
+P [Heading 2] 6.6 Team Contribution
+P [Normal] Contribution summary:  [Briefly describe each member’s contribution and collaboration]
+P [Heading 1] 7. Deployment & User Guide
+P [Normal] Provide enough information for someone else to access, run, and use the application.
+P [Heading 2] 7.1 Deployment Overview
+P [Normal] Live application URL:  [Production / demo link]
+P [Normal] Deployment platform:  [Hosting or cloud platform]
+P [Heading 2] 7.2 Installation & Setup
+P [List Number] [Prerequisites and software versions]
+P [List Number] [Clone or download the repository]
+P [List Number] [Install dependencies]
+P [List Number] [Configure environment variables]
+P [List Number] [Set up and migrate the database]
+P [List Number] [Run the application]
+P [Heading 2] 7.3 User Guide
+TABLE 3x3 style=Table Grid
+ R0: Task || Steps || Expected outcome
+ R1: [e.g., Register] || 1. [Step]\n2. [Step]\n3. [Step] || [Result]
+ R2: [e.g., Submit a request] || 1. [Step]\n2. [Step] || [Result]
+P [Heading 2] 7.4 Demo Accounts (if applicable)
+P [Normal] Do not include real passwords or sensitive credentials in a public report. Use temporary demo credentials or provide them securely to the evaluator.
+TABLE 3x3 style=Table Grid
+ R0: Role || Demo username / email || Access notes
+ R1: [Admin] || [Demo account] || [Permissions]
+ R2: [Standard user] || [Demo account] || [Permissions]
+P [Heading 1] 8. Conclusion & Future Work
+P [Heading 2] 8.1 Conclusion
+P [Normal] Conclusion:  [Summarize the problem, solution, and most important achievements]
+P [Heading 2] 8.2 Key Achievements
+P [List Bullet] [Achievement 1]
+P [List Bullet] [Achievement 2]
+P [List Bullet] [Achievement 3]
+P [Heading 2] 8.3 Future Enhancements
+TABLE 3x3 style=Table Grid
+ R0: Proposed enhancement || Expected benefit || Priority
+ R1: [Feature / improvement] || [Benefit] || [High / Medium / Low]
+ R2: [Feature / improvement] || [Benefit] || [High / Medium / Low]
+P [Heading 2] 8.4 Lessons Learned
+P [Normal] Lessons learned:  [What did the team learn technically and professionally?]
+P [Heading 1] 9. References & Appendices
+P [Normal] List sources used and include supporting material that helps the evaluator understand the project.
+P [Heading 2] 9.1 References
+P [List Bullet] [Author / Organization, title, publication date, URL, access date]
+P [List Bullet] [Technical documentation / API reference]
+P [Heading 2] 9.2 Glossary
+TABLE 3x2 style=Table Grid
+ R0: Term / abbreviation || Definition
+ R1: [Term] || [Meaning]
+ R2: [Term] || [Meaning]
+P [Heading 2] 9.3 Appendices
+P [List Bullet] Additional diagrams or detailed technical specifications
+P [List Bullet] Additional test evidence
+P [List Bullet] Survey or interview questions (without personal or sensitive data)
+P [List Bullet] Relevant configuration examples (remove secrets and credentials)
+P [Heading 1] Final Submission Checklist
+P [Normal] Use this checklist before submitting the final report to your trainer or evaluation panel.
+P [Normal] ☐  Project title, team members, cohort, and supervisor details are complete.
+P [Normal] ☐  The problem, target users, objectives, and scope are clearly explained.
+P [Normal] ☐  Requirements are specific and traceable to user needs.
+P [Normal] ☐  System architecture, workflow, and database diagrams are included and readable.
+P [Normal] ☐  UI/UX designs and screenshots represent the implemented application.
+P [Normal] ☐  Technology stack and implementation details are accurate.
+P [Normal] ☐  Test cases include expected and actual results.
+P [Normal] ☐  Known issues and incomplete features are clearly identified.
+P [Normal] ☐  Repository and live demo links are working and accessible to evaluators.
+P [Normal] ☐  All screenshots and figures have captions and are referenced in the text.
+P [Normal] ☐  References are listed and external material is credited.
+P [Normal] ☐  No passwords, API keys, private user data, or confidential information are included.
+P [Normal] ☐  Spelling, formatting, page numbering, and table of contents have been reviewed.
+P [Heading 2] Supervisor / Evaluation Sign-off
+TABLE 3x4 style=Table Grid
+ R0: Name || Role || Comments || Signature / Date
+ R1: [Name] || [Trainer / Evaluator] || [Comments] || [Signature / Date]
+ R2: [Name] || [Project representative] || [Comments] || [Signature / Date]

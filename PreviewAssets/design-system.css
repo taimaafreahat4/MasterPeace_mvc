@@ -1,4 +1,5 @@
 /* StockMind shared design system — aligned with stockmind-design-system-board.png */
+@import url("/css/page-heading.css?v=stockmind-banner-1");
 @import url("https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@400;700&family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+Arabic:wght@400;500;600;700;800&family=Noto+Serif+Arabic:wght@600;700&display=swap");
 
 :root {

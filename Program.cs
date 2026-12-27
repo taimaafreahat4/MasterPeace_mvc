@@ -25,7 +25,12 @@ if (builder.Configuration.GetValue<bool>("SitePreview"))
     preview.Run();
     return;
 }
-builder.Services.AddControllersWithViews(options => options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
+builder.Services.AddControllersWithViews(options =>
+{
+    options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
+    options.Filters.Add<PendingSellerGate>();
+    options.Filters.Add<StockMind.DatabaseBusyFilter>();
+});
 builder.Services.AddDistributedMemoryCache();
 builder.Services.AddMemoryCache();
 builder.Services.AddSession(options =>
@@ -107,6 +112,7 @@ builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddTransient<IPasswordResetEmailSender, SmtpPasswordResetEmailSender>();
 builder.Services.AddDataProtection();
 builder.Services.AddScoped<DatabaseIdentity>();
+builder.Services.AddScoped<SellerApplicationCookieEvents>();
 builder.Services.AddScoped<DeliveryCryptography>();
 builder.Services.AddScoped<DeliveryReceiptPdf>();
 builder.Services.AddTransient<IDeliveryEmailSender,SmtpPasswordResetEmailSender>();
@@ -129,6 +135,16 @@ var authentication = builder.Services.AddAuthentication(CookieAuthenticationDefa
     options.ExpireTimeSpan = TimeSpan.FromHours(8);
     options.SlidingExpiration = false;
     options.EventsType = typeof(DatabaseIdentity);
+});
+authentication.AddCookie(PendingSellerAccess.Scheme, options =>
+{
+    options.Cookie.Name = PendingSellerAccess.Scheme;
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+    options.ExpireTimeSpan = TimeSpan.FromHours(8);
+    options.SlidingExpiration = false;
+    options.EventsType = typeof(SellerApplicationCookieEvents);
 });
 if (builder.Environment.IsDevelopment())
     LocalGoogleClient.Load(builder.Configuration);
@@ -330,6 +346,13 @@ if (args is ["prepare-outfit", var sellerEmail, var dressName])
         : $"Outfit example saved. /Surplus/Center?productId={dress!.ProductId}&locationId={location}");
     Environment.ExitCode = location is null ? 1 : 0;
     return;
+}
+if (app.Environment.IsDevelopment())
+{
+    await using var verificationScope = app.Services.CreateAsyncScope();
+    var verificationDb = verificationScope.ServiceProvider.GetRequiredService<StockMindDb>();
+    // Additive only: existing seller approval and business records are not changed.
+    await verificationDb.Database.ExecuteSqlRawAsync(StockMind.Migrations.AddSellerVerification.PrepareSql);
 }
 if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("GoogleAccountSchema:Prepare"))
 {

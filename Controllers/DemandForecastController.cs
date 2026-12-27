@@ -90,18 +90,29 @@ public sealed class DemandForecastController(StockMindDb db, DemandForecastServi
         var bytes = pdf.Create(report, store.StoreName, insight, aiStatus, ai.Model);
         if (insight is not null)
         {
-            await using var transaction = await Commerce.Lock(db);
-            if (await SellerSubscriptions.ConsumeAiTrial(db, sellerId, environment.IsDevelopment(), cancellationToken))
+            try
             {
-                await db.SaveChangesAsync(cancellationToken);
-                await transaction.CommitAsync(cancellationToken);
+                await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+                if (await SellerSubscriptions.ConsumeAiTrial(db, sellerId, environment.IsDevelopment(), cancellationToken))
+                {
+                    await db.SaveChangesAsync(cancellationToken);
+                    await transaction.CommitAsync(cancellationToken);
+                }
+                else
+                {
+                    await transaction.RollbackAsync(cancellationToken);
+                    insight = null;
+                    aiStatus = "The available free AI runs were used by another report before this PDF was generated. The database forecast is included.";
+                    bytes = pdf.Create(report, store.StoreName, insight, aiStatus, ai.Model);
+                }
             }
-            else
+            catch (Exception ex) when (ex is DbUpdateException or CommerceBusyException
+                || ex is Microsoft.Data.SqlClient.SqlException { Number: -2 or 1205 or 1222 })
             {
-                await transaction.RollbackAsync(cancellationToken);
+                db.ChangeTracker.Clear();
                 insight = null;
-                aiStatus = "The available free AI runs were used by another report before this PDF was generated. The database forecast is included.";
-                bytes = pdf.Create(report, store.StoreName, insight, aiStatus, ai.Model);
+                aiStatus = "The AI run could not be recorded. The calculated forecast and database figures are included without an AI explanation.";
+                bytes = pdf.Create(report, store.StoreName, null, aiStatus, ai.Model);
             }
         }
 

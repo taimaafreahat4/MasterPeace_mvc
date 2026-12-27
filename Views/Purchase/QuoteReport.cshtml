@@ -30,31 +30,123 @@
         <a class="sm-btn sm-btn-secondary" asp-action="Index" asp-route-analysisId="@id">@T("Edit inputs", "تعديل المدخلات")</a>
     </section>
 
-    <section class="buy-panel buy-block buy-v2-verdict verdict-@snapshot.Verdict.ToString().ToLowerInvariant()" aria-labelledby="quote-verdict">
-        @if (Model.NeedsRefresh)
+    @{
+        var verdictClass = snapshot.Verdict.ToString().ToLowerInvariant();
+        var decisionTitle = snapshot.Verdict switch
         {
-            <p class="buy-note" role="status">@T("This saved result uses older rules and fields. Review the inputs and run the analysis again for an updated result.", "هذا التحليل المحفوظ يستخدم قواعد وحقولًا قديمة. راجعي المدخلات وأعيدي التحليل للحصول على نتيجة محدثة.")</p>
-        }
-        <p class="buy-kicker">@T("Recommendation", "التوصية")</p>
-        <h2 id="quote-verdict">@copy.Verdict</h2>
-        <p class="buy-v2-reason">@copy.PrimaryReason</p>
-        @if (snapshot.RecommendedUnits > 0)
+            PurchaseVerdict.Buy => T("Good to buy", "مناسب للشراء"),
+            PurchaseVerdict.TrialOrder => T($"Buy a smaller quantity: {PurchasePresentation.Number(snapshot.RecommendedUnits)} units", $"اشتري كمية أقل: {PurchasePresentation.Number(snapshot.RecommendedUnits)} قطعة"),
+            PurchaseVerdict.Wait => T($"Wait — order on {copy.Day(snapshot.OrderLaterOn)}", $"انتظري — موعد الطلب {copy.Day(snapshot.OrderLaterOn)}"),
+            _ => T("Risky — don't buy now", "مخاطرة — لا تشتري الآن")
+        };
+        var decisionIcon = snapshot.Verdict switch
         {
-            <p class="buy-v2-order"><strong>@PurchasePresentation.Number(snapshot.RecommendedUnits) @T("units", "قطعة")</strong> <span>@copy.Currency(snapshot.RecommendedCost)</span></p>
-        }
-        else if (snapshot.Verdict == PurchaseVerdict.Wait)
+            PurchaseVerdict.Buy => "✓",
+            PurchaseVerdict.TrialOrder => "−",
+            PurchaseVerdict.Wait => "◷",
+            _ => "⚠"
+        };
+        var reasonLabel = snapshot.Reason switch
         {
-            <p class="buy-v2-order">@T("Order by", "اطلبي بحلول") <strong>@copy.Day(snapshot.OrderLaterOn)</strong></p>
-        }
-        <ul class="buy-v2-support">@foreach (var reason in remainder) { <li>@reason</li> }</ul>
-        @if (Model.SmallerQuantity is int smaller)
-        {
-            <a class="sm-btn sm-btn-primary" asp-action="Index" asp-route-analysisId="@id" asp-route-useSuggested="true">@T($"Review with {smaller:N0} units", $"مراجعة {smaller:N0} قطعة")</a>
-        }
-        else
-        {
-            <a class="sm-btn sm-btn-secondary" asp-action="Index" asp-route-analysisId="@id">@T("Edit inputs", "تعديل المدخلات")</a>
-        }
+            PurchaseReason.Margin or PurchaseReason.TrialMargin => T("Profit rule", "قاعدة الربح"),
+            PurchaseReason.Deadline => T("Arrival rule", "قاعدة الوصول"),
+            PurchaseReason.Budget => T("Budget limit", "حد الميزانية"),
+            PurchaseReason.Early => T("Timing rule", "قاعدة التوقيت"),
+            PurchaseReason.MissingDemand => T("Demand evidence", "أدلة الطلب"),
+            PurchaseReason.Minimum => T("Supplier minimum", "الحد الأدنى للمورّد"),
+            PurchaseReason.Expiry => T("Shelf life", "مدة الصلاحية"),
+            PurchaseReason.SlowOrder => T("Selling time", "مدة البيع"),
+            _ => T("Order checks", "فحوصات الطلب")
+        };
+    }
+    <section class="decision-card verdict-@verdictClass" aria-labelledby="quote-verdict">
+        <header class="decision-card__header">
+            <span class="decision-card__icon" aria-hidden="true">@decisionIcon</span>
+            <div>
+                <p class="buy-kicker">@T("Purchase decision", "قرار الشراء")</p>
+                <h2 id="quote-verdict">@(Model.NeedsRefresh ? copy.Verdict : decisionTitle)</h2>
+            </div>
+            <span class="decision-card__confidence">@T("Confidence", "الثقة"): @Model.Details?.Confidence</span>
+        </header>
+        <div class="decision-card__body">
+            @if (Model.NeedsRefresh)
+            {
+                <p class="buy-note" role="status">@T("This saved analysis uses older rules. Review the inputs and run it again for a current recommendation.", "هذا التحليل المحفوظ يستخدم قواعد أقدم. راجعي المدخلات وأعيدي التحليل للحصول على توصية محدثة.")</p>
+                <p class="buy-v2-reason">@copy.PrimaryReason</p>
+                @if (snapshot.RecommendedUnits > 0)
+                {
+                    <p class="buy-v2-order"><strong>@PurchasePresentation.Number(snapshot.RecommendedUnits) @T("units", "قطعة")</strong> <span>@copy.Currency(snapshot.RecommendedCost ?? 0)</span></p>
+                }
+                else if (snapshot.Verdict == PurchaseVerdict.Wait)
+                {
+                    <p class="buy-v2-order">@T("Order by", "اطلبي بحلول") <strong>@copy.Day(snapshot.OrderLaterOn)</strong></p>
+                }
+                <ul class="buy-v2-support">@foreach (var reason in remainder) { <li>@reason</li> }</ul>
+            }
+            else
+            {
+                <div class="decision-card__numbers">
+                    <div>
+                        <strong>@PurchasePresentation.Number(snapshot.RecommendedUnits)</strong> @T("units", "قطعة")
+                        <p>@T("Order cost", "تكلفة الطلب") <b>@copy.Currency(snapshot.RecommendedCost ?? 0)</b></p>
+                    </div>
+                    <div>
+                        @if (snapshot.Verdict == PurchaseVerdict.Wait)
+                        {
+                            <span>@T("Suggested order date", "موعد الطلب المقترح") <b>@copy.Day(snapshot.OrderLaterOn)</b></span>
+                            <p class="decision-timeline">@T("Today", "اليوم") · @copy.Day(snapshot.OrderLaterOn) · @copy.Day(snapshot.CustomerArrival)</p>
+                        }
+                        else if (snapshot.Reason == PurchaseReason.Budget && Model.Details?.Economics.CapitalSharePercent is decimal share)
+                        {
+                            <span>@T("Share of your budget", "نسبة الميزانية") <b>@PurchasePresentation.Percent(share)</b></span>
+                            <meter min="0" max="100" value="@Math.Clamp(share, 0, 100).ToString(System.Globalization.CultureInfo.InvariantCulture)"></meter>
+                            <small>@T("Budget", "الميزانية"): @copy.Currency(Model.Details.Inputs.BuyingBudget)</small>
+                        }
+                        else
+                        {
+                            var margin = Model.Details?.Economics.MarginPercent ?? 0;
+                            <span>@T("Net profit margin", "هامش صافي الربح") <b>@PurchasePresentation.Percent(margin)</b></span>
+                            <meter min="0" max="100" value="@Math.Clamp(margin, 0, 100).ToString(System.Globalization.CultureInfo.InvariantCulture)"></meter>
+                            <small>@T("Break-even units", "قطع استرداد التكلفة"): @copy.BreakEven</small>
+                        }
+                    </div>
+                </div>
+                <p class="buy-v2-reason">@copy.PrimaryReason</p>
+                @if (copy.AiExplanation is string decisionExplanation)
+                {
+                    <p class="decision-card__explanation">@T("AI explanation", "شرح الذكاء الاصطناعي"): @decisionExplanation</p>
+                }
+                <div class="decision-card__checks">
+                    @foreach (var check in checks)
+                    {
+                        <span class="@(check.Level == PurchaseFitLevel.Favorable ? "passed" : "review")">
+                            @(check.Level == PurchaseFitLevel.Favorable ? "✓" : "!") @check.Label
+                        </span>
+                    }
+                </div>
+            }
+            <footer class="decision-card__actions">
+                @if (!Model.NeedsRefresh && Model.SmallerQuantity is int smaller)
+                {
+                    <a class="sm-btn sm-btn-primary" asp-action="Index" asp-route-analysisId="@id" asp-route-useSuggested="true">@T($"Review with {smaller:N0} units", $"مراجعة {smaller:N0} قطعة") →</a>
+                }
+                <a class="sm-btn sm-btn-secondary" asp-action="Index" asp-route-analysisId="@id">@T("Edit inputs", "تعديل المدخلات")</a>
+                @if (!Model.NeedsRefresh)
+                {
+                    <small>@T("Decided by", "سبب القرار"): <b>@reasonLabel</b></small>
+                }
+            </footer>
+            @if (!Model.NeedsRefresh)
+            {
+                <details class="decision-card__trace">
+                    <summary>@T("How we decided", "كيف اتخذنا القرار")</summary>
+                    @foreach (var check in checks)
+                    {
+                        <p><b>@check.Label</b> — @copy.Status(check.Level)<br>@check.Detail</p>
+                    }
+                </details>
+            }
+        </div>
     </section>
     <section class="buy-v2-metrics" aria-label="@T("Key figures", "الأرقام الرئيسية")">
         @foreach (var metric in copy.Metrics())
@@ -99,23 +191,6 @@
                 </tbody>
             </table>
         </div>
-    </section>
-    <section class="buy-panel buy-block">
-        <h2>@T("Evidence used", "الأدلة المستخدمة")</h2>
-        @foreach (var evidence in copy.EvidenceSections())
-        {
-            <details class="buy-details"><summary>@evidence.Heading</summary>
-                <dl class="buy-v2-line-items">@foreach (var row in evidence.Rows)
-                    {
-                        if (row.Label.Length == 0) { <div><dd>@row.Value</dd></div> }
-                        else { <div><dt>@row.Label</dt><dd>@row.Value</dd></div> }
-                    }</dl>
-            </details>
-        }
-        @if (copy.AiExplanation is { } explanation)
-        {
-            <details class="buy-details"><summary>@T("Explanation written with AI", "شرح صيغ بالذكاء الاصطناعي")</summary><p>@explanation</p></details>
-        }
     </section>
     <section class="buy-panel buy-block">
         <h2>@T("Next steps", "الخطوات التالية")</h2>

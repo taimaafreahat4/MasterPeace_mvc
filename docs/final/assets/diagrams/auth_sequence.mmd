@@ -1,0 +1,13 @@
+sequenceDiagram
+  actor User
+  participant Account as AccountController
+  participant DB as SQL Server
+  participant SMTP as SMTP sender
+  User->>Account: login or request password reset
+  Account->>DB: verify account / create hashed reset token
+  DB-->>Account: role + account state / token metadata
+  Account-->>User: role cookie / generic reset notice
+  Account->>SMTP: send reset link when account exists
+  User->>Account: submit reset token + new password
+  Account->>DB: verify expiry/use state; hash password; consume token
+  DB-->>User: one-time success or safe failure

@@ -1,0 +1,44 @@
+/* Seller registration layout; loaded only on the signup page. */
+#cardWrap{transition:width .35s ease}
+#cardWrap.is-seller{width:min(1180px,calc(100vw - 48px))}
+#cardWrap.is-seller .signup-card{padding:28px 32px 24px}
+.signup-form-layout{display:block}
+.signup-form-account{min-width:0}
+#cardWrap.is-seller .signup-form-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.96fr);align-items:start;gap:18px;margin-top:16px}
+#cardWrap.is-seller .signup-form-account{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"photo photo" "fullname email" "phone phone" "location location" "address address" "password confirm" "strength strength" "accounttype accounttype" "roles roles";gap:0 12px;padding:18px;border:1px solid #e3ddef;border-radius:18px;background:#fff}
+#cardWrap.is-seller .signup-form-account>.profile-upload{grid-area:photo;display:flex;align-items:center;gap:12px;margin:0 0 8px;padding:8px 12px;border:1px dashed #d8d1e4;border-radius:13px;background:#fbfaff;text-align:left}
+#cardWrap.is-seller .signup-form-account .avatar{width:54px;height:54px;flex:0 0 54px;margin:0}
+#cardWrap.is-seller .signup-form-account .avatar::before{inset:-3px}
+#cardWrap.is-seller .signup-form-account .avatar img{border-width:3px}
+#cardWrap.is-seller .signup-form-account .cam{right:-3px;bottom:-2px;width:25px;height:25px;opacity:1;transform:none}
+#cardWrap.is-seller .signup-form-account .upload-txt{margin:0;font-size:12px}
+#cardWrap.is-seller .signup-form-account .profile-upload input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+#cardWrap.is-seller .signup-form-account>.field:has(#name){grid-area:fullname}
+#cardWrap.is-seller .signup-form-account>.field:has(#email){grid-area:email}
+#cardWrap.is-seller .signup-form-account>.field:has(#phone){grid-area:phone}
+#cardWrap.is-seller .signup-form-account>.row{grid-area:location;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#cardWrap.is-seller .signup-form-account>.field:has(#address){grid-area:address}
+#cardWrap.is-seller .signup-form-account>.field:has(#password){grid-area:password}
+#cardWrap.is-seller .signup-form-account>.field:has(#confirmPassword){grid-area:confirm}
+#cardWrap.is-seller .signup-form-account>.strength{grid-area:strength;margin:0 0 7px}
+#cardWrap.is-seller .signup-form-account>.group-label{grid-area:accounttype;margin:8px 0 5px}
+#cardWrap.is-seller .signup-form-account>.roles{grid-area:roles;margin:0}
+#cardWrap.is-seller .signup-form-account>.field,#cardWrap.is-seller .signup-form-account>.row .field{min-width:0;margin-top:8px}
+#cardWrap.is-seller .signup-form-account>.field input,#cardWrap.is-seller .signup-form-account>.field textarea{height:47px;padding-top:15px;border-radius:11px;font-size:13px}
+#cardWrap.is-seller .signup-form-account>.field textarea{height:58px;padding-top:22px}
+#cardWrap.is-seller .signup-form-account>.field label{font-size:11px}
+#cardWrap.is-seller .seller-registration-fields{align-self:stretch;margin:0;min-width:0}
+#cardWrap.is-seller .registration-documents{height:100%;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:11px 12px;margin:0;padding:20px;border-radius:18px;background:#fff}
+#cardWrap.is-seller .registration-documents>header,#cardWrap.is-seller .registration-documents>label[for="Verification_BusinessAddress"],#cardWrap.is-seller .registration-documents>.registration-documents__note,#cardWrap.is-seller .registration-documents>details,#cardWrap.is-seller .registration-documents>label.registration-documents__check{grid-column:1/-1}
+#cardWrap.is-seller .registration-documents>header h2{margin:5px 0 4px;font-size:20px}
+#cardWrap.is-seller .registration-documents>header p{font-size:12px!important;line-height:1.5!important}
+#cardWrap.is-seller .registration-documents>label{gap:5px;font-size:11px!important}
+#cardWrap.is-seller .registration-documents input:not([type=checkbox]),#cardWrap.is-seller .registration-documents textarea,#cardWrap.is-seller .registration-documents select{min-height:41px;font-size:12px!important}
+#cardWrap.is-seller .registration-documents textarea{min-height:54px}
+#cardWrap.is-seller .registration-documents__upload{padding:10px}
+#cardWrap.is-seller .registration-documents small{font-size:10px;line-height:1.4}
+#cardWrap.is-seller .registration-documents__note{padding:9px;font-size:10px!important}
+#cardWrap.is-seller .registration-documents label.registration-documents__check{font-size:10px!important;line-height:1.5!important}
+#cardWrap.is-seller .registration-errors{grid-column:1/-1}
+@media(max-width:980px){#cardWrap.is-seller{width:min(720px,calc(100vw - 32px))}#cardWrap.is-seller .signup-form-layout{grid-template-columns:1fr}#cardWrap.is-seller .registration-documents{height:auto}}
+@media(max-width:600px){#cardWrap.is-seller{width:calc(100vw - 24px)}#cardWrap.is-seller .signup-card{padding:22px 16px 20px}#cardWrap.is-seller .signup-form-account{grid-template-columns:1fr;grid-template-areas:"photo" "fullname" "email" "phone" "location" "address" "password" "confirm" "strength" "accounttype" "roles";padding:13px}#cardWrap.is-seller .signup-form-account>.row{grid-template-columns:1fr;gap:0}#cardWrap.is-seller .registration-documents{grid-template-columns:1fr;padding:14px}#cardWrap.is-seller .registration-documents>header,#cardWrap.is-seller .registration-documents>label[for="Verification_BusinessAddress"],#cardWrap.is-seller .registration-documents>.registration-documents__note,#cardWrap.is-seller .registration-documents>details,#cardWrap.is-seller .registration-documents>label.registration-documents__check{grid-column:auto}}

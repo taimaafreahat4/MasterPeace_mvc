@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="@Url.Content("~/github-assets/login/password-recovery.css?v=transparent-logo-2")">
     <link rel="stylesheet" href="@Url.Content("~/github-assets/login/google-account.css")">
     <link rel="stylesheet" href="/github-assets/design-system.css?v=stockmind-design-1">
+    <link rel="stylesheet" href="~/css/seller-registration.css" asp-append-version="true">
 </head>
 <body>
     <main class="recovery-wrap">
@@ -19,7 +20,7 @@
             <p class="recovery-eyebrow">VERIFIED GOOGLE ACCOUNT</p>
             <h1>@(ViewBag.Recovery == true ? "Confirm your account" : ViewBag.NewAccount == true ? "Complete your account" : "Sign in to Stock Mind")</h1>
             <p class="recovery-copy google-confirm-email" dir="ltr" translate="no">@ViewBag.GoogleEmail</p>
-            <form asp-controller="GoogleAccount" asp-action="Complete" method="post">
+            <form asp-controller="GoogleAccount" asp-action="Complete" method="post" enctype="multipart/form-data">
                 @if (ViewBag.NewAccount == true)
                 {
                     <label>Selected account role</label>
@@ -30,6 +31,12 @@
                     <label asp-for="Country">Country</label><input asp-for="Country" autocomplete="country-name" required>
                     <label asp-for="City">City</label><input asp-for="City" autocomplete="address-level2" required>
                     <label asp-for="StreetAddress">Street address</label><input asp-for="StreetAddress" autocomplete="street-address" required>
+                    @if (Model.Role == "seller")
+                    {
+                        var documentsViewData = new ViewDataDictionary<SellerVerificationForm>(ViewData, Model.Verification);
+                        documentsViewData.TemplateInfo.HtmlFieldPrefix = "Verification";
+                        @await Html.PartialAsync("~/Views/Account/_SellerRegistrationDocuments.cshtml", Model.Verification, documentsViewData)
+                    }
                 }
                 else
                 {
@@ -43,5 +50,6 @@
         </section>
     </main>
     <script src="@Url.Content("~/github-assets/components/language.js?v=photo-editor-2")"></script>
+    <script src="~/js/seller-registration.js" asp-append-version="true" defer></script>
 </body>
 </html>

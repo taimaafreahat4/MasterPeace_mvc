@@ -20,7 +20,7 @@ public sealed partial class SellerController(StockMindDb db, IWebHostEnvironment
         var action = context.RouteData.Values["action"]?.ToString();
         if (status != "approved" && action is not ("Index" or "StoreProfile"))
         {
-            context.Result = RedirectToAction(nameof(Index), new { notice = "seller-approval-required" });
+            context.Result = RedirectToAction("Index", "SellerVerification");
             return;
         }
         await next();
@@ -31,6 +31,8 @@ public sealed partial class SellerController(StockMindDb db, IWebHostEnvironment
 
     public async Task<IActionResult> Index()
     {
+        if (!await db.SellerProfiles.AnyAsync(s => s.UserId == UserId && s.VerificationStatus == "approved"))
+            return RedirectToAction("Index", "SellerVerification");
         var businessCategory = await db.SellerProfiles.AsNoTracking().Where(s => s.UserId == UserId)
             .Select(s => s.BusinessCategory).SingleAsync();
         var storeCategory = await SellerCatalog.ResolveStoreCategoryAsync(db, businessCategory);

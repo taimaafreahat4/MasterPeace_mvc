@@ -15,6 +15,7 @@ public sealed class PurchaseDecisionOptions
     public decimal DefaultReturnsPercent { get; set; } = 5;
     public Dictionary<int,decimal> CategoryReturnsPercent { get; set; } = [];
 }
+public sealed record PurchaseRuleTrace(string Rule, bool Passed, string Numbers);
 public sealed record PurchasePolicyResult(PurchaseVerdict Verdict, int Units, PurchaseReason Reason,
     string Code, DateOnly? OrderOn, IReadOnlyList<PurchaseRuleTrace> Trace);
 

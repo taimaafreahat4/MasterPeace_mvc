@@ -84,9 +84,10 @@ function initStockMindNavbar() {
     const brand = document.querySelector(".navbar-logo");
     const logo = brand?.querySelector(".navbar-logo-image");
     if (brand) brand.href = NAVBAR_IS_MVC_ASSET ? "/Home/Index" : NAVBAR_LINK_ROOT + "home/index.html";
-    if (logo) logo.src = NAVBAR_DEFAULT_AVATAR;
+    if (logo) logo.src = NAVBAR_WORDMARK;
     document.querySelectorAll("[data-nav-route]").forEach(link => {
-        link.href = new URL(link.dataset.navRoute, NAVBAR_LINK_ROOT).href;
+        link.href = new URL(!NAVBAR_IS_MVC_ASSET && link.dataset.navPreviewRoute
+            ? link.dataset.navPreviewRoute : link.dataset.navRoute, NAVBAR_LINK_ROOT).href;
     });
     updateNavbarCurrentLink();
 
@@ -518,6 +519,16 @@ function setupNavbarNotifications() {
     const trigger = document.getElementById("notificationTrigger");
     const panel = document.getElementById("notificationPanel");
     const wrap = document.getElementById("navbarNotifications");
+    const signedIn = Boolean(getNavbarUser());
+    if (wrap) {
+        wrap.hidden = !signedIn;
+        wrap.style.display = signedIn ? "" : "none";
+    }
+    if (!signedIn) {
+        if (panel) panel.hidden = true;
+        trigger?.setAttribute("aria-expanded", "false");
+        return;
+    }
     if (!trigger || !panel) return;
     const databaseInbox = Boolean(window.stockMindDatabaseHome?.user);
     let latestRequest = 0;

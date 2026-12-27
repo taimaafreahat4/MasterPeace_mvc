@@ -11,7 +11,7 @@ namespace StockMind.Controllers;
 public sealed class PurchasePhotosController(StockMindDb db, ProductPhotoEnhancer enhancer, ProductPhotoFocus photoFocus,
     ILogger<PurchasePhotosController> logger) : StockController
 {
-    [HttpPost("/Purchase/EnhancePhoto"), EnableRateLimiting("product-photo")]
+    [HttpPost("/Purchase/EnhancePhoto"), HttpPost("/Seller/EnhancePhoto"), EnableRateLimiting("product-photo")]
     [RequestSizeLimit(1_700_000)]
     public async Task<IActionResult> Enhance(IFormFile? photo, string background = "white", bool improveLighting = true,
         bool automaticFocus = false, string? productName = null,

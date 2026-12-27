@@ -1,0 +1,15 @@
+sequenceDiagram
+  actor User
+  participant API as CustomerAIController
+  participant Svc as CustomerAIService
+  participant Catalog as Product search + SQL data
+  participant Model as Gemini / Nemotron / Flux
+  User->>API: chat text or attach image
+  API->>Svc: validate request and conversation ownership
+  Svc->>Catalog: resolve products and permitted role context
+  Catalog-->>Svc: current listing facts and links
+  Svc->>Model: grounded prompt / image task
+  Model-->>Svc: text or generated image result
+  Svc-->>API: response, products, actions, status
+  API-->>User: show answer or seller listing draft
+  Note over User,API: Draft data is presented for human review before publish

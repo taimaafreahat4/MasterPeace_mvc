@@ -9,6 +9,8 @@ public sealed class PurchaseForm : PurchaseQuoteInput
     public int CategoryId { get; set; }
 
     public long? LocationId { get; set; }
+    public bool SeasonalProduct { get; set; }
+    public bool ProductExpires { get; set; }
     [StringLength(80)] public string? MapCoordinates { get; set; }
     public PurchaseSeason? TargetSellingSeason { get; set; }
     public DateOnly? NeededBy { get; set; }

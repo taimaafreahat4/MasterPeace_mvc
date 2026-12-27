@@ -1,21 +1,14 @@
 /* =====================================================
    STOCK MIND — LOGIN
-   Roles on the page: Buyer / Seller
-   Admin: no tab, logs in with email + password only
+   The authenticated account determines the destination.
 ===================================================== */
 
-let role = null;
 const fromCart = new URLSearchParams(location.search).get("from") === "cart";
 if (fromCart) document.getElementById("signupLink").href = "signup.html?role=buyer&from=cart";
 
 const body       = document.body;
-const buyer      = document.getElementById("buyerRole");
-const seller     = document.getElementById("sellerRole");
-const title      = document.getElementById("loginType");
-const rolesBox   = document.getElementById("roles");
 const loginForm  = document.getElementById("loginForm");
-const databaseRole = loginForm.elements.RequestedRole;
-const googleRole = document.getElementById("googleRequestedRole");
+const databaseLogin = loginForm.dataset.databaseLogin === "true";
 const emailInput = document.getElementById("email");
 const passInput  = document.getElementById("password");
 const loginBtn   = document.getElementById("loginBtn");
@@ -23,65 +16,6 @@ const errorBox   = document.getElementById("formError");
 const card       = document.getElementById("loginCard");
 const cardWrap   = document.getElementById("cardWrap");
 const heroBox    = document.getElementById("heroBox");
-
-
-/* =====================================================
-   ROLE SELECT  (Buyer / Seller)
-===================================================== */
-
-function setRole(newRole, animate = true) {
-
-    role = newRole;
-    if (databaseRole && animate) databaseRole.value = newRole ? newRole.toLowerCase() : "";
-    if (googleRole) googleRole.value = newRole ? newRole.toLowerCase() : "";
-
-    buyer.classList.toggle("active", newRole === "Buyer");
-    seller.classList.toggle("active", newRole === "Seller");
-    buyer.setAttribute("aria-pressed", String(newRole === "Buyer"));
-    seller.setAttribute("aria-pressed", String(newRole === "Seller"));
-    rolesBox.classList.toggle("has-selection", Boolean(newRole));
-
-    rolesBox.style.setProperty("--i", newRole === "Buyer" ? 0 : 1);
-
-    const text = newRole ? "Login as " + newRole : "Choose a role to continue";
-
-    if (!animate) {
-        title.textContent = text;
-        return;
-    }
-
-    title.classList.add("swap");
-    setTimeout(() => {
-        title.textContent = text;
-        title.classList.remove("swap");
-    }, 200);
-
-}
-
-buyer.addEventListener("click",  () => setRole("Buyer"));
-seller.addEventListener("click", () => setRole("Seller"));
-
-document.querySelector(".google-choice-form")?.addEventListener("submit", event => {
-    if (role) return;
-    event.preventDefault();
-    showError("Choose Buyer or Seller before continuing with Google.");
-});
-
-/* role coming from the home page (?role=seller or localStorage) */
-
-(function initRole() {
-
-    const params    = new URLSearchParams(window.location.search);
-    const fromUrl   = params.get("role");
-    const fromStore = databaseRole ? databaseRole.value : localStorage.getItem("requestedRole");
-
-    const wanted = (fromUrl || fromStore || "").toLowerCase();
-
-    setRole(wanted === "seller" ? "Seller" : wanted === "buyer" ? "Buyer" : null, false);
-
-    if (!databaseRole && fromStore) localStorage.removeItem("requestedRole");
-
-})();
 
 
 /* =====================================================
@@ -120,24 +54,7 @@ function clearError() {
     errorBox.classList.remove("show");
 }
 
-emailInput.addEventListener("input", () => {
-    clearError();
-    // In database mode, never guess or reveal a user's role from local browser data.
-    // The server verifies credentials and remains the source of truth.
-    if (databaseRole) return;
-    const email = emailInput.value.trim().toLowerCase();
-    let registered = [];
-    try {
-        const accounts = JSON.parse(localStorage.getItem("stockMindAccounts") || "[]");
-        if (Array.isArray(accounts)) registered = accounts;
-        const legacy = JSON.parse(localStorage.getItem("stockMindAccount") || "null");
-        if (legacy?.email) registered.push(legacy);
-    } catch { registered = []; }
-    const match = [...DEFAULT_ACCOUNTS,...registered].find(item => String(item.email || "").toLowerCase() === email);
-    if (match && ["buyer","seller"].includes(String(match.role || "").toLowerCase())) {
-        setRole(String(match.role).toLowerCase() === "seller" ? "Seller" : "Buyer", false);
-    }
-});
+emailInput.addEventListener("input", clearError);
 passInput.addEventListener("input", clearError);
 
 
@@ -224,7 +141,7 @@ const DEFAULT_ACCOUNTS = [
 ===================================================== */
 
 loginForm.addEventListener("submit", e => {
-    if (databaseRole) return;
+    if (databaseLogin) return;
 
     e.preventDefault();
 
@@ -274,19 +191,6 @@ loginForm.addEventListener("submit", e => {
     const needsStoreSetup = isSeller && !window.StockMindStoreProfile?.isComplete(account);
     const returnToCart = fromCart && !isAdmin && !needsStoreSetup;
 
-
-    /* Admin can login from the page directly (no role tab),
-       Buyer / Seller must match the selected tab */
-
-    if (!isAdmin && !role) {
-        showError("Choose Buyer or Seller to sign in.");
-        return;
-    }
-
-    if (!isAdmin && userRole !== role.toLowerCase()) {
-        showError("This account cannot sign in with the selected role.");
-        return;
-    }
 
     const previousUser = (() => { try { return JSON.parse(localStorage.getItem("stockMindUser") || "null"); } catch { return null; } })();
     if (previousUser?.loggedIn && String(previousUser.email || "").toLowerCase() !== emailLower) {

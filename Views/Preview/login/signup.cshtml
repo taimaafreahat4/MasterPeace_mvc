@@ -16,6 +16,8 @@
 <link rel="stylesheet" href="@Asset("signup.css?v=transparent-logo-2", "login/signup.css?v=transparent-logo-2")">
     <link rel="stylesheet" href="@Asset("../responsive.css?v=stockmind-design-1", "responsive.css?v=stockmind-design-1")">
     @if (Model is not null) { <link rel="stylesheet" href="@Asset("google-account.css", "login/google-account.css")"> }
+    <link rel="stylesheet" href="~/css/seller-registration.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/seller-signup-layout.css" asp-append-version="true">
 </head>
 
 <body>
@@ -53,13 +55,14 @@ else
 
 <main class="signup-page">
 
-    <div class="card-wrap" id="cardWrap">
+    <div class="card-wrap @(Model?.Seller == true ? "is-seller" : "")" id="cardWrap">
         <div class="signup-card" id="signupCard">
 
             <div class="shine"></div>
 
             <h1>Create Account <span class="wave">🚀</span></h1>
             <p class="sub">Join Stock Mind Marketplace</p>
+            <p class="sub" id="sellerRegistrationHint" hidden="@(Model?.Seller != true)">Create your account and upload the documents below. You can sign in after administrator approval.</p>
 
             <form id="signupForm" action="@(Model is null ? null : Url.Action("Register", "Account"))" method="@(Model is null ? null : "post")" enctype="@(Model is null ? null : "multipart/form-data")" novalidate>
                 @if (Model is not null)
@@ -72,6 +75,8 @@ else
                     }
                 }
 
+                <div class="signup-form-layout">
+                <section class="signup-form-account" aria-label="Account details">
                 <!-- photo -->
                 <div class="profile-upload">
                     <div class="avatar">
@@ -170,10 +175,22 @@ else
                 </button>
                 </div>
 
+                </section>
+
+                @if (Model is not null)
+                {
+                    var documentsViewData = new ViewDataDictionary<SellerVerificationForm>(ViewData, Model.Verification);
+                    documentsViewData.TemplateInfo.HtmlFieldPrefix = "Verification";
+                    <fieldset id="sellerRegistrationDocuments" class="seller-registration-fields" hidden="@(!Model.Seller)" disabled="@(!Model.Seller)">
+                        @await Html.PartialAsync("~/Views/Account/_SellerRegistrationDocuments.cshtml", Model.Verification, documentsViewData)
+                    </fieldset>
+                    @Html.ValidationSummary(false, null, new { @class = "registration-errors", role = "alert" })
+                }
+                </div>
                 <div class="form-error @(error is null ? null : "show")" id="formError" role="alert">@error</div>
 
                 <button type="submit" class="signup-btn" id="signupBtn">
-                    <span class="btn-text">Create Account</span>
+                    <span class="btn-text">@(Model?.Seller == true ? "Submit seller application" : "Create Account")</span>
                     <span class="btn-arrow">→</span>
                     <span class="spinner"></span>
                 </button>
@@ -206,7 +223,7 @@ else
 <script src="https://unpkg.com/lucide@@latest"></script>
 @if (Model is not null)
 {
-    <script src="@Asset("../components/navbar.js?v=transparent-logo-2", "components/navbar.js?v=transparent-logo-2")"></script>
+    <script src="@Asset("../components/navbar.js?v=wordmark-nav-3", "components/navbar.js?v=wordmark-nav-3")"></script>
     <script>initStockMindNavbar();</script>
 }
 
@@ -215,7 +232,8 @@ else
 </script>
 <script src="@Asset("../components/site-validation.js", "components/site-validation.js")"></script>
 <script src="@Asset("../seller/stockmind_seller_center/store-profile-data.js?v=store-category-filter-1", "seller/stockmind_seller_center/store-profile-data.js?v=store-category-filter-1")"></script>
-<script src="@Asset("signup.js?v=google-role-1", "login/signup.js?v=google-role-1")"></script>
+<script src="@Asset("signup.js?v=seller-layout-3", "login/signup.js?v=seller-layout-3")"></script>
+<script src="~/js/seller-registration.js" asp-append-version="true" defer></script>
 <script src="@Asset("../components/language.js?v=photo-editor-2", "components/language.js?v=photo-editor-2")"></script>
 </body>
 </html>

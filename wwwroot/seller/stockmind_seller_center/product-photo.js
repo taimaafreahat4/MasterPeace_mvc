@@ -141,9 +141,9 @@
         ready: ["Original photo selected. Enhance it to preview the result.", "الصورة الأصلية محددة. اضغط تحسين لمعاينة النتيجة."],
         loadingDefault: ["Loading the photo from your listing…", "جارٍ تحميل صورة المنتج من قائمتك…"],
         working: ["Preparing your photo with AI… The first run may take longer.", "جارٍ تجهيز الصورة بالذكاء الاصطناعي… قد تستغرق أول محاولة وقتًا أطول."],
-        preview: ["Preview ready. Choose “Use enhanced photo” to attach it to your analysis.", "المعاينة جاهزة. اضغط «استخدام الصورة المحسّنة» لإرفاقها بالتحليل."],
+        preview: ["Preview ready. Choose “Use enhanced photo” to use it in your listing.", "المعاينة جاهزة. اضغط «استخدام الصورة المحسّنة» لاستخدامها في إعلان المنتج."],
         manualRecommended: ["Background removed. Automatic product framing was unavailable; select the product area and enhance again if needed.", "تمت إزالة الخلفية. تعذّر تحديد المنتج تلقائيًا؛ حدّد منطقته في الصورة ثم أعد التحسين إذا لزم."],
-        applied: ["Enhanced photo selected for this analysis.", "تم اختيار الصورة المحسّنة لهذا التحليل."],
+        applied: ["Enhanced photo selected for your listing.", "تم اختيار الصورة المحسّنة لإعلان المنتج."],
         cancelled: ["Enhancement cancelled.", "تم إلغاء التحسين."],
         photoInvalid: ["Choose a valid JPG, PNG or WEBP up to 1.5 MB.", "اختر صورة JPG أو PNG أو WEBP صالحة بحجم لا يتجاوز 1.5 ميغابايت."],
         photoUnclear: ["The product could not be separated clearly. Try a closer photo with a simpler background.", "تعذّر عزل المنتج بوضوح. جرّب صورة أقرب بخلفية أبسط."],
@@ -152,7 +152,7 @@
         photoUnavailable: ["Photo enhancement is temporarily unavailable. Try again shortly.", "تحسين الصور غير متاح مؤقتًا. حاول بعد قليل."],
         signIn: ["Sign in with your seller account to enhance this photo.", "سجّل الدخول بحساب البائع لتحسين الصورة."],
         uncertain: ["Could not prepare the photo. Your original is still available.", "تعذّر تجهيز الصورة. ما زالت الصورة الأصلية متاحة."],
-        wait: ["Finish or cancel photo enhancement before sending the analysis.", "انتظر انتهاء تحسين الصورة أو ألغِه قبل إرسال التحليل."]
+        wait: ["Finish or cancel photo enhancement before submitting.", "انتظر انتهاء تحسين الصورة أو ألغِه قبل الإرسال."]
     };
     let statusKey = null;
     function showFilename() {
@@ -181,6 +181,8 @@
         input.files = files.files;
         previewSelected(file);
         showFilename();
+        const listingPreview = form.querySelector('.market-image-preview');
+        if (listingPreview) { listingPreview.querySelector('img').src = selectedUrl; listingPreview.querySelector('img').hidden = false; listingPreview.querySelector('span').hidden = true; }
     }
     function discardResult() {
         enhanced = null;
@@ -205,7 +207,7 @@
         previewSelected(null);
         find("workspace").hidden = true;
         if (!original) { report(null); return; }
-        if (original.size <= 0 || original.size > 1572864 || !["image/jpeg", "image/png", "image/webp"].includes(original.type)) {
+        if (original.size <= 0 || original.size > Number(input.dataset.maxFileBytes || 1572864) || !["image/jpeg", "image/png", "image/webp"].includes(original.type)) {
             original = null;
             input.value = "";
             if (defaultCard) defaultCard.hidden = false;

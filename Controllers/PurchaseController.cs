@@ -200,14 +200,15 @@ public sealed class PurchaseController(StockMindDb db, IWebHostEnvironment envir
         };
         try
         {
-            await using var transaction = await Commerce.Lock(db);
+            await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
             if (!await SellerSubscriptions.ConsumeAiTrial(db, sellerId, environment.IsDevelopment(), cancellationToken))
                 return ChoosePlan();
             db.AdvisorAnalyses.Add(row);
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }
-        catch (DbUpdateException ex)
+        catch (Exception ex) when (ex is DbUpdateException or CommerceBusyException
+            || ex is Microsoft.Data.SqlClient.SqlException { Number: -2 or 1205 or 1222 })
         {
             logger.LogError(ex, "Could not save the purchase analysis for seller {SellerId}.", sellerId);
             db.ChangeTracker.Clear();

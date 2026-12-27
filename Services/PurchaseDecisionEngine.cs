@@ -10,7 +10,7 @@ public static class PurchaseDecisionEngine
     internal const decimal MaximumCapitalShare = PurchaseQuoteCalculator.BudgetLimit;
     private const int TrialSellingDays = 60;
     private const int OrderBufferDays = 7;
-    public const int EngineVersion = 3;
+    public const int EngineVersion = 4;
 
     public static FirstPurchaseAssessment Evaluate(PurchaseForm quote, DateOnly today, string location,
         PurchaseSubstitute? substitute, PurchaseMapPoint? point, string? address, PurchaseEvidenceSnapshot evidence, PurchaseDecisionOptions? options = null)
@@ -81,42 +81,11 @@ public static class PurchaseDecisionEngine
         var expiration = input.ShelfDaysOnArrival.HasValue && window == 0;
         var insufficientDemand = (pace is null or <= 0) && committed < quote.Quantity;
 
-        (PurchaseVerdict Verdict, PurchaseReason Reason, int Units, FirstPurchaseOutcome Outcome) Decide()
-        {
-            if (economics.MarginPercent < MinimumMargin || quote.SellingPrice < economics.LandedUnitCost)
-                return (PurchaseVerdict.DoNotBuy, PurchaseReason.Margin, 0, FirstPurchaseOutcome.AvoidOrder);
-            if (late)
-                return (PurchaseVerdict.DoNotBuy, PurchaseReason.Deadline, 0, FirstPurchaseOutcome.HoldTiming);
-            if (expiration)
-                return (PurchaseVerdict.DoNotBuy, PurchaseReason.Expiry, 0, FirstPurchaseOutcome.AvoidRisk);
-            if (affordable == 0)
-                return (PurchaseVerdict.DoNotBuy, PurchaseReason.Budget, 0, FirstPurchaseOutcome.HoldCapital);
-            if (insufficientDemand && committed == 0)
-                return (PurchaseVerdict.DoNotBuy, PurchaseReason.MissingDemand, 0, FirstPurchaseOutcome.ValidateDemand);
-            if (orderLater.HasValue && !tooSlow && !budgetRequiresReduction && !insufficientDemand)
-                return (PurchaseVerdict.Wait, PurchaseReason.Early, 0, FirstPurchaseOutcome.HoldTiming);
-            if (tooSlow || budgetRequiresReduction || weakEvidence || conflict || costlyOffer || supplierRisk || insufficientDemand)
-            {
-                if (trial <= 0)
-                    return (PurchaseVerdict.DoNotBuy, PurchaseReason.SlowOrder, 0, FirstPurchaseOutcome.AvoidOrder);
-                if (PurchaseQuoteCalculator.Calculate(quote, trial).Economics.MarginPercent < MinimumMargin)
-                    return (PurchaseVerdict.DoNotBuy, PurchaseReason.TrialMargin, 0, FirstPurchaseOutcome.AvoidOrder);
-                var reason = tooSlow ? PurchaseReason.SlowOrder : budgetRequiresReduction ? PurchaseReason.Budget : PurchaseReason.Trial;
-                return (PurchaseVerdict.TrialOrder, reason, trial, FirstPurchaseOutcome.Pilot);
-            }
-            return (PurchaseVerdict.Buy, PurchaseReason.Ready, quote.Quantity, FirstPurchaseOutcome.Proceed);
-        }
-
-        var decision = Decide();
         var trend = delivered is { } sample && sample.Units90 > sample.Units30
             ? (sample.Units30 / 30m / ((sample.Units90 - sample.Units30) / 60m) - 1) * 100 : (decimal?)null;
-        var snapshot = new PurchaseSnapshot(EngineVersion, totals, decision.Verdict, decision.Reason,
-            decision.Units, decision.Units > 0 ? PurchaseQuoteCalculator.Calculate(quote, decision.Units).Economics.UpfrontOrderCost : null,
-            source, compared, conflict, traffic, conversion, traffic.HasValue && !input.ConversionPercent.HasValue,
-            window, customerArrival, orderLater);
         var checks = new[]
         {
-            Factor("Net margin", decision.Reason is PurchaseReason.Margin or PurchaseReason.TrialMargin ? PurchaseFitLevel.Unfavorable : PurchaseFitLevel.Favorable),
+            Factor("Net margin", economics.MarginPercent < MinimumMargin || economics.NetPerUnit <= 0 ? PurchaseFitLevel.Unfavorable : PurchaseFitLevel.Favorable),
             Factor("Selling speed", tooSlow ? PurchaseFitLevel.Unfavorable : plannedDays is null ? PurchaseFitLevel.Unknown
                 : conflict || weakEvidence ? PurchaseFitLevel.Review : PurchaseFitLevel.Favorable),
             Factor("Trend and season", late || window == 0 ? PurchaseFitLevel.Unfavorable
@@ -132,6 +101,45 @@ public static class PurchaseDecisionEngine
                 : supplierRisk ? PurchaseFitLevel.Review : input.SupplierRating is null && input.SupplierOnTimePercent is null
                     ? PurchaseFitLevel.Unknown : PurchaseFitLevel.Favorable)
         };
+
+        (PurchaseVerdict Verdict, PurchaseReason Reason, int Units, FirstPurchaseOutcome Outcome) Decide()
+        {
+            if (economics.MarginPercent < MinimumMargin || quote.SellingPrice < economics.LandedUnitCost)
+                return (PurchaseVerdict.DoNotBuy, PurchaseReason.Margin, 0, FirstPurchaseOutcome.AvoidOrder);
+            if (late)
+                return (PurchaseVerdict.DoNotBuy, PurchaseReason.Deadline, 0, FirstPurchaseOutcome.HoldTiming);
+            if (expiration)
+                return (PurchaseVerdict.DoNotBuy, PurchaseReason.Expiry, 0, FirstPurchaseOutcome.AvoidRisk);
+            if (affordable == 0)
+                return (PurchaseVerdict.DoNotBuy, PurchaseReason.Budget, 0, FirstPurchaseOutcome.HoldCapital);
+            if (insufficientDemand && committed == 0)
+                return (PurchaseVerdict.DoNotBuy, PurchaseReason.MissingDemand, 0, FirstPurchaseOutcome.ValidateDemand);
+            if (orderLater.HasValue && !tooSlow && !budgetRequiresReduction && !insufficientDemand)
+                return (PurchaseVerdict.Wait, PurchaseReason.Early, 0, FirstPurchaseOutcome.HoldTiming);
+            // Majority support can outweigh a soft warning, but never a hard loss,
+            // deadline, expiry, unsupported demand or the affordable quantity cap.
+            var good = checks.Count(check => check.Level == PurchaseFitLevel.Favorable);
+            var limitedWindow = quote.ProductExpires || quote.TargetSellingSeason is PurchaseSeason.Winter or PurchaseSeason.Spring or PurchaseSeason.Summer or PurchaseSeason.Autumn;
+            if (good >= 4 && !budgetRequiresReduction && !insufficientDemand
+                && !(limitedWindow && tooSlow) && !(input.SupplierRating < 2 || input.SupplierOnTimePercent < 50))
+                return (PurchaseVerdict.Buy, PurchaseReason.Ready, quote.Quantity, FirstPurchaseOutcome.Proceed);
+            if (tooSlow || budgetRequiresReduction || weakEvidence || conflict || costlyOffer || supplierRisk || insufficientDemand)
+            {
+                if (trial <= 0)
+                    return (PurchaseVerdict.DoNotBuy, PurchaseReason.SlowOrder, 0, FirstPurchaseOutcome.AvoidOrder);
+                if (PurchaseQuoteCalculator.Calculate(quote, trial).Economics.MarginPercent < MinimumMargin)
+                    return (PurchaseVerdict.DoNotBuy, PurchaseReason.TrialMargin, 0, FirstPurchaseOutcome.AvoidOrder);
+                var reason = tooSlow ? PurchaseReason.SlowOrder : budgetRequiresReduction ? PurchaseReason.Budget : PurchaseReason.Trial;
+                return (PurchaseVerdict.TrialOrder, reason, trial, FirstPurchaseOutcome.Pilot);
+            }
+            return (PurchaseVerdict.Buy, PurchaseReason.Ready, quote.Quantity, FirstPurchaseOutcome.Proceed);
+        }
+
+        var decision = Decide();
+        var snapshot = new PurchaseSnapshot(EngineVersion, totals, decision.Verdict, decision.Reason,
+            decision.Units, decision.Units > 0 ? PurchaseQuoteCalculator.Calculate(quote, decision.Units).Economics.UpfrontOrderCost : null,
+            source, compared, conflict, traffic, conversion, traffic.HasValue && !input.ConversionPercent.HasValue,
+            window, customerArrival, orderLater);
         var details = new PurchaseDecisionDetails(input, evidence, economics, confidence, source.ToString(), delivered?.Orders90,
             pace, plannedDays, decision.Units > 0 ? Days(Math.Max(0, decision.Units - committed), rate) : null,
             trend, marketPrice, marketSource, checks)

@@ -336,11 +336,7 @@ Actions
         <td>@seller.User.FullName</td><td>@seller.User.Email</td><td>@seller.Products.Count</td>
         <td>JOD @seller.OrderItems.Where(item => item.Order.OrderStatus != "cancelled").Sum(item => item.LineTotal).ToString("N2")</td>
         <td><span class="badge @seller.VerificationStatus">@seller.VerificationStatus</span></td>
-        <td><form action="@Url.Action("Verify", "Admin", new { id = seller.SellerId })" method="post">
-            @Html.AntiForgeryToken()
-            <input type="hidden" name="returnToSellers" value="true">
-            <button type="submit" class="seller-approve" name="approve" value="true"><i class="bi bi-check2-circle" aria-hidden="true"></i> Approve</button><button type="submit" class="seller-reject" name="approve" value="false"><i class="bi bi-x-circle" aria-hidden="true"></i> Reject</button>
-        </form></td>
+        <td><a href="@Url.Action("Details", "AdminVerification", new { sellerId = seller.SellerId })" class="seller-approve">Review documents</a></td>
     </tr>
 }
 } else {

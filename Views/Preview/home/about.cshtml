@@ -160,13 +160,13 @@
     {
         @await Html.PartialAsync("~/Views/Shared/_StockFooter.cshtml")
         @await Html.PartialAsync("~/Views/Shared/_GitHubSession.cshtml")
-        <script src="@Asset("components/navbar.js?v=transparent-logo-2")"></script>
+        <script src="@Asset("components/navbar.js?v=guest-notifications-4")"></script>
         <script>initStockMindNavbar();</script>
     }
     else
     {
         <div id="footer-container"></div>
-        <script src="@Asset("components/navbar.js?v=transparent-logo-2")"></script>
+        <script src="@Asset("components/navbar.js?v=guest-notifications-4")"></script>
         <script src="@Asset("components/load-navbar.js")"></script>
         <script>
             loadStockMindNavbar("navbar-container", "../components/");

@@ -1,0 +1,68 @@
+﻿Run date,Test,Outcome,Duration
+2026-12-24,StockMind.PasswordRecovery.Tests.CustomerAssistantTests.AssistantRefusesQuestionsOutsideStockMindWithoutLeakingIntoOtherWorkflows,Passed,00:00:06.9679673
+2026-12-24,StockMind.PasswordRecovery.Tests.CustomerAssistantTests.AssistantUnderstandsBroadArabicRequestsAndKeepsPrivateFactsScoped,Passed,00:00:04.6497649
+2026-12-24,StockMind.PasswordRecovery.Tests.CustomerAssistantTests.BundleReservationAuditAllowsZeroWithoutAllowingZeroSales,Passed,00:00:03.5573999
+2026-12-24,StockMind.PasswordRecovery.Tests.CustomerAssistantTests.CopilotPreviewsAndConfirmsSellerChangesWithOwnershipAndUndo,Passed,00:00:04.3736442
+2026-12-24,StockMind.PasswordRecovery.Tests.CustomerAssistantTests.SavingBundlePublishesOnePurchasableOfferInBundleSection,Passed,00:00:04.8169388
+2026-12-24,StockMind.PasswordRecovery.Tests.DeliveryMaintenanceShutdownTests.StoppingAnIdleWorkerCompletesWithoutCancellationException(scheduledDelivery: False),Passed,00:00:00.0056157
+2026-12-24,StockMind.PasswordRecovery.Tests.DeliveryMaintenanceShutdownTests.StoppingAnIdleWorkerCompletesWithoutCancellationException(scheduledDelivery: True),Passed,00:00:00.0273309
+2026-12-24,"StockMind.PasswordRecovery.Tests.DeliveryTests.BuyerOtpSigningIsSingleUsePrivateAndImmutable(purchasingRole: ""buyer"")",Passed,00:00:05.0963553
+2026-12-24,"StockMind.PasswordRecovery.Tests.DeliveryTests.BuyerOtpSigningIsSingleUsePrivateAndImmutable(purchasingRole: ""seller"")",Passed,00:00:04.5999188
+2026-12-24,StockMind.PasswordRecovery.Tests.DeliveryTests.EvidenceCanonicalizationEncryptionAndTamperDetectionWork,Passed,00:00:00.0085439
+2026-12-24,StockMind.PasswordRecovery.Tests.DeliveryTests.OtpExpiryAttemptLockConsumptionAndSaltAreEnforced,Passed,00:00:00.0028471
+2026-12-24,StockMind.PasswordRecovery.Tests.DeliveryTests.RateLimitIsEnforced,Passed,00:00:03.7145232
+2026-12-24,StockMind.PasswordRecovery.Tests.DeliveryTests.ThreeWrongCodesLockOtpAndAdminMediatesIssues,Passed,00:00:07.9854380
+2026-12-24,"StockMind.PasswordRecovery.Tests.DemandForecastTests.ChartComparesDemandWithUnreservedStock(available: 0, reserved: 0, expected: 21, arabic: False)",Passed,00:00:00.0006717
+2026-12-24,"StockMind.PasswordRecovery.Tests.DemandForecastTests.ChartComparesDemandWithUnreservedStock(available: 10, reserved: 0, expected: 21, arabic: False)",Passed,00:00:00.0002958
+2026-12-24,"StockMind.PasswordRecovery.Tests.DemandForecastTests.ChartComparesDemandWithUnreservedStock(available: 1000, reserved: 0, expected: 21, arabic: False)",Passed,00:00:00.0003386
+2026-12-24,"StockMind.PasswordRecovery.Tests.DemandForecastTests.ChartComparesDemandWithUnreservedStock(available: 15, reserved: 5, expected: 21, arabic: True)",Passed,00:00:00.0272351
+2026-12-24,"StockMind.PasswordRecovery.Tests.DemandForecastTests.ChartComparesDemandWithUnreservedStock(available: 21, reserved: 0, expected: 21, arabic: False)",Passed,00:00:00.0002594
+2026-12-24,StockMind.PasswordRecovery.Tests.DemandForecastTests.MissingOrZeroSalesDoNotCreateAnEstimate(sales: 0),Passed,00:00:00.0031908
+2026-12-24,StockMind.PasswordRecovery.Tests.DemandForecastTests.MissingOrZeroSalesDoNotCreateAnEstimate(sales: null),Passed,00:00:00.0002501
+2026-12-24,"StockMind.PasswordRecovery.Tests.DemandForecastTests.RangeUsesDeliveredUnitsAndSelectedPeriod(sales: 108, days: 30, low: 86, expected: 108, high: 130)",Passed,00:00:00.0004225
+2026-12-24,"StockMind.PasswordRecovery.Tests.DemandForecastTests.RangeUsesDeliveredUnitsAndSelectedPeriod(sales: 108, days: 60, low: 172, expected: 216, high: 260)",Passed,00:00:00.0000082
+2026-12-24,"StockMind.PasswordRecovery.Tests.DemandForecastTests.RangeUsesDeliveredUnitsAndSelectedPeriod(sales: 30, days: 7, low: 5, expected: 7, high: 9)",Passed,00:00:00.0035021
+2026-12-24,StockMind.PasswordRecovery.Tests.MarketplaceCatalogTests.DemoCatalogIsIdempotentAndPublicCategoriesIncludeTheirChildren,Passed,00:00:11.6090188
+2026-12-24,StockMind.PasswordRecovery.Tests.PasswordRecoveryIntegrationTests.ExistingAndUnknownEmailsShowTheSameGenericNotice,Passed,00:00:03.6659941
+2026-12-24,StockMind.PasswordRecovery.Tests.PasswordRecoveryIntegrationTests.InvalidEmailIsRejectedBeforeDelivery,Passed,00:00:03.5203996
+2026-12-24,StockMind.PasswordRecovery.Tests.PasswordRecoveryIntegrationTests.MissingWrongAndExpiredTokensCannotChangePassword,Passed,00:00:03.5602098
+2026-12-24,StockMind.PasswordRecovery.Tests.PasswordRecoveryIntegrationTests.PasswordPolicyAndConfirmationAreEnforcedOnServer,Passed,00:00:03.5732092
+2026-12-24,StockMind.PasswordRecovery.Tests.PasswordRecoveryIntegrationTests.TokenIsRandomHashedExpiresInThirtyMinutesAndNewRequestInvalidatesOldToken,Passed,00:00:03.5469789
+2026-12-24,StockMind.PasswordRecovery.Tests.PasswordRecoveryIntegrationTests.ValidTokenChangesHashedPasswordOnceAndInvalidatesExistingLoginCookies,Passed,00:00:07.4971922
+2026-12-24,StockMind.PasswordRecovery.Tests.ProductPhotoFocusTests.MissingConfigurationDoesNotSendThePhoto,Passed,00:00:00.0004121
+2026-12-24,StockMind.PasswordRecovery.Tests.ProductPhotoFocusTests.NativeVisionCoordinatesAreNormalizedBeforeCropping,Passed,00:00:00.0014095
+2026-12-24,"StockMind.PasswordRecovery.Tests.ProductPhotoFocusTests.UncertainOrUnsafeFramingFallsBackToManualSelection(result: ""{\""confident\"":false,\""left\"":0,\""top\"":0,\""right\""···)",Passed,00:00:00.0000402
+2026-12-24,"StockMind.PasswordRecovery.Tests.ProductPhotoFocusTests.UncertainOrUnsafeFramingFallsBackToManualSelection(result: ""{\""confident\"":true,\""left\"":-1,\""top\"":0,\""right\""···)",Passed,00:00:00.0000400
+2026-12-24,"StockMind.PasswordRecovery.Tests.ProductPhotoFocusTests.UncertainOrUnsafeFramingFallsBackToManualSelection(result: ""{\""confident\"":true,\""left\"":0,\""top\"":0,\""right\""""···)",Passed,00:00:00.0000705
+2026-12-24,"StockMind.PasswordRecovery.Tests.ProductPhotoFocusTests.UncertainOrUnsafeFramingFallsBackToManualSelection(result: ""{\""confident\"":true,\""left\"":500,\""top\"":0,\""right""···)",Passed,00:00:00.0004618
+2026-12-24,"StockMind.PasswordRecovery.Tests.ProductPhotoFocusTests.UncertainOrUnsafeFramingFallsBackToManualSelection(result: ""{\""confident\"":true,\""left\"":500,\""top\"":0,\""right""···)",Passed,00:00:00.1415972
+2026-12-24,"StockMind.PasswordRecovery.Tests.ProductPhotoFocusTests.UncertainOrUnsafeFramingFallsBackToManualSelection(result: ""{\""unexpected\"":true}"")",Passed,00:00:00.0010543
+2026-12-24,StockMind.PasswordRecovery.Tests.PurchaseDecisionTests.AOneUnitTrialMustNotBeReducedToZero,Passed,00:00:00.0001715
+2026-12-24,StockMind.PasswordRecovery.Tests.PurchaseDecisionTests.BudgetCapsEvenConfirmedQuantities,Passed,00:00:00.0007827
+2026-12-24,StockMind.PasswordRecovery.Tests.PurchaseDecisionTests.CategoryAveragesAloneCannotJustifyAFullOrder,Passed,00:00:00.0012304
+2026-12-24,StockMind.PasswordRecovery.Tests.PurchaseDecisionTests.ConfirmedCustomersSupportAnAffordableProfitableOrderWithoutSalesHistory,Passed,00:00:00.0021813
+2026-12-24,StockMind.PasswordRecovery.Tests.PurchaseDecisionTests.ExistingStockMustNotEraseUnfilledCustomerRequests,Passed,00:00:00.0004702
+2026-12-24,StockMind.PasswordRecovery.Tests.PurchaseDecisionTests.InboundFreightIsOneShipmentTotalAndAllocatedAcrossPlannedUnits,Passed,00:00:00.0004898
+2026-12-24,StockMind.PasswordRecovery.Tests.PurchaseDecisionTests.LateArrivalIsDistinctFromAnUnprofitableOrder,Passed,00:00:00.0015160
+2026-12-24,StockMind.PasswordRecovery.Tests.PurchaseDecisionTests.LosingOrderIsRejectedEvenWhenCustomersAreConfirmed,Passed,00:00:00.0004885
+2026-12-24,StockMind.PasswordRecovery.Tests.PurchaseDecisionTests.LowHistoricalPaceMustNotOverrideExplicitConfirmedRequests,Passed,00:00:00.0002501
+2026-12-24,StockMind.PasswordRecovery.Tests.PurchaseDecisionTests.MissingBudgetIsNotReportedAsZeroBudget,Passed,00:00:00.0003279
+2026-12-24,StockMind.PasswordRecovery.Tests.PurchaseDecisionTests.MissingDemandIsUncertaintyRatherThanEvidenceOfLoss,Passed,00:00:00.0339344
+2026-12-24,StockMind.PasswordRecovery.Tests.PurchaseDecisionTests.OnlineCostsIncludeCommissionShippingAndReturns,Passed,00:00:00.0012246
+2026-12-24,StockMind.PasswordRecovery.Tests.PurchaseDecisionTests.StableRecordedSalesDoNotRequireArbitraryTenPercentGrowth,Passed,00:00:00.0001325
+2026-12-24,StockMind.PasswordRecovery.Tests.PurchaseDecisionTests.ZeroBudgetCannotFundAConfirmedOrder,Passed,00:00:00.0001886
+2026-12-24,StockMind.PasswordRecovery.Tests.PurchasePageIntegrationTests.AuthorizedSellerGetsMatchingPreviewSavedReportAndPdfWithOllamaOffline,Passed,00:00:10.0708563
+2026-12-24,StockMind.PasswordRecovery.Tests.PurchaseQuoteTests.GoldenQuoteUsesExactTotalsAndPrioritizesExistingStock,Passed,00:00:00.0214421
+2026-12-24,StockMind.PasswordRecovery.Tests.PurchaseQuoteTests.HealthyOrderCanWaitUntilCloserToTheSeason,Passed,00:00:00.0006466
+2026-12-24,StockMind.PasswordRecovery.Tests.PurchaseQuoteTests.SavedReportAndPdfConsumeTheSameUnroundedQuoteAsThePreview,Passed,00:00:00.4565750
+2026-12-24,StockMind.PasswordRecovery.Tests.PurchaseQuoteTests.TrialUsesExactFreightAndNeverFallsBelowTheSupplierMinimum,Passed,00:00:00.0004329
+2026-12-24,StockMind.PasswordRecovery.Tests.PurchaseQuoteTests.ValidationAndDiscountUseTheSameMinimumBoundary,Passed,00:00:00.0309459
+2026-12-24,StockMind.PasswordRecovery.Tests.PurchaseQuoteTests.ZeroObservedPaceLeavesDurationUnknown,Passed,00:00:00.0003578
+2026-12-24,StockMind.PasswordRecovery.Tests.StoreReportTests.FinancialReportAndRefreshUseTheSameAppliedPeriod,Passed,00:00:07.3946463
+2026-12-24,"StockMind.PasswordRecovery.Tests.SurplusDecisionTests.StockDecisionOverridesContradictoryModelOutput(stock: 0, sales: 21, risk: ""High"", arabic: True)",Passed,00:00:00.0167580
+2026-12-24,"StockMind.PasswordRecovery.Tests.SurplusDecisionTests.StockDecisionOverridesContradictoryModelOutput(stock: 10, sales: 21, risk: ""High"", arabic: False)",Passed,00:00:00.0000367
+2026-12-24,"StockMind.PasswordRecovery.Tests.SurplusDecisionTests.StockDecisionOverridesContradictoryModelOutput(stock: 100, sales: 0, risk: ""Insufficient data"", arabic: True)",Passed,00:00:00.0000209
+2026-12-24,"StockMind.PasswordRecovery.Tests.SurplusDecisionTests.StockDecisionOverridesContradictoryModelOutput(stock: 100, sales: 21, risk: ""Moderate"", arabic: False)",Passed,00:00:00.0000153
+2026-12-24,"StockMind.PasswordRecovery.Tests.SurplusDecisionTests.StockDecisionOverridesContradictoryModelOutput(stock: 21, sales: 21, risk: ""Low"", arabic: True)",Passed,00:00:00.0003427
+2026-12-24,"StockMind.PasswordRecovery.Tests.WholeLotPricingTests.SellerUnitPriceIsMultipliedOnceForWholeLotAndCart(units: 100, total: 900)",Passed,00:00:04.0882333
+2026-12-24,"StockMind.PasswordRecovery.Tests.WholeLotPricingTests.SellerUnitPriceIsMultipliedOnceForWholeLotAndCart(units: 999, total: 8991)",Passed,00:00:07.8548230

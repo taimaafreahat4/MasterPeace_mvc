@@ -99,7 +99,7 @@ public sealed class DemandForecastPdfService
             ChartSection(column, "Sales, demand and available stock", graphCaption,
                 DemandForecastChartBuilder.Timeline(report));
 
-            column.Item().Row(row =>
+            column.Item().Element(section => SectionBox(section, "Your stock plan", body =>
             {
                 if (selected.Expected is int expected)
                 {
@@ -129,14 +129,12 @@ public sealed class DemandForecastPdfService
                 }
             }));
 
-            var graphCaption = report.Statistics is { } statistics
-                ? $"{statistics.Model} model. {statistics.Confidence} confidence. Backtest error: {(statistics.Wape is double w ? w.ToString("P0") : "not available")}. The chart shows whole-unit sales estimates for each of the next twelve full calendar months."
-                : "An estimate requires at least 28 days of history and 10 delivered units in 90 days.";
-            if (report.Statistics is not null)
-                ChartSection(column, "Monthly sales forecast · next 12 months", graphCaption,
+            if (report.Statistics?.Next12Months.Count == 12)
+                ChartSection(column, "Monthly sales forecast · next 12 months",
+                    "Each point is the estimated total for one full calendar month, using the selected forecast factors.",
                     DemandForecastChartBuilder.ForecastTimeline(report));
-            else
-                column.Item().Text(graphCaption).FontSize(8).FontColor(Muted);
+            else if (report.Statistics is null)
+                column.Item().Text("An estimate requires recorded delivered sales.").FontSize(8).FontColor(Muted);
 
             if (report.Statistics is { } forecastStats)
             {

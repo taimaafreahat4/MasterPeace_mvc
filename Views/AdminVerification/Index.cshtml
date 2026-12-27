@@ -1,0 +1,10 @@
+@model IReadOnlyList<SellerVerificationRequest>
+@{ Layout = "_AdminWorkspace"; ViewData["Title"] = "Seller verification"; }
+@section Styles { <link rel="stylesheet" href="~/css/seller-verification.css" asp-append-version="true"> }
+<div class="sv-page"><header class="sv-hero"><div><span class="sv-eyebrow">TRUST &amp; SELLER ACCESS</span><h1>Business verification</h1><p>Review business documents before enabling a new seller to publish products.</p></div><a href="/Admin/Sellers" class="sv-button sv-secondary">All sellers</a></header>
+<nav class="sv-filters" aria-label="Request status">@foreach (var status in new[] { "submitted", "changes_requested", "approved", "rejected", "all" }) { <a asp-action="Index" asp-route-status="@status" class="@(ViewBag.Status as string == status ? "active" : "")">@(status == "all" ? "All requests" : SellerVerificationLabels.Status(status))</a> }</nav>
+<section class="sv-card">
+@if (ViewBag.NoSubmission is true) { <div class="sv-note">This seller has not submitted documents yet. They must sign in to open their registration application and complete the documents before you can approve them. They cannot enter the website until approval.</div> }
+@if (Model.Count == 0) { <h2>No requests here</h2><p>Submitted requests will appear in this queue. Sellers who have only created an account are listed under All sellers.</p> }
+else { <div class="sv-table"><table><thead><tr><th>Business / seller</th><th>Registration</th><th>Submitted (UTC)</th><th>Status</th><th>Review</th></tr></thead><tbody>@foreach (var request in Model) { <tr><td><strong>@request.LegalBusinessName</strong><small>@request.Seller.User.Email</small></td><td>@request.RegistrationNumber</td><td>@request.SubmittedAt.ToString("dd MMM yyyy, HH:mm")</td><td><span class="sv-badge @request.Status">@SellerVerificationLabels.Status(request.Status)</span></td><td><a class="sv-button sv-secondary" asp-action="Details" asp-route-id="@request.Id">Open request</a></td></tr> }</tbody></table></div> }
+</section></div>

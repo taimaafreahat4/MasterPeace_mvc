@@ -24,5 +24,5 @@
   <section class="footer-info-card"><h2>Still need help?</h2><p>Send us a note and include the page or workflow you were using.</p><p><a href="mailto:hello@@stockmind.com?subject=Stock%20Mind%20support">Email Stock Mind support →</a></p></section>
 </main><div id="footer-container"></div>
 @if (database) { @await Html.PartialAsync("~/Views/Shared/_GitHubSession.cshtml") }
-<script src="@Asset("../components/navbar.js?v=transparent-logo-2", "components/navbar.js?v=transparent-logo-2")"></script><script src="@Asset("../components/load-navbar.js", "components/load-navbar.js")"></script><script>loadStockMindNavbar("navbar-container", "../components/"); fetch("../components/footer.html").then(r => r.ok ? r.text() : "").then(html => { if (html) document.getElementById("footer-container").innerHTML = html; }).catch(() => {});</script>
+<script src="@Asset("../components/navbar.js?v=guest-notifications-4", "components/navbar.js?v=guest-notifications-4")"></script><script src="@Asset("../components/load-navbar.js", "components/load-navbar.js")"></script><script>loadStockMindNavbar("navbar-container", "../components/"); fetch("../components/footer.html").then(r => r.ok ? r.text() : "").then(html => { if (html) document.getElementById("footer-container").innerHTML = html; }).catch(() => {});</script>
 </body></html>

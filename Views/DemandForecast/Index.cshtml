@@ -12,6 +12,9 @@
     var r = Model.Report;
     var plan = r is null ? null : new DemandForecastPlanning(r);
     var free = plan?.FreeStock ?? 0;
+    var tone = plan?.Selected.Tone ?? "neutral";
+    var status = plan?.Selected.Coverage ?? T("More sales data needed", "نحتاج بيانات مبيعات أكثر");
+    double? daysCover = r?.SalesLast30Days is > 0 ? free / (r.SalesLast30Days.Value / 30d) : null;
     var expected = r?.ForecastMidpoint;
     var stats = r?.Statistics;
     var selectedFactors = r?.SelectedFactors;
@@ -100,129 +103,70 @@
     }
     @if (r is not null && plan is not null)
     {
-        <div class="df-simple-results" id="forecast-results">
-            <section class="df-panel df-block df-stock-card df-answer-card">
-                <p class="df-kicker">@T("Available now", "المتوفر حاليًا") · @r.ScopeName</p>
-                <h2 class="df-big">@N(free) <small>@T("units", "قطعة")</small></h2>
-                <p>@T("Ready to sell: on hand minus reserved.", "جاهزة للبيع: الموجود ناقص المحجوز.")</p>
-                <dl class="df-rows">
-                    <div><dt>@T("On hand", "الموجود")</dt><dd>@N(r.Available)</dd></div>
-                    <div><dt>@T("Reserved", "المحجوز")</dt><dd>@N(r.Reserved)</dd></div>
-                    <div><dt>@T("Incoming later", "القادم لاحقًا")</dt><dd>@N(r.Incoming)</dd></div>
-                </dl>
-            </section>
-            <section class="df-panel df-block df-answer-card">
-                <p class="df-kicker">@T("Expected demand in the next", "الطلب المتوقع خلال الـ") @r.HorizonDays @T("days", "يوم الجاية")</p>
-                @if (expected is int mid)
-                {
-                    <h2 class="df-big">≈ @N(mid) <small>@T("units", "وحدة")</small></h2>
-                    <p class="df-range">@T("Possible planning range", "النطاق التقريبي") · @N(r.ForecastLow) – @N(r.ForecastHigh) @T("units", "قطعة")</p>
-                    <p>@T("Based on", "بناءً على بيع") @N(r.SalesLast30Days) @T("delivered units in the previous 30 days.", "قطعة مسلّمة بآخر 30 يوم.")</p>
-                }
-                else
-                {
-                    <h2 class="df-no-estimate">@T("No estimate yet", "لا يوجد تقدير بعد")</h2>
-                    <p>@T("No positive delivered sales were found in this scope.", "لم نجد مبيعات مسلّمة موجبة ضمن هذا النطاق.")</p>
-                }
-                @if (plan.UsesSimulatedSales)
-                { <p class="df-note">@T("This estimate includes test sales. Do not use it alone for a purchase decision.", "هذا التوقع يشمل مبيعات تجريبية. لا تعتمد عليه وحده لقرار الشراء.")</p> }
-            </section>
-            <section class="df-panel df-block df-verdict">
-                <h2>@T("Is the available quantity enough?", "هل الكمية المتوفرة بتكفي؟")</h2>
-                <div class="df-status df-status-@tone">
-                    <strong>@status</strong>
-                    @if (daysCover is double cover)
-                    { <span>@T("About", "حوالي") @Math.Floor(cover).ToString("N0") @T("days at recent pace", "يوم حسب معدل البيع الحالي")</span> }
-                </div>
-                @if (expected is int expectedUnits)
-                { <p>@(free >= expectedUnits
-                    ? T($"You have {free - expectedUnits:N0} more units than the estimate for this period.", $"عندك {free - expectedUnits:N0} قطعة فوق المتوقع لهالفترة.")
-                    : T($"You may need about {expectedUnits - free:N0} more units to cover the estimate for this period.", $"ممكن تحتاج حوالي {expectedUnits - free:N0} قطعة إضافية لتغطي المتوقع لهالفترة."))</p> }
-            </section>
-            <section class="df-panel df-block">
-                <h2>@T("What should I do?", "شو الخطوة الجاية؟")</h2>
-                <p class="df-note">@(expected is null
-                    ? T("Review delivered orders and stock records before planning a reorder.", "راجع الطلبات المسلّمة وسجلات المخزون قبل طلب كمية جديدة.")
-                    : free >= (r.ForecastHigh ?? 0)
-                        ? T("Stock covers the high scenario. Monitor sales before reordering.", "المخزون يغطي السيناريو الأعلى. تابع المبيعات قبل إعادة الطلب.")
-                        : free >= expected
-                            ? T("Stock covers expected sales. Check supplier lead time before reordering.", "المخزون يغطي المبيعات المتوقعة. راجع مدة التوريد قبل إعادة الطلب.")
-                            : T("Review replenishment and incoming stock before placing an order.", "راجع التوريد والمخزون القادم قبل تقديم طلب جديد."))</p>
-                <div class="df-actions">
-                    <a class="sm-btn sm-btn-primary" asp-controller="Purchase" asp-action="Index">@T("Analyze a new order", "تحليل طلب جديد")</a>
-                    <a class="sm-btn sm-btn-secondary" asp-controller="SellerLocations" asp-action="Index">@T("Open inventory", "فتح المخزون")</a>
-                </div>
-            </section>
-            <section class="df-panel df-block">
-                <h2>@T("Other periods", "فترات أخرى")</h2>
-                <div class="df-table-scroll">
-                    <table class="df-table">
-                        <thead><tr><th>@T("Period", "الفترة")</th><th>@T("Expected", "المتوقع")</th><th>@T("Range", "النطاق")</th></tr></thead>
-                        <tbody>
-                        @foreach (var h in plan.Horizons)
-                        {
-                            <p class="df-live-number"><strong data-forecast-count="@mid">@N(mid)</strong><span>@T("units", "قطعة")</span></p>
-                            <p class="df-live-range">@T("Rounded estimate from recorded sales", "تقدير مُقرّب بناءً على المبيعات المسجلة")</p>
-                            <div class="df-live-tags">
-                                <span class="df-live-tag df-live-tag-quality">@Confidence(stats?.Confidence)</span>
-                                @if (stats?.Wape is double wape)
-                                { <span class="df-live-tag">@T("Backtest error", "خطأ الاختبار السابق") · @Math.Round(wape * 100).ToString("N0")%</span> }
-                                else
-                                { <span class="df-live-tag">@T("Backtest sample is limited", "بيانات اختبار الدقة محدودة")</span> }
-                            </div>
-                            @if (stats is not null)
-                            {
-                                <div class="df-live-data-strip" aria-label="@T("Forecast data summary", "ملخص بيانات التوقع")">
-                                    <div><small>@T("History used", "السجل المستخدم")</small><strong>@stats.History.Count @T("days", "يوم")</strong></div>
-                                    <div><small>@T("Delivered units", "قطع مسلّمة")</small><strong>@N((long?)stats.History.Sum(x => (long)x.Units))</strong></div>
-                                    <div><small>@T("Backtest", "اختبار سابق")</small><strong>@(stats.Wape is double testedWape ? testedWape.ToString("P0", CultureInfo.InvariantCulture) : T("Limited", "محدود"))</strong></div>
-                                </div>
-                            }
-                            @if (r.IsSimilarItemEstimate)
-                            { <p class="df-live-note">@T("This is a category estimate from similar products at the selected scope because this item has too little sales history.", "هذا تقدير للفئة من منتجات مشابهة في النطاق المحدد، لأن سجل هذا المنتج غير كافٍ.")</p> }
-                        }
-                        </tbody>
-                    </table>
-                </div>
-            </section>
-        </div>
-        <section class="df-panel df-explanation df-history-chart">
-            <h2>@T("Sales, demand and available stock", "المبيعات والطلب والمخزون المتوفر")</h2>
-            <p>@T("Compare how many units sold before, how many may be needed next, and how many you have today.", "قارن عدد القطع التي بعتها سابقاً مع الطلب المتوقع والكمية الموجودة عندك اليوم.")</p>
-            <div class="df-forecast-reading">
-                <p><strong>@T("What is the estimate based on?", "على شو مبني التوقع؟")</strong>
-                    @N(r.SalesLast30Days) @T("units delivered in the past 30 days", "قطعة مسلّمة خلال آخر 30 يوم")
-                    @if (expected.HasValue)
+        <nav class="df-live-nav" aria-label="@T("Forecast sections", "أقسام التوقع")"><a href="#forecast-results">@T("Overview", "الملخص")</a><a href="#stock-plan">@T("Your stock plan", "خطة المخزون")</a><a href="#forecast-drivers">@T("Forecast factors", "عوامل التوقع")</a><a href="#monthly-forecast">@T("12-month forecast", "توقع 12 شهرًا")</a><a href="#other-periods">@T("Other periods", "فترات أخرى")</a></nav>
+        <div class="df-live-grid" id="forecast-results">
+            <section class="df-live-card df-live-answer">
+                <div class="df-live-answer-copy">
+                    <p class="df-live-eyebrow">@T("Expected demand in the next", "الطلب المتوقع خلال") @r.HorizonDays @T("days", "يومًا")</p>
+                    <h2>@r.ProductName</h2><p class="df-live-sub">@r.Category · @r.ScopeName</p>
+                    @if (expected is int estimate)
                     {
-                        <span> → @N(r.SalesLast30Days) ÷ 30 × @r.HorizonDays ≈ <strong>@N(expected) @T("units of demand", "قطعة طلب متوقع")</strong>.</span>
+                        <p class="df-live-number"><strong data-forecast-count="@estimate">@N(estimate)</strong><span>@T("units", "قطعة")</span></p>
+                        <p class="df-live-range">@T("Estimated sales for the selected period", "المبيعات المقدّرة للفترة المختارة")</p>
+                        <div class="df-live-tags"><span class="df-live-tag df-live-tag-quality">@Confidence(stats?.Confidence)</span>@if (stats?.Wape is double error) { <span class="df-live-tag">@T("Backtest error", "خطأ الاختبار السابق") · @Math.Round(error * 100).ToString("N0")%</span> }</div>
+                        @if (stats is not null) { <div class="df-live-data-strip"><div><small>@T("History used", "السجل المستخدم")</small><strong>@stats.History.Count @T("days", "يومًا")</strong></div><div><small>@T("Delivered units", "قطع مسلّمة")</small><strong>@N((long)stats.History.Sum(d => (long)d.Units))</strong></div><div><small>@T("Forecast period", "فترة التوقع")</small><strong>@r.HorizonDays @T("days", "يومًا")</strong></div></div> }
                     }
-                </p>
-                @if (expected.HasValue)
+                    else { <h3 class="df-live-no-estimate">@T("Not enough data yet", "لا توجد بيانات كافية بعد")</h3><p>@r.EvidenceMessage</p> }
+                    @if (r.IsSimilarItemEstimate) { <p class="df-live-note">@T("This is a category estimate from similar products because this item has too little sales history.", "هذا تقدير من منتجات مشابهة في الفئة لأن سجل هذا المنتج غير كافٍ.")</p> }
+                </div>
+                <aside class="df-live-stock-summary"><p class="df-live-eyebrow">@T("Available now", "المتوفر الآن")</p><p class="df-live-stock-number">@N(free) <small>@T("units", "قطعة")</small></p><p>@T("Stock does not change the demand estimate.", "الكمية الحالية لا تغيّر توقع الطلب.")</p><dl><div><dt>@T("On hand", "الموجود")</dt><dd>@N(r.Available)</dd></div><div><dt>@T("Reserved", "المحجوز")</dt><dd>@N(r.Reserved)</dd></div><div><dt>@T("Incoming", "القادم")</dt><dd>@N(r.Incoming)</dd></div></dl><div class="df-live-stock-meter"><span style="width:@coveragePercent.ToString("0", CultureInfo.InvariantCulture)%"></span></div><small class="df-live-stock-meter-caption">@T("Available stock compared with the period estimate", "المتوفر مقارنة بتوقع الفترة")</small></aside>
+            </section>
+            <section class="df-live-card df-live-coverage df-live-stock-plan" id="stock-plan">
+                <header class="df-live-section-heading"><div><p class="df-live-eyebrow">@T("Your stock plan", "خطة المخزون")</p><h2>@T("What should I do next?", "ما الخطوة التالية؟")</h2></div></header>
+                @if (expected is int target)
                 {
-                    <p>@T("With today's stock alone, you can fulfill up to", "بالمخزون المتوفر حالياً، بتقدر تلبّي لحد")
-                        <strong>@N(Math.Min(free, expected.Value)) @T("units of this estimate", "قطعة من هالتقدير")</strong>.
-                        @if (expected.Value > free)
-                        {
-                            <span>@T("The remaining", "والـ") <strong>@N(expected.Value - free)</strong> @T("units require replenishment; they are not sales you can fulfill now.", "قطعة الباقية بتحتاج تزويد مخزون؛ مش مبيعات بتقدر تسلّمها الآن.")</span>
-                        }
-                    </p>
+                    var enough = free >= target;
+                    <div class="df-live-plan-interactive" data-stock-plan data-expected="@target" data-current-stock="@free" data-enough="@T("You have enough for this period.", "عندك كمية كافية لهذه الفترة.")" data-short="@T("You may need more units for this period.", "قد تحتاج قطعًا إضافية لهذه الفترة.")" data-left="@T("After expected sales, about {0} units will remain.", "بعد المبيعات المتوقعة، سيبقى حوالي {0} قطعة.")" data-needed="@T("About {0} additional units are needed to cover expected sales.", "تحتاج حوالي {0} قطعة إضافية لتغطية المتوقع.")" data-left-label="@T("Estimated stock left", "المخزون المتوقع المتبقي")" data-needed-label="@T("Estimated shortage", "النقص المتوقع")">
+                        <div class="df-live-plan-callout @(enough ? "is-enough" : "is-short")" data-stock-status role="status" aria-live="polite"><strong data-stock-heading>@(enough ? T("You have enough for this period.", "عندك كمية كافية لهذه الفترة.") : T("You may need more units for this period.", "قد تحتاج قطعًا إضافية لهذه الفترة."))</strong><span data-stock-message>@(enough ? T($"After expected sales, about {free-target:N0} units will remain.", $"بعد المبيعات المتوقعة، سيبقى حوالي {free-target:N0} قطعة.") : T($"About {target-free:N0} additional units are needed.", $"تحتاج حوالي {target-free:N0} قطعة إضافية."))</span></div>
+                        <div class="df-live-plan-math"><div class="df-live-plan-quantity"><small>@T("Available to sell", "المتوفر للبيع")</small><div class="df-live-stepper"><button type="button" data-stock-step="-1" aria-label="@T("Decrease planning stock by one", "تقليل كمية التخطيط قطعة واحدة")">−</button><output data-stock-quantity>@N(free)</output><button type="button" data-stock-step="1" aria-label="@T("Increase planning stock by one", "زيادة كمية التخطيط قطعة واحدة")">+</button></div><span>@T("units", "قطعة")</span></div><span class="df-live-plan-arrow">−</span><div><small>@T("Expected sales", "المبيعات المتوقعة")</small><strong>@N(target) @T("units", "قطعة")</strong></div><span class="df-live-plan-arrow">=</span><div class="df-live-plan-result @(enough ? "is-enough" : "is-short")" data-stock-result><small data-stock-result-label>@(enough ? T("Estimated stock left", "المخزون المتوقع المتبقي") : T("Estimated shortage", "النقص المتوقع"))</small><strong><span data-stock-difference>@N(Math.Abs(free-target))</span> @T("units", "قطعة")</strong></div></div>
+                        <p class="df-live-note">@T("Planning preview only. The + and − buttons change this comparison, not your saved inventory or the sales forecast.", "تجربة للتخطيط فقط. زرا + و− يغيّران المقارنة، ولا يعدّلان مخزونك الفعلي أو توقع المبيعات.")</p>
+                    </div>
                 }
-            </div>
-            <div class="df-chart-scroll" role="region" aria-label="@T("Sales timeline", "مخطط المبيعات")" tabindex="0">
-                @Html.Raw(DemandForecastChartBuilder.Timeline(r, ar))
-            </div>
-            <p class="df-note">@T("The bars show total units. Expected demand assumes the recent sales pace continues.", "الأشرطة تعرض مجموع القطع. الطلب المتوقع يفترض استمرار معدل المبيعات الأخير.")</p>
-        </section>
-        <details class="df-panel df-explanation">
-            <summary>@T("How is this calculated?", "كيف نحسب التوقع؟")</summary>
-            <p>@T("We count delivered units in the last 30 days for the selected product and branch. Expected sales = delivered units ÷ 30 × selected days. The planning range is 20% below and above the estimate. It is a scenario, not a statistical confidence interval.", "نحسب الوحدات المسلّمة خلال آخر 30 يوم للمنتج والفرع المحدد. المتوقع يساوي الوحدات المسلّمة ÷ 30 × عدد الأيام المختارة. النطاق أقل وأعلى من التقدير بنسبة 20% للتخطيط فقط.")</p>
-            <p>@T("Free stock is on hand minus reserved. Incoming stock is shown separately. Historical orders without a branch are excluded from branch forecasts. Seasonality and external market demand are not included.", "المخزون الحر هو الحالي ناقص المحجوز. المخزون القادم معروض بشكل منفصل. الطلبات القديمة التي لا تتضمن فرعاً لا تدخل في توقع الفرع. لا يشمل الحساب الموسمية أو الطلب خارج الموقع.")</p>
-            @if (ViewBag.AiReportAvailable == true)
-            { <button class="sm-btn sm-btn-secondary" form="forecast-download" type="submit" name="includeAi" value="true">@T("Download PDF with AI notes", "تنزيل PDF مع شرح الذكاء الاصطناعي")</button> }
-        </details>
+                else { <div class="df-live-plan-callout is-neutral"><strong>@T("More sales data needed", "نحتاج بيانات مبيعات أكثر")</strong><span>@T("Record delivered sales before planning a reorder.", "سجّل المبيعات المسلّمة قبل التخطيط لإعادة الطلب.")</span></div> }
+            </section>
+            <section class="df-live-card df-live-drivers" id="forecast-drivers">
+                <header class="df-live-section-heading"><div><p class="df-live-eyebrow">@T("Evidence and adjustments", "الأدلة والتعديلات")</p><h2>@T("What is driving this forecast?", "ما العوامل المؤثرة في التوقع؟")</h2></div></header>
+                <p class="df-live-note">@T("The base pace uses delivered orders. Choose the supported factors, then apply to recalculate.", "المعدل الأساسي من الطلبات المسلّمة. اختر العوامل المدعومة ثم طبّقها لإعادة الحساب.")</p>
+                <form asp-action="Index" method="get" asp-fragment="forecast-results" class="df-live-driver-form">
+                    <input type="hidden" name="productId" value="@r.ProductId"><input type="hidden" name="locationId" value="@r.SelectedLocationId"><input type="hidden" name="horizonDays" value="@r.HorizonDays"><input type="hidden" name="manualFactors" value="true">
+                    <div class="df-live-driver-row"><span class="df-live-driver-icon" aria-hidden="true">▥</span><div><strong>@T("Base pace", "معدل البيع الأساسي")</strong><small>@(factorRows.GetValueOrDefault("Base pace")?.Detail ?? T("Not enough delivered sales yet.", "المبيعات المسلّمة غير كافية بعد."))</small></div><span class="df-live-factor-fixed">@T("Always included", "مشمُول دائمًا")</span></div>
+                    @foreach (var factor in new[] { (Name: "Trend", Key: "useTrend", Supported: canCompareTrend, Selected: useTrend), (Name: "Weekday", Key: "useWeekday", Supported: canCompareWeekdays, Selected: useWeekday), (Name: "Seasonality", Key: "useSeasonality", Supported: canCompareSeasons, Selected: useSeasonality) })
+                    {
+                        var driver = factorRows.GetValueOrDefault(factor.Name);
+                        <div class="df-live-driver-row"><span class="df-live-driver-icon" aria-hidden="true">@(factor.Name == "Trend" ? "↗" : factor.Name == "Weekday" ? "▦" : "◷")</span><div><strong>@DriverName(factor.Name)</strong><small>@(driver?.Detail ?? T("More recorded history is needed.", "نحتاج سجلًا أطول من المبيعات."))</small></div><span class="df-live-factor-value">@(driver?.Applied == true ? T("Applied", "مطبّق") : T("Not applied", "غير مطبّق"))</span><label class="df-live-switch"><input type="checkbox" name="@factor.Key" value="true" checked="@factor.Selected" disabled="@(!factor.Supported)" aria-label="@DriverName(factor.Name)"><span aria-hidden="true"></span></label></div>
+                    }
+                    @foreach (var name in new[] { "Stock-out adjustment", "Events and promotions" })
+                    {
+                        var driver = factorRows.GetValueOrDefault(name);
+                        <div class="df-live-driver-row"><span class="df-live-driver-icon" aria-hidden="true">◇</span><div><strong>@DriverName(name)</strong><small>@(driver?.Detail ?? T("No verified history available.", "لا يتوفر سجل موثّق."))</small></div><span class="df-live-factor-fixed">@(driver?.Applied == true ? T("Applied", "مطبّق") : T("Not applied", "غير مطبّق"))</span></div>
+                    }
+                    <div class="df-live-driver-actions"><button type="submit" class="df-live-button">@T("Apply factors", "تطبيق العوامل")</button><a asp-action="Index" asp-route-productId="@r.ProductId" asp-route-locationId="@r.SelectedLocationId" asp-route-horizonDays="@r.HorizonDays">@T("Use automatic model", "استخدام النموذج التلقائي")</a></div>
+                </form>
+            </section>
+            <section class="df-live-card df-live-chart" id="monthly-forecast">
+                <header class="df-live-section-heading"><div><p class="df-live-eyebrow">@T("Monthly forecast", "التوقع الشهري")</p><h2>@T("How many units may sell each month?", "كم قطعة ممكن تنباع كل شهر؟")</h2><p>@T("Each point shows estimated whole-unit demand for one of the next 12 full calendar months. The selected period above controls the headline estimate.", "كل نقطة تعرض عدد القطع المتوقع لشهر من الأشهر الـ12 الكاملة القادمة. الفترة المختارة بالأعلى تحدد تقدير الملخص.")</p></div></header>
+                @if (stats?.Next12Months.Count == 12)
+                {
+                    <div class="df-live-legend"><span><i class="df-live-key-estimate"></i>@T("Estimated units sold in each month", "القطع المتوقع بيعها في كل شهر")</span></div>
+                    <div class="df-live-chart-frame" role="region" tabindex="0" aria-label="@T("Twelve-month sales forecast", "توقع المبيعات لاثني عشر شهرًا")">@Html.Raw(DemandForecastChartBuilder.ForecastTimeline(r, ar))</div>
+                    <p class="df-live-chart-tooltip" data-forecast-tooltip aria-live="polite">@T("Point to any month marker to see that month's estimated units.", "مرّر المؤشر فوق نقطة أي شهر لمعرفة عدد القطع المتوقع.")</p>
+                    <p class="df-live-footnote">@T("These are estimates from recorded sales, not guaranteed sales. Missing event or promotion data is not invented.", "هذه تقديرات من المبيعات المسجّلة وليست مبيعات مضمونة. لا نختلق أثر المناسبات أو العروض عند غياب بياناتها.")</p>
+                }
+                else { <p class="df-live-note">@T("Not enough recorded history for a reliable 12-month forecast.", "لا يتوفر سجل كافٍ لتوقع موثوق لمدة 12 شهرًا.")</p> }
+            </section>
+            <section class="df-live-card df-live-periods-card" id="other-periods"><header class="df-live-section-heading"><div><p class="df-live-eyebrow">@T("Compare horizons", "مقارنة الفترات")</p><h2>@T("Other forecast periods", "فترات توقع أخرى")</h2></div></header><div class="df-live-table-wrap"><table class="df-live-table"><thead><tr><th>@T("Period", "الفترة")</th><th>@T("Expected units", "القطع المتوقعة")</th><th>@T("Stock reading", "مقارنة المخزون")</th></tr></thead><tbody>@foreach (var h in plan.Horizons) { <tr class="@(h.Days == r.HorizonDays ? "is-current" : "")"><td><a asp-action="Index" asp-route-productId="@r.ProductId" asp-route-locationId="@r.SelectedLocationId" asp-route-horizonDays="@h.Days" asp-route-manualFactors="@manual" asp-route-useTrend="@useTrend" asp-route-useWeekday="@useWeekday" asp-route-useSeasonality="@useSeasonality" asp-fragment="forecast-results">@h.Days @T("days", "يومًا")</a></td><td>@N(h.Expected)</td><td><span class="df-live-status-pill df-live-status-pill-@h.Tone">@h.Coverage</span></td></tr> }</tbody></table></div></section>
+            <details class="df-live-card df-live-method"><summary>@T("How is this calculated?", "كيف يُحسب التوقع؟")</summary><p>@T("Delivered sales establish the base pace. Supported trend, weekday and monthly seasonal patterns adjust each future date; the selected model is compared with past outcomes. Each month totals its own forecast days. Stock is compared separately.", "المبيعات المسلّمة تحدد المعدل الأساسي. الاتجاه وأيام الأسبوع والموسمية المدعومة تعدّل كل تاريخ مستقبلي، ويُختبر النموذج على نتائج سابقة. كل شهر يجمع توقع أيامه فقط. المخزون يُقارن بشكل منفصل.")</p><p>@r.SalesDateBasis</p>@if (ViewBag.AiReportAvailable == true) { <button class="df-live-outline" form="forecast-download" type="submit" name="includeAi" value="true">@T("Download PDF with AI notes", "تنزيل PDF مع شرح الذكاء الاصطناعي")</button> }</details>
+        </div>
     }
 </main>
-
-@section Scripts {
-    <script src="~/seller/stockmind_seller_center/demand-forecast-live.js" asp-append-version="true" defer></script>
-}
+@section Scripts { <script src="~/seller/stockmind_seller_center/demand-forecast-live.js" asp-append-version="true" defer></script> }

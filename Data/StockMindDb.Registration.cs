@@ -18,6 +18,7 @@ public partial class StockMindDb
     partial void OnModelCreatingPartial(ModelBuilder modelBuilder)
     {
         ConfigureDelivery(modelBuilder);
+        ConfigureSellerVerification(modelBuilder);
         OnModelCreatingFinancialFeatures(modelBuilder);
         var profile = modelBuilder.Entity<RegistrationProfile>();
         profile.ToTable("RegistrationProfiles", "dbo");

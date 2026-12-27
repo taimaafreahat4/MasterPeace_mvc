@@ -1,17 +1,8 @@
 @model StockMind.Models.LandingViewModel
 @{
     Layout = null;
+    ViewData["HideNavbarNotifications"] = User.Identity?.IsAuthenticated != true;
     string Asset(string relative, string path) => Model is null ? relative : Url.Content("~/github-assets/" + path);
-    string CategoryLink(string slug, params string[] names)
-    {
-        if (Model is null)
-            return "../category/category.html?category=" + slug;
-
-        var category = names.Select(Model.Category).FirstOrDefault(item => item is not null);
-        return category is null
-            ? Url.Action("Index", "Market", new { categoryName = names[0] })!
-            : Url.Action("Index", "Market", new { category = category.Id })!;
-    }
 }
 <!DOCTYPE html>
 <html lang="en" class="stockmind-home">
@@ -38,7 +29,7 @@
     <link rel="stylesheet" href="@Asset("../components/navbar.css?v=transparent-logo-2", "components/navbar.css?v=transparent-logo-2")">
     <link rel="stylesheet" href="@Asset("../components/footer.css?v=transparent-logo-2", "components/footer.css?v=transparent-logo-2")">
     <!-- Main CSS -->
-    <link rel="stylesheet" href="@Asset("style.css?v=home-faq-1", "home/style.css?v=home-faq-1")">
+    <link rel="stylesheet" href="@Asset("style.css?v=category-compact-2", "home/style.css?v=category-compact-2")">
     <link rel="stylesheet" href="@Asset("intelligence/inventory-intelligence.css?v=floor-panels-2", "home/intelligence/inventory-intelligence.css?v=floor-panels-2")">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@@500;600;700&display=swap">
     <link rel="stylesheet" href="@Asset("../responsive.css?v=stockmind-design-1", "responsive.css?v=stockmind-design-1")">
@@ -109,290 +100,61 @@
          CATEGORIES
     ========================== -->
 
-    <section class="categories-section" id="categories">
-
-        <div class="container">
-
-            <div class="center-heading">
-
-                <div class="section-label">
-                    BROWSE BY CATEGORY
+    <section class="categories-section" id="categories" aria-labelledby="categories-title">
+        <div class="home-discover">
+            <div class="home-discover-heading">
+                <div>
+                    <span class="home-discover-label" data-i18n="Browse by category">Browse by category</span>
+                    <h2 class="keep-ui-type" id="categories-title" data-i18n="Explore Our Categories">Explore Our Categories</h2>
+                    <p data-i18n="Discover products and find your next opportunity.">Discover products and find your next opportunity.</p>
                 </div>
-
-                <h2 class="section-title">
-                    Explore Our Categories
-                </h2>
-
-                <p class="section-subtitle">
-                    Find the right products, discover new opportunities,
-                    and manage your inventory smarter with AI.
-                </p>
-
+                <a class="home-discover-all" href="@(Model is null ? "../category/category.html" : "/Market/Index#marketplace-categories")">
+                    <span data-i18n="View all categories">View all categories</span>
+                    <span aria-hidden="true">→</span>
+                </a>
             </div>
-
-
-            @if (Model is not null)
-            {
-                <div class="home-discover-grid" id="categoriesGrid">
-                    @foreach (var category in Model.Categories.Values.Where(c => MarketplaceCatalog.Find(c.Name)?.Parent is null))
-                    {
-                        <a class="home-discover-category" href="@Url.Action("Index", "Market", new { category = category.Id })#marketplace-categories">
-                            @if (MarketplaceCatalog.Image(category.Name) is { } photo)
-                            {
-                                <img src="@photo" alt="" width="128" height="128" loading="lazy">
-                            }
-                            <strong>@category.Name</strong>
-                            <small><bdi>@category.Listings</bdi> <span>products</span></small>
-                        </a>
-                    }
-                </div>
-                <a class="home-discover-all" href="/Market/Index#marketplace-categories">View all categories <span aria-hidden="true">→</span></a>
+            @{
+                // The preview uses sample listings. The storefront shows each active department's live count.
+                var showcase = new (string Name, string Slug, int SampleCount)[]
+                {
+                    ("Electronics", "electronics", 8), ("Home & Kitchen", "home", 12), ("Clothing", "clothing", 45),
+                    ("Accessories", "bags", 18), ("Groceries", "grocery", 3), ("Office Supplies", "other", 4),
+                    ("Beauty & Personal Care", "cosmetics", 6), ("Sports & Outdoors", "sports", 2),
+                    ("Kids & Baby", "toys_baby", 10), ("Toys", "toys_baby", 2), ("Automotive", "auto", 2),
+                    ("Pet Supplies", "other", 2), ("Customization", "other", 2)
+                };
+                var categories = Model is null
+                    ? showcase.Select(item => new CategorySummary(0, item.Name, item.SampleCount))
+                    : Model.Categories.Values.Where(c => MarketplaceCatalog.Find(c.Name)?.Parent is null);
+                var cards = categories
+                    .Select(category => (Category: category, Art: Array.FindIndex(showcase,
+                        item => item.Name.Equals(category.Name, StringComparison.OrdinalIgnoreCase))))
+                    .OrderBy(item => item.Art < 0 ? int.MaxValue : item.Art);
             }
-            else
-            {
-            <div class="categories-grid" id="categoriesGrid">
-
-<!-- Clothing -->
-<a class="category-card" href="@CategoryLink("clothing", "Clothing")">
-    <img
-        class="category-image"
-        src="@Asset("../Images/clothes/G74258s.webp", "Images/clothes/G74258s.webp")"
-        alt="Clothing"
-    >
-
-    <div class="category-info">
-
-        <div class="category-icon">
-            <i class="fa-solid fa-shirt"></i>
-        </div>
-
-        <div class="category-name">
-            Clothing
-        </div>
-
-
-        <div class="category-arrow">
-            <i class="fa-solid fa-arrow-right"></i>
-        </div>
-
-    </div>
-
-</a>
-
-                <!-- Shoes -->
-
-                <a class="category-card" href="@CategoryLink("shoes", "Shoes", "Footwear")">
-
-                    <img
-                        class="category-image"
-                        src="https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=700&q=80"
-                        alt="Shoes"
-                    >
-
-                    <div class="category-info">
-
-                        <div class="category-icon">
-                            <i class="fa-solid fa-shoe-prints"></i>
-                        </div>
-
-                        <div class="category-name">
-                            Shoes
-                        </div>
-
-
-                        <div class="category-arrow">
-                            <i class="fa-solid fa-arrow-right"></i>
-                        </div>
-
-                    </div>
-
-                </a>
-
-
-                <!-- Cosmetics -->
-
-                <a class="category-card" href="@CategoryLink("cosmetics", "Cosmetics", "Beauty & Personal Care")">
-
-                    <img
-                        class="category-image"
-                        src="https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=700&q=80"
-                        alt="Cosmetics"
-                    >
-
-                    <div class="category-info">
-
-                        <div class="category-icon">
-                            <i class="fa-regular fa-heart"></i>
-                        </div>
-
-                        <div class="category-name">
-                            Cosmetics
-                        </div>
-
-
-                        <div class="category-arrow">
-                            <i class="fa-solid fa-arrow-right"></i>
-                        </div>
-
-                    </div>
-
-                </a>
-
-
-                <!-- Electronics -->
-
-                <a class="category-card" href="@CategoryLink("electronics", "Electronics")">
-
-                    <img
-                        class="category-image"
-                        src="https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=700&q=80"
-                        alt="Electronics"
-                    >
-
-                    <div class="category-info">
-
-                        <div class="category-icon">
-                            <i class="fa-solid fa-laptop"></i>
-                        </div>
-
-                        <div class="category-name">
-                            Electronics
-                        </div>
-
-
-                        <div class="category-arrow">
-                            <i class="fa-solid fa-arrow-right"></i>
-                        </div>
-
-                    </div>
-
-                </a>
-
-
-                <!-- Home & Kitchen -->
-
-                <a class="category-card" href="@CategoryLink("home", "Home & Kitchen", "Home", "Home & Living")">
-
-                    <img
-                        class="category-image"
-                        src="https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=700&q=80"
-                        alt="Home and Kitchen"
-                    >
-
-                    <div class="category-info">
-
-                        <div class="category-icon">
-                            <i class="fa-solid fa-house"></i>
-                        </div>
-
-                        <div class="category-name">
-                            Home & Kitchen
-                        </div>
-
-
-                        <div class="category-arrow">
-                            <i class="fa-solid fa-arrow-right"></i>
-                        </div>
-
-                    </div>
-
-                </a>
-
-
-                <!-- Accessories -->
-
-                <a class="category-card" href="@CategoryLink("bags", "Bags")">
-
-                    <img
-                        class="category-image"
-                        src="https://images.unsplash.com/photo-1551488831-00ddcb6c6bd3?auto=format&fit=crop&w=700&q=80"
-                        alt="Accessories"
-                    >
-
-                    <div class="category-info">
-
-                        <div class="category-icon">
-                            <i class="fa-solid fa-gem"></i>
-                        </div>
-
-                        <div class="category-name">
-                            Accessories
-                        </div>
-
-
-                        <div class="category-arrow">
-                            <i class="fa-solid fa-arrow-right"></i>
-                        </div>
-
-                    </div>
-
-                </a>
-
-
-                <!-- Sports -->
-
-                <a class="category-card" href="@CategoryLink("sports", "Sports")">
-
-                    <img
-                        class="category-image"
-                        src="https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=700&q=80"
-                        alt="Sports"
-                    >
-
-                    <div class="category-info">
-
-                        <div class="category-icon">
-                            <i class="fa-solid fa-dumbbell"></i>
-                        </div>
-
-                        <div class="category-name">
-                            Sports
-                        </div>
-
-
-                        <div class="category-arrow">
-                            <i class="fa-solid fa-arrow-right"></i>
-                        </div>
-
-                    </div>
-
-                </a>
-
-
-                <!-- Others -->
-
-                <a class="category-card" href="@CategoryLink("other", "Other")">
-
-                    <img
-                        class="category-image"
-                        src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=700&q=80"
-                        alt="Others"
-                    >
-
-                    <div class="category-info">
-
-                        <div class="category-icon">
-                            <i class="fa-solid fa-table-cells"></i>
-                        </div>
-
-                        <div class="category-name">
-                            Others
-                        </div>
-
-
-                        <div class="category-arrow">
-                            <i class="fa-solid fa-arrow-right"></i>
-                        </div>
-
-                    </div>
-
-                </a>
-
+            <div class="home-discover-grid" id="categoriesGrid">
+                @foreach (var card in cards)
+                {
+                    var category = card.Category;
+                    var link = Model is null
+                        ? "../category/category.html?category=" + showcase[card.Art].Slug
+                        : Url.Action("Index", "Market", new { category = category.Id }) + "#marketplace-categories";
+                    <a class="home-discover-category" href="@link">
+                        @if (card.Art >= 0)
+                        {
+                            <span class="discover-art" data-art="@card.Art" aria-hidden="true"></span>
+                        }
+                        else if (MarketplaceCatalog.Image(category.Name) is { } photo)
+                        {
+                            <img src="@photo" alt="" class="discover-extra" loading="lazy">
+                        }
+                        <span class="discover-copy">
+                            <strong data-i18n="@category.Name">@category.Name</strong>
+                        </span>
+                        <span class="discover-arrow" aria-hidden="true">↗</span>
+                    </a>
+                }
             </div>
-
-            }
         </div>
-
     </section>
 
 <!-- =========================
@@ -776,7 +538,7 @@
         };
     </script>
 }
-<script src="@Asset("../components/navbar.js?v=transparent-logo-2", "components/navbar.js?v=transparent-logo-2")"></script>
+<script src="@Asset("../components/navbar.js?v=guest-notifications-4", "components/navbar.js?v=guest-notifications-4")"></script>
 
 <script>
 async function loadStockMindNavbar() {

@@ -15,6 +15,7 @@ using StockMind.Data;
 using StockMind.Models.Database;
 using StockMind.Services;
 using Xunit;
+using Microsoft.AspNetCore.Authentication;
 
 namespace StockMind.PasswordRecovery.Tests;
 
@@ -31,7 +32,7 @@ internal sealed class PasswordRecoveryTestHost : IAsyncDisposable
     private readonly bool useKestrel;
     private bool databaseCreated;
 
-    private PasswordRecoveryTestHost(bool useKestrel)
+    private PasswordRecoveryTestHost(bool useKestrel, bool enableGoogle)
     {
         this.useKestrel = useKestrel;
         var master = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder
@@ -50,7 +51,7 @@ internal sealed class PasswordRecoveryTestHost : IAsyncDisposable
         testConnectionString = test.ConnectionString;
         EmailSender = new FakePasswordResetEmailSender();
         Logs = new CapturedLogs();
-        factory = new RecoveryWebApplicationFactory(testConnectionString, EmailSender, Logs);
+        factory = new RecoveryWebApplicationFactory(testConnectionString, EmailSender, Logs, enableGoogle);
         if (useKestrel) factory.UseKestrel(0);
     }
 
@@ -71,9 +72,9 @@ internal sealed class PasswordRecoveryTestHost : IAsyncDisposable
     public FakeDeliveryEmailSender DeliveryMail => (FakeDeliveryEmailSender)Services.GetRequiredService<IDeliveryEmailSender>();
     public CapturedLogs Logs { get; }
 
-    public static async Task<PasswordRecoveryTestHost> StartAsync(bool useKestrel = false)
+    public static async Task<PasswordRecoveryTestHost> StartAsync(bool useKestrel = false, bool enableGoogle = false)
     {
-        var host = new PasswordRecoveryTestHost(useKestrel);
+        var host = new PasswordRecoveryTestHost(useKestrel, enableGoogle);
         try
         {
             await host.InitializeAsync();
@@ -161,7 +162,7 @@ internal sealed class PasswordRecoveryTestHost : IAsyncDisposable
     private sealed class RecoveryWebApplicationFactory(
         string connectionString,
         FakePasswordResetEmailSender emailSender,
-        CapturedLogs logs) : WebApplicationFactory<Program>
+        CapturedLogs logs, bool enableGoogle) : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -172,6 +173,8 @@ internal sealed class PasswordRecoveryTestHost : IAsyncDisposable
                 new Dictionary<string, string?>
                 {
                     ["SitePreview"] = "false",
+                    ["Authentication:Google:ClientId"] = enableGoogle ? "verification-test-client" : null,
+                    ["Authentication:Google:ClientSecret"] = enableGoogle ? "verification-test-secret" : null,
                     ["PasswordRecovery:PublicOrigin"] = "https://localhost",
                     ["Ollama:BaseUrl"] = "http://127.0.0.1:1/",
                     ["DeliverySignature:PrivateKey"]=privateKey,
@@ -182,6 +185,10 @@ internal sealed class PasswordRecoveryTestHost : IAsyncDisposable
             builder.ConfigureLogging(logging => logging.AddProvider(logs));
             builder.ConfigureTestServices(services =>
             {
+                // Test the post-provider completion flow with a signed external cookie,
+                // without connecting to Google or registering a live OAuth provider.
+                if (enableGoogle)
+                    services.AddAuthentication().AddCookie("StockMind.Google.Pending", options => options.Cookie.Name = "StockMind.Google.Pending");
                 services.RemoveAll<DbContextOptions<StockMindDb>>();
                 services.RemoveAll<StockMindDb>();
                 services.AddDbContext<StockMindDb>(options => options.UseSqlServer(connectionString,

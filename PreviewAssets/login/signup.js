@@ -55,9 +55,21 @@ function setRole(r) {
     role = r;
     if (databaseSeller) databaseSeller.value = String(r === "Seller");
     if (googleRole) googleRole.value = r.toLowerCase();
+    const documents = document.getElementById("sellerRegistrationDocuments");
+    const hint = document.getElementById("sellerRegistrationHint");
+    if (documents) {
+        documents.hidden = r !== "Seller";
+        documents.disabled = r !== "Seller";
+    }
+    if (hint) hint.hidden = r !== "Seller";
+    const label = signupBtn.querySelector(".btn-text");
+    if (label && databaseSeller) label.textContent = r === "Seller" ? "Submit seller application" : "Create Account";
+    cardWrap.classList.toggle("is-seller", r === "Seller");
 
     buyer.classList.toggle("active", r === "Buyer");
     seller.classList.toggle("active", r === "Seller");
+    buyer.setAttribute("aria-pressed", String(r === "Buyer"));
+    seller.setAttribute("aria-pressed", String(r === "Seller"));
 
     rolesBox.style.setProperty("--i", r === "Seller" ? 1 : 0);
 

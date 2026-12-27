@@ -1139,12 +1139,22 @@ public sealed class SurplusController(StockMindDb db, IWebHostEnvironment enviro
             AnalysisJson = JsonSerializer.Serialize(new { form.CategoryId, form.Price, form.Condition, form.AgeDays,
                 SalesAreFromOrderHistory = selectedProduct is not null })
         };
-        await using var transaction = await Commerce.Lock(db);
-        if (!await SellerSubscriptions.ConsumeAiTrial(db, seller, environment.IsDevelopment(), cancellationToken))
-            return ChoosePlan(productId);
-        db.RecommendationAnalyses.Add(row);
-        await db.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
+        try
+        {
+            await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+            if (!await SellerSubscriptions.ConsumeAiTrial(db, seller, environment.IsDevelopment(), cancellationToken))
+                return ChoosePlan(productId);
+            db.RecommendationAnalyses.Add(row);
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
+        catch (Exception ex) when (ex is DbUpdateException or CommerceBusyException
+            || ex is Microsoft.Data.SqlClient.SqlException { Number: -2 or 1205 or 1222 })
+        {
+            db.ChangeTracker.Clear();
+            ModelState.AddModelError("", "The report could not be saved right now. Your inputs are still here. Please retry; select the photo again if needed.");
+            return await Show(form, seller);
+        }
         return RedirectToAction(nameof(Report), new { id = row.RecommendationId });
     }
 

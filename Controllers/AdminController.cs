@@ -39,13 +39,13 @@ public sealed class AdminController(
         var currentMonthCommission = await db.MarketplaceCommissionEntries.AsNoTracking().Where(x => x.SettlementMonth == month)
             .SumAsync(x => (decimal?)x.CommissionAmount) ?? 0;
         var paidSubs = db.Payments.AsNoTracking().Where(p => p.SubscriptionId != null && p.PaymentStatus == "paid"
-            && p.PaymentMethod != "demo" && p.Amount > 0);
+            && p.PaymentMethod != "demo" && p.Amount > 0 && p.PaidAt != null && p.Currency == "JOD");
         var activeSubscriptions = db.Subscriptions.AsNoTracking().Where(s => s.Status == "active" && s.EndAt > now);
         var activeCount = await activeSubscriptions.CountAsync();
         var paidSubscriptionCount = await activeSubscriptions.CountAsync(s => s.Plan.Price > 0 && !s.Payments.Any(p => p.PaymentMethod == "demo"));
         var subscriptionRevenue = await paidSubs.SumAsync(p => (decimal?)p.Amount) ?? 0;
         var statements = await db.MonthlyFinancialStatements.AsNoTracking().Select(x => new { x.StatementMonth, x.OutstandingAmount }).ToListAsync();
-        var collected = await db.SettlementReceipts.AsNoTracking().Where(x => x.ReceiptStatus == "Confirmed").SumAsync(x => (decimal?)x.Amount) ?? 0;
+        var collected = await db.SettlementReceipts.AsNoTracking().Where(x => x.ReceiptStatus == "Confirmed" && x.Currency == "JOD").SumAsync(x => (decimal?)x.Amount) ?? 0;
         var unreadMessages = await db.SellerConversationMessages.AsNoTracking().CountAsync(x => x.SenderRole == "seller" && x.ReadByAdminAt == null);
         var roles = await db.Users.AsNoTracking().GroupBy(x => x.Role.RoleName).Select(g => new { Role = g.Key, Count = g.Count() }).ToListAsync();
         var users = roles.Sum(x => x.Count);
@@ -202,22 +202,9 @@ public sealed class AdminController(
     [HttpPost]
     public async Task<IActionResult> Verify(long id, bool approve, bool returnToSellers = false)
     {
-        await using var transaction = await Commerce.Lock(db);
-        var seller = await db.SellerProfiles.FindAsync(id);
-        if (seller is null) return NotFound();
-        var nextStatus = approve ? "approved" : "rejected";
-        var changed = !string.Equals(seller.VerificationStatus, nextStatus, StringComparison.OrdinalIgnoreCase);
-        seller.VerificationStatus = nextStatus;
-        if (changed)
-        {
-            db.Notifications.Add(new() { UserId = seller.UserId, Title = "Store verification",
-                Body = $"Your store verification is {nextStatus}.", NotificationType = "seller" });
-            db.AuditLogs.Add(new() { ActorUserId = UserId, EntityName = "SellerProfile", EntityId = id.ToString(),
-                ActionName = approve ? "seller-approved" : "seller-rejected", CreatedAt = DateTime.UtcNow });
-        }
-        await db.SaveChangesAsync();
-        await transaction.CommitAsync();
-        return RedirectToAction(returnToSellers ? nameof(Sellers) : nameof(Users), new { notice = approve ? "seller-approved" : "seller-rejected" });
+        // Legacy forms cannot bypass the document review and required administrator checks.
+        if (!await db.SellerProfiles.AnyAsync(s => s.SellerId == id)) return NotFound();
+        return RedirectToAction("Details", "AdminVerification", new { sellerId = id });
     }
 
     [HttpGet]

@@ -9,7 +9,7 @@
 
 [![Watch the StockMind website walkthrough](docs/media/stockmind-home-tour.gif)](docs/media/stockmind-home-tour.mp4)
 
-**Project files:** [Latest project documentation](docs/final-document-stockmind.docx) · [Presentation](docs/StockMind_Project_Presentation_English_Professional_Complete.pptx)
+**Project files:** [Latest project documentation]([docs/final-document-stockmind.docx](https://drive.google.com/drive/folders/1JHEhqffTKLNSZx-bO7n1siCPftLt6uhI?usp=sharing)) · [Presentation](docs/StockMind_Project_Presentation_English_Professional_Complete.pptx)
 
 ## What StockMind does
 
@@ -134,6 +134,4 @@ To preview the interface without a database:
 ```powershell
 dotnet run --project .\StockMind.csproj --launch-profile "Preview (no database)"
 ```
-
-For database setup, provider configuration and deployment details, see [Customer AI setup](CUSTOMER_AI_SETUP.md) and the [project documentation](docs/final-document-stockmind.docx).
 

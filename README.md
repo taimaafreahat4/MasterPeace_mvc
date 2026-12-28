@@ -9,7 +9,7 @@
 
 [![Watch the StockMind website walkthrough](docs/media/stockmind-home-tour.gif)](docs/media/stockmind-home-tour.mp4)
 
-**Project files:** [Latest project documentation ](https://drive.google.com/file/d/1QURynp1mTAXXwsxLn7p62yvVb3XyfeLI/view?usp=sharing) · [Presentation ](https://docs.google.com/presentation/d/1-i0OIrpGsLRtA-W8-7e1Ne00lsnxmnKx/edit?usp=sharing)
+**Project files:** [project documentation ](https://drive.google.com/file/d/1QURynp1mTAXXwsxLn7p62yvVb3XyfeLI/view?usp=sharing) · [ project Presentation ](https://docs.google.com/presentation/d/1-i0OIrpGsLRtA-W8-7e1Ne00lsnxmnKx/edit?usp=sharing)
 
 ## What StockMind does
 

@@ -12,8 +12,19 @@ namespace StockMind.Controllers;
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class FinancialReportsController(StockMindDb db, BusinessCalendar calendar) : Controller
 {
-    public async Task<IActionResult> Index(string? month, string? type, CancellationToken cancellationToken)
-        => View(await Build(month, type, cancellationToken));
+    public async Task<IActionResult> Index(string? month, string? type, CancellationToken cancellationToken, bool pdf = false, string? q = null)
+    {
+        var report = await Build(month, type, cancellationToken);
+        var start = report.Month == "all" ? new DateTime(2000, 1, 1) : DateTime.ParseExact(report.Month, "yyyy-MM", CultureInfo.InvariantCulture);
+        var end = report.Month == "all" ? calendar.MonthStart(DateTime.UtcNow).AddMonths(1) : start.AddMonths(1);
+        var from = calendar.ToUtc(start); var until = calendar.ToUtc(end);
+        ViewBag.MarketplaceFunds = await db.Payments.AsNoTracking().Where(p => p.OrderId != null
+            && p.SubscriptionId == null && p.PaymentMethod == "paypal" && p.PaymentStatus == "paid"
+            && p.ProviderReference != null && p.Currency == "JOD" && p.PaidAt >= from && p.PaidAt < until)
+            .SumAsync(p => (decimal?)p.Amount, cancellationToken) ?? 0m;
+        if (pdf) return File(StockMind.Services.AdminReportPdf.Financial(report, (decimal)ViewBag.MarketplaceFunds, q), "application/pdf", $"stockmind-finance-{report.Month}-{report.Type}.pdf");
+        return View(report);
+    }
 
     [HttpGet]
     public async Task<IActionResult> Export(string? month, string? type, CancellationToken cancellationToken)

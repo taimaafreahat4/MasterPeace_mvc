@@ -175,6 +175,9 @@ public sealed partial class SellerController
             PaymentStatus = demo ? "paid" : "pending", PaidAt = demo ? now : null
         };
         db.Payments.Add(payment);
+        if (!demo && payment.PaymentMethod == "manual")
+            await StockMind.Services.AdminNotifications.QueueAsync(db, "AI subscription payment needs review",
+                $"{seller.StoreName} submitted a manual {plan.PlanName} subscription payment request.", "subscription-payment", cancellationToken);
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
         if (useCliqSandbox)
@@ -236,6 +239,9 @@ public sealed partial class SellerController
             payment.Subscription.Status = "active";
             payment.Subscription.PricePaid = payment.Amount;
             await PaymentInvoices.QueueNotificationAsync(db, payment, UserId, cancellationToken);
+            await StockMind.Services.AdminNotifications.QueueAsync(db, "AI subscription payment received",
+                $"PayPal confirmed a {payment.Amount:N2} {payment.Currency} subscription payment for {checkout.StoreName ?? payment.Subscription.SellerId.ToString()}.",
+                "subscription-payment", cancellationToken);
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
             return Json(new { redirectUrl = Url.Action(nameof(PlanConfirmation), new { id = checkout.CheckoutId, productId }) });

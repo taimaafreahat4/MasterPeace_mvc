@@ -20,7 +20,7 @@
                 <span class="seller-message-icon" aria-hidden="true">＋</span>
                 <div><span class="toolbar-eyebrow">NEW MESSAGE</span><h2>Contact the admin team</h2></div>
             </div>
-            <p class="seller-message-help">Tell us what you need help with. A support conversation will be created for you.</p>
+            
 
             <label for="seller-message-subject">Subject
                 <input id="seller-message-subject" name="Subject" maxlength="180" minlength="3" placeholder="A short summary of your question" required>
@@ -42,7 +42,7 @@
 
         <section class="communication-card communication-inbox seller-message-inbox" aria-labelledby="seller-conversations-title">
             <div class="communication-heading">
-                <div><span class="toolbar-eyebrow">YOUR SUPPORT HISTORY</span><h2 id="seller-conversations-title">Conversations</h2><p>Follow replies and continue an existing discussion.</p></div>
+                <div><span class="toolbar-eyebrow">YOUR SUPPORT HISTORY</span><h2 id="seller-conversations-title">Conversations</h2></div>
                 <strong aria-label="@Model.Conversations.Count conversations">@Model.Conversations.Count</strong>
             </div>
             @if (Model.Conversations.Count == 0)

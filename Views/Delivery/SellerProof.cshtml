@@ -1,7 +1,7 @@
 @model DeliveryPage
 @{Layout="_SellerWorkspace";var ar=Context.Request.Cookies["stockMindLanguage"]=="ar";ViewData["Title"]=ar?"حالة إثبات الاستلام":"Delivery proof";}
 @section Styles{<link rel="stylesheet" href="~/css/delivery-ui.css" asp-append-version="true">}
-<div class="delivery-page" dir="@(ar?"rtl":"ltr")">
+<div class="delivery-page" data-language-direction dir="@(ar?"rtl":"ltr")">
     <header class="delivery-hero"><h1>@ViewData["Title"]</h1><p>@Model.OrderNumber</p></header>
     <section class="delivery-card"><h2>@(Model.Receipt.Status=="Signed"?(ar?"تم التسليم والتحقق":"Delivered · Verified"):ar?"لم يتم توقيع الاستلام بعد":"Receipt not signed yet")</h2>
         <p>@Model.Receipt.SignedAtUtc?.ToString("yyyy-MM-dd HH:mm") UTC</p>

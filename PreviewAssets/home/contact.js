@@ -9,7 +9,11 @@ fetch('../components/footer.html')
 const draftDate = document.getElementById('contactDraftDate');
 const today = new Date();
 draftDate.dateTime = today.toISOString();
-draftDate.textContent = new Intl.DateTimeFormat('en-GB', {day:'numeric', month:'short', year:'numeric'}).format(today);
+function updateDraftDate() {
+    draftDate.textContent = new Intl.DateTimeFormat(document.documentElement.lang === 'ar' ? 'ar-JO' : 'en-GB', {day:'numeric', month:'short', year:'numeric'}).format(today);
+}
+window.addEventListener('stockMindLanguageChanged', updateDraftDate);
+updateDraftDate();
 
 const form = document.getElementById('contactForm');
 const statusLine = document.getElementById('contactStatus');

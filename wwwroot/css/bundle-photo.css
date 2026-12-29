@@ -1,0 +1,80 @@
+/* Original component photos share one frame everywhere a bundle is displayed. */
+body .photo.product-bundle-photo {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-area: 1 / 1;
+    align-items: stretch;
+    isolation: isolate;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: inherit;
+    background: #fff;
+}
+body .product-bundle-photo > .product-bundle-photo__item {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    padding: 4%;
+}
+body .product-bundle-photo > .product-bundle-photo__item + .product-bundle-photo__item {
+    border-inline-start: 1px solid #eee9f8;
+}
+body .product-bundle-photo .product-bundle-photo__item > img {
+    position: static;
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    max-width: 100%;
+    max-height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    object-fit: contain;
+    object-position: center;
+    background: transparent;
+    transform: none;
+    filter: none;
+}
+body .product-bundle-photo .product-bundle-photo__plus {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    display: grid;
+    place-items: center;
+    width: clamp(12px, 7%, 30px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #7135e7;
+    color: #fff;
+    box-shadow: 0 0 0 3px #fff;
+    font: 600 16px/1 system-ui, sans-serif;
+}
+body .product-bundle-photo .product-bundle-photo__missing {
+    padding: 8%;
+    color: #63708c;
+    font-size: 12px;
+    line-height: 1.4;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+body .product-bundle-photo [hidden] { display: none !important; }
+/* Keep the existing listing and gallery sizes, including their status badges. */
+body .mp-product-photo .photo.product-bundle-photo { position: absolute; inset: 0; border-radius: 0; }
+body .listing-media .photo.product-bundle-photo { padding-block-start: 36px; border-radius: 0; }
+body .shop-gallery .photo.product-bundle-photo { padding-block-start: 42px; }

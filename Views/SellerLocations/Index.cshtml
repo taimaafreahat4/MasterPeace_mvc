@@ -18,7 +18,7 @@
     </header>
 
     <section class="analysis-frame">
-        <header><div><p class="sm-eyebrow">PRODUCT STOCK</p><h2>Assign or adjust stock</h2><p>Update a product at a verified location. Aggregate stock totals are recalculated from active locations inside one transaction.</p></div></header>
+        <header><div><p class="sm-eyebrow">PRODUCT STOCK</p><h2>Assign or adjust stock</h2><p>Update stock at a verified location.</p></div></header>
         <form asp-action="UpdateStock" method="post" class="analysis-fields location-stock-form">
             <label>Product <select name="productId" required><option value="">Choose product</option>@foreach (var product in Model.Products) { <option value="@product.ProductId" selected="@(ViewData.ModelState["productId"]?.AttemptedValue == product.ProductId.ToString())">@product.Name @(string.IsNullOrWhiteSpace(product.Sku) ? "" : $"· {product.Sku}")</option> }</select></label>
             <label>Location <select name="locationId" required><option value="">Choose location</option>@foreach (var location in Model.Locations.Where(l => l.IsActive)) { <option value="@location.LocationId" selected="@(ViewData.ModelState["locationId"]?.AttemptedValue == location.LocationId.ToString())">@location.Name</option> }</select></label>

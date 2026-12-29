@@ -10,13 +10,13 @@
     <div asp-validation-summary="All" role="alert"></div>
     <input asp-for="Id" type="hidden">
     <input asp-for="ReorderLevel" type="hidden">
-    <div class="listing-editor" style="--buy-ink:#141e3d;--buy-muted:#536381;--buy-purple:#6134cb;--buy-border:#e5dff1;--buy-tint:#f7f4ff">
+    <div class="listing-editor">
                     <section class="buy-photo listing-editor-section listing-editor-photo" data-default-photo="@market.CurrentPhoto" data-product-photo data-enhance-url="@Url.Content("~/Seller/EnhancePhoto")" aria-labelledby="buy-photo-title">
                         <div class="buy-photo__heading">
                             <div><h3 id="buy-photo-title">Product photo</h3><p>Clean up the background and gently improve the lighting with AI.</p></div>
                             <span class="buy-photo__ai"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> AI</span>
                         </div>
-                        <label class="buy-photo__upload"><span>Choose product photo <strong class="buy-photo__required">Optional</strong></span><span class="buy-photo__upload-row"><span class="buy-photo__choose">Select photo</span><span data-photo-filename translate="no">No photo selected</span></span><input asp-for="Photo" accept="image/jpeg,image/png,image/webp" data-max-file-bytes="5242880" data-photo-input required="@(string.IsNullOrWhiteSpace(market.CurrentPhoto) ? "required" : null)"><small>JPG, PNG or WEBP up to 5 MB</small></label>
+                        <label class="buy-photo__upload"><span>Choose product photo <strong class="buy-photo__required">@(string.IsNullOrWhiteSpace(market.CurrentPhoto) ? "Required" : "Optional")</strong></span><span class="buy-photo__upload-row"><span class="buy-photo__choose">Select photo</span><span data-photo-filename translate="no">No photo selected</span></span><input asp-for="Photo" accept="image/jpeg,image/png,image/webp" data-max-file-bytes="5242880" data-photo-input required="@(string.IsNullOrWhiteSpace(market.CurrentPhoto) ? "required" : null)"><small>JPG, PNG or WEBP up to 5 MB</small></label>
                         <div class="market-image-preview" data-current-photo="@market.CurrentPhoto"><img src="@market.CurrentPhoto" hidden="@(market.CurrentPhoto is null)" alt="Product photo preview"><span hidden="@(market.CurrentPhoto is not null)">Product photo preview</span></div>
 <button type="button" class="sm-btn sm-btn-secondary" data-photo-open hidden="@(market.CurrentPhoto is null)">Edit current photo</button>
 <button type="button" class="sm-btn sm-btn-secondary" data-draft-photo data-url="@Url.Action("DraftFromPhoto", "Seller")">✦ Fill details with AI</button>

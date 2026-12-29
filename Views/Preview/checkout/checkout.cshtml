@@ -61,7 +61,7 @@
             method="@(Model is null ? null : "post")" novalidate="@(Model is null)">
         @if (Model is not null) { @Html.AntiForgeryToken() }
         <section class="checkout-panel">
-          <div class="panel-heading"><span class="step">01</span><div><h2>Delivery information</h2><p>We’ll use these details for this order.</p></div></div>
+          <div class="panel-heading"><span class="step">01</span><div><h2>Delivery information</h2></div></div>
           <div class="form-grid">
             <label class="full">Full name<input id="fullName" name="@(Model is null ? "fullName" : "Name")" value="@Model?.Name" autocomplete="name" required minlength="2" maxlength="90" placeholder="Enter your full name"></label>
             <label>Email address<input id="email" name="email" value="@ViewBag.BuyerEmail" readonly="@(Model is not null)" type="email" autocomplete="email" required maxlength="160" placeholder="you@@example.com"></label>
@@ -74,7 +74,7 @@
         </section>
 
         <section class="checkout-panel">
-          <div class="panel-heading"><span class="step">02</span><div><h2>Payment method</h2><p>Choose how you’d like to complete this order.</p></div></div>
+          <div class="panel-heading"><span class="step">02</span><div><h2>Payment method</h2></div></div>
           <div class="payment-options">
             @if (Model is null)
             {

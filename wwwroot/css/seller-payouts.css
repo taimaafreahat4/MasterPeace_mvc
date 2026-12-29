@@ -1,0 +1,67 @@
+.payouts-page{min-width:0}.payouts-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:16px}.payouts-environment{display:inline-flex;align-items:center;gap:7px;color:#65439a;border:1px solid #e2d8f2;border-radius:99px;padding:7px 12px;font-size:12px;background:#f0eaff}.payouts-notice{display:flex;align-items:flex-start;gap:10px;padding:13px 16px;border:1px solid #e0d5f8;border-radius:13px;background:#f0eafa;color:#49386f;font-size:13px;line-height:1.6;margin-bottom:14px}.payouts-notice>i{margin-top:2px;flex:none}.payouts-notice--warning{background:#fff8e7;border-color:#efddb0;color:#775816}.payouts-filters{padding:17px;border:1px solid var(--ws-line);border-radius:16px;background:var(--ui-surface,#fff);margin-bottom:22px!important}.payouts-filters label{min-width:145px}.payouts-filters .payouts-search{flex:1;min-width:190px}.payouts-table{white-space:normal!important}.payouts-table th{white-space:nowrap}.payouts-table :is(td,th){padding:15px 12px!important}.payouts-table td:first-child{min-width:130px;overflow-wrap:anywhere}.payouts-table .ws-money{white-space:nowrap}.payouts-table td:nth-child(5){min-width:160px;max-width:240px}.payouts-table td:last-child{min-width:145px}.payouts-status{display:inline-flex;padding:5px 10px;border-radius:99px;font-size:11px;font-weight:700;white-space:nowrap}.payouts-status--paid{background:#e6f6ee;color:#187455}.payouts-status--ready{background:#eee6ff;color:#6530bd}.payouts-status--processing{background:#e7f0ff;color:#315b9c}.payouts-status--blocked{background:#fff2d1;color:#8c6211}.payouts-status--attention{background:#fde9ec;color:#a33b4b}.payouts-table .payouts-reason{font-size:11px;line-height:1.5;margin-top:7px;color:var(--ui-copy,#65728b)}.payouts-row-actions{display:flex;align-items:flex-start;flex-direction:column;gap:9px}.payouts-row-actions form{margin:0}.payouts-row-actions .ws-button{min-height:35px;padding:8px 11px;font-size:11px}.payouts-reference{overflow-wrap:anywhere;max-width:190px;font-size:12px}.payouts-empty{display:grid;justify-items:center;gap:10px;text-align:center;padding:35px 16px}.payouts-empty>i{font-size:26px;color:#7545e9}.payouts-empty p{color:var(--ui-copy,#65728b);font-size:13px}.payouts-table-note{margin-top:17px!important}html[data-theme="dark"] .payouts-notice{background:#24203e;border-color:#51416c;color:#ded4f5}html[data-theme="dark"] .payouts-notice--warning{background:#352c1d;border-color:#6c572a;color:#f0d69c}html[data-theme="dark"] .payouts-filters{background:#15233a}html[data-theme="dark"] .payouts-environment{background:#27213e;border-color:#51416c;color:#d6c4f7}@media(max-width:650px){.payouts-filters label,.payouts-filters .payouts-search{flex:1 1 100%;min-width:0}.payouts-filters .ws-button{flex:1}.payouts-table{min-width:740px}.payouts-toolbar .ws-tabs{flex:1}.payouts-notice{font-size:12px}}@media print{.payouts-toolbar,.payouts-notice,.payouts-row-actions{display:none!important}.payouts-table{font-size:10px}}
+
+.payout-review-dialog{width:min(620px,calc(100vw - 32px));max-height:min(90vh,760px);padding:0;border:0;border-radius:22px;background:transparent;color:var(--ws-ink,#101d3a);overflow:visible}.payout-review-dialog::backdrop{background:rgba(8,16,38,.62);backdrop-filter:blur(5px)}.payout-review-card{padding:26px;background:var(--ui-surface,#fff);border:1px solid var(--ws-line,#e4ddf2);border-radius:22px;box-shadow:0 24px 80px rgba(15,20,50,.28);max-height:min(90vh,760px);overflow:auto}.payout-review-header{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:22px}.payout-review-header .ws-eyebrow{color:#743de3;font-size:11px;font-weight:800;letter-spacing:.13em}.payout-review-header h2{margin:7px 0 4px;font-size:28px}.payout-review-header p{margin:0;color:var(--ui-copy,#68748d)}.payout-review-close{display:grid;place-items:center;width:38px;height:38px;flex:none;border:1px solid var(--ws-line,#e4ddf2);border-radius:50%;background:transparent;color:inherit;font-size:25px;line-height:1;cursor:pointer}.payout-review-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.payout-review-grid article{display:grid;gap:10px;align-content:space-between;min-height:102px;padding:15px;border:1px solid var(--ws-line,#e4ddf2);border-radius:15px;background:#faf8ff}.payout-review-grid article span{color:var(--ui-copy,#68748d);font-size:12px}.payout-review-grid article strong{font-size:20px;white-space:nowrap}.payout-review-grid article small{font-size:11px;font-weight:500}.payout-review-grid .payout-review-seller{border-color:#cdb7f7;background:#f3ecff}.payout-review-details{display:grid;grid-template-columns:150px 1fr;gap:9px 12px;margin:20px 0;padding:16px;border-radius:14px;background:var(--ui-soft,#f7f4fc);font-size:13px}.payout-review-details dt{color:var(--ui-copy,#68748d)}.payout-review-details dd{margin:0;font-weight:700;overflow-wrap:anywhere}.payout-review-sandbox,.payout-review-reason,.payout-review-unavailable{margin:12px 0;padding:12px 14px;border-radius:12px;font-size:13px;line-height:1.55}.payout-review-sandbox{background:#f1eaff;color:#53358e}.payout-review-reason,.payout-review-unavailable{border:1px solid #efddb0;background:#fff8e7;color:#775816}.payout-review-dialog form{margin-top:16px}.payout-review-dialog form[hidden],.payout-review-dialog [hidden]{display:none!important}.payout-review-dialog form .ws-button{width:100%;justify-content:center}.payout-review-confirm{display:flex;align-items:flex-start;gap:9px;margin:0 0 13px;font-size:13px;line-height:1.5}.payout-review-confirm input{margin-top:3px;accent-color:#7035d2}html[data-theme="dark"] .payout-review-card{background:#15233a;color:#f3f2fa}html[data-theme="dark"] .payout-review-grid article{background:#1c2c46;border-color:#334565}html[data-theme="dark"] .payout-review-grid .payout-review-seller{background:#29203f;border-color:#644c8c}html[data-theme="dark"] .payout-review-details{background:#1c2c46}html[data-theme="dark"] .payout-review-sandbox{background:#29203f;color:#e0d2ff}@media(max-width:560px){.payout-review-card{padding:19px}.payout-review-header h2{font-size:23px}.payout-review-grid{grid-template-columns:1fr}.payout-review-grid article{min-height:78px}.payout-review-details{grid-template-columns:1fr;gap:5px}.payout-review-details dd{margin-bottom:7px}}
+
+body.sm-admin #daily-payout-review {
+    width:min(600px,94vw)!important;
+    max-width:94vw!important;
+    max-height:92dvh!important;
+    padding:0!important;
+    border:0!important;
+    border-radius:24px!important;
+    background:var(--admin-surface,#fff)!important;
+    overflow:auto!important;
+    box-shadow:0 22px 85px #07102d42!important;
+}
+#daily-payout-review .payout-review-card {
+    padding:clamp(16px,4vw,28px);
+    max-height:none;
+    overflow:visible;
+    border:0;
+    box-shadow:none;
+    background:inherit;
+}
+#daily-payout-review .payout-review-close {
+    min-width:34px!important;min-height:34px!important;width:34px!important;height:34px!important;
+    padding:0!important;background:#eeeafa!important;color:#493276!important;border-radius:50%!important;
+}
+#daily-payout-review .ws-eyebrow {color:var(--admin-action);font-size:12px;font-weight:700}
+#daily-payout-review h2 {font-size:24px;line-height:1.25}
+#daily-payout-review .payout-review-grid article {
+    display:grid;gap:7px;padding:12px;border-radius:14px;
+    background:var(--admin-surface-tinted,#f6f5fc);font-size:13px;
+}
+#daily-payout-review article strong {font-size:19px}
+#daily-payout-review article small {font-size:11px}
+#daily-payout-review article.payout-review-seller {background:linear-gradient(120deg,#342466,#6936bb);color:white}
+#daily-payout-review .payout-review-details {grid-template-columns:auto minmax(0,1fr);background:transparent;padding:0;margin:18px 0}
+#daily-payout-review dd {text-align:end}
+#daily-payout-review .payout-review-sandbox {background:transparent;color:inherit;padding:0;margin:10px 0;font-size:12px}
+#daily-payout-review #paypal-check button {
+    background:#e7f1ff!important;color:#003087!important;padding:7px 12px!important;
+    min-height:34px!important;width:auto!important;font-size:13px!important;border:0!important;
+}
+#paypal-check output {display:block;font-size:13px;margin-top:5px}
+#sandbox-recipient div {display:flex;gap:8px;margin-top:7px;flex-wrap:wrap}
+#sandbox-recipient input[type=email] {flex:1 1 220px;min-width:0;padding:11px;border:1px solid #c3b6dc;border-radius:12px}
+#daily-payout-review #sandbox-recipient button {width:auto!important;flex:0 0 auto}
+#daily-payout-review #daily-send-form button {background:#003087!important;color:white!important}
+#daily-payout-review .payout-review-confirm input {width:18px!important;height:18px!important;flex:none}
+@media(max-width:540px){
+    #daily-payout-review .payout-review-grid {grid-template-columns:1fr}
+    #daily-payout-review .payout-review-grid article {display:flex;align-items:center;justify-content:space-between;min-height:0}
+    #daily-payout-review .payout-review-details {grid-template-columns:1fr}
+    #daily-payout-review dd {text-align:start}
+}
+
+#daily-payout-review .daily-total {display:flex;justify-content:space-between;align-items:center;margin:14px 0;color:#16458d;background:#edf5ff;border-radius:14px;padding:14px 18px;font-size:14px}
+#daily-payout-review .daily-total strong {font-size:21px;color:#003087}
+#daily-payout-review #daily-recipient-value button {color:#2453a4!important;background:transparent!important;border:0!important;padding:3px 6px!important;min-height:0!important;width:auto!important;text-decoration:underline}
+#daily-wallet {min-height:48px;position:relative;isolation:isolate}
+#daily-progress {display:block;font-size:13px;text-align:center}
+#daily-payout-review .payout-review-seller * {color:#fff!important}
+#daily-payout-review [hidden] {display:none!important}
+
+#daily-payout-review .daily-amount-label {display:block;font-size:13px;color:var(--ui-copy,#68748d);margin:12px 0 5px}
+#daily-payout-review #daily-jod-amount {box-sizing:border-box;width:100%;padding:12px 15px;margin-bottom:15px;border:1px solid var(--ws-line,#e4ddf2);border-radius:12px;background:var(--ui-soft,#f7f4fc);color:inherit;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+#daily-payout-review #daily-send-button:disabled {opacity:.6;cursor:wait}

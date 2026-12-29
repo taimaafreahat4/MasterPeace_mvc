@@ -6,21 +6,87 @@
     var pending = Model is not null && !string.Equals(ViewBag.SellerVerificationStatus as string, "approved", StringComparison.OrdinalIgnoreCase);
     string Money(decimal amount) => amount.ToString("N2", System.Globalization.CultureInfo.InvariantCulture);
 }
-@section Styles { <link rel="stylesheet" href="~/css/workspace-simple.css" asp-append-version="true"> }
-<div class="ws-page ws-seller-page">
-    <header class="ws-heading"><div><span class="ws-eyebrow">SELLER WORKSPACE</span><h1>Your dashboard</h1><p>Your sales, your earnings, and the next step for your store.</p></div>@if(!pending){<div class="ws-actions"><a class="ws-button secondary" href="/Seller/Tools"><i class="bi bi-stars" aria-hidden="true"></i> AI Explore</a><a class="ws-button" href="/Seller/Listings?add=true"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add product</a></div>}</header>
-    @if(pending){<section class="ws-panel"><h2>Your application is under review</h2><p class="ws-note">Seller tools become available after administrator approval.</p><a class="ws-button" href="/Account/SellerApplication">View application</a></section>}
-    else {
-        <section class="ws-kpis" aria-label="This month's sales">
-            <article class="ws-kpi"><div class="ws-kpi-top"><span>Sales · this month</span><i class="bi bi-bag-check ws-icon" aria-hidden="true"></i></div><strong>@Money(f?.CurrentMonthSales ?? 0) <small>JOD</small></strong><p>Eligible paid product sales</p></article>
-            <article class="ws-kpi"><div class="ws-kpi-top"><span>Your share · 70%</span><i class="bi bi-wallet2 ws-icon" aria-hidden="true"></i></div><strong>@Money(f?.CurrentMonthEarnings ?? 0) <small>JOD</small></strong><p>After the platform commission, before your costs</p></article>
-            <article class="ws-kpi"><div class="ws-kpi-top"><span>Platform commission · 30%</span><i class="bi bi-percent ws-icon" aria-hidden="true"></i></div><strong>@Money(f?.CurrentMonthCommission ?? 0) <small>JOD</small></strong><p>Recorded this month · settled through monthly statements</p></article>
+@section Styles { <link rel="stylesheet" href="~/css/workspace-simple.css" asp-append-version="true"><link rel="stylesheet" href="~/css/seller-dashboard.css" asp-append-version="true"> }
+<div class="merchant-home">
+    <header class="mh-hero">
+        <div class="mh-intro">
+            <span class="mh-store"><i class="bi bi-shop" aria-hidden="true"></i> @ViewBag.StoreName</span>
+            <h1>Store overview</h1>
+            @if (!pending)
+            {
+                <div class="mh-actions">
+                    <a href="/Seller/Listings?add=true"><i class="bi bi-plus-lg"></i> Add product</a>
+                    <a href="/Seller/Tools"><i class="bi bi-stars"></i> AI Explore <i class="bi bi-arrow-up-right"></i></a>
+                </div>
+            }
+        </div>
+        @if (!pending && ViewBag.SalesHistory is Dictionary<DateTime, decimal> history)
+        {
+            var peak = Math.Max(1m, history.Values.Max(value => Math.Abs(value)));
+            <figure class="mh-chart">
+                <figcaption>Monthly sales <span>JOD · Last 6 months</span></figcaption>
+                <div class="mh-bars">
+                    @foreach (var point in history)
+                    {
+                        var height = (int)Math.Round(Math.Abs(point.Value) / peak * 100);
+                        <div class="mh-month">
+                            <strong>@Money(point.Value)</strong>
+                            <div><span class="@(point.Value < 0 ? "negative" : "")" style="height:@(height)%"></span></div>
+                            <small>@point.Key.ToString("MMM", System.Globalization.CultureInfo.InvariantCulture)</small>
+                        </div>
+                    }
+                </div>
+            </figure>
+        }
+    </header>
+    @if (pending)
+    {
+        <a class="ws-button" href="/Account/SellerApplication">View application</a>
+    }
+    else
+    {
+        <section class="mh-money" aria-label="This month">
+            <article><i class="bi bi-bag-check"></i><div>Monthly sales<strong>@Money(f?.CurrentMonthSales ?? 0) <small>JOD</small></strong></div></article>
+            <article><i class="bi bi-wallet2"></i><div>Your share · 70%<strong>@Money(f?.CurrentMonthEarnings ?? 0) <small>JOD</small></strong></div></article>
+            <article><i class="bi bi-percent"></i><div>Platform commission · 30%<strong>@Money(f?.CurrentMonthCommission ?? 0) <small>JOD</small></strong></div></article>
         </section>
-        <div class="ws-strip"><div><strong>Monthly commission and payments</strong><p>Review the amount due and pay your finalized statements.</p></div><a class="ws-button secondary" href="/SellerFinance">View financial report <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a></div>
-        <div class="ws-split"><section class="ws-panel"><header class="ws-panel-header"><div><h2>Your store</h2><p>Current inventory and all-time sales.</p></div></header><div class="ws-tasks"><a class="ws-task" href="/Seller/Listings"><span>Active listings</span><strong>@(Model?.Active.Count ?? 0)</strong></a><a class="ws-task" href="/Seller/Listings"><span>Available units</span><strong>@(Model?.Units ?? 0)</strong></a><a class="ws-task" href="/SellerFinance"><span>Units sold · all time</span><strong>@(f?.SoldUnits ?? 0)</strong></a></div></section>
-        <section class="ws-panel"><header class="ws-panel-header"><div><h2>AI tools</h2><p>Plan your buying and manage your stock.</p></div></header><div class="ws-tasks"><a class="ws-task" href="/Purchase"><span><i class="bi bi-clipboard-data" aria-hidden="true"></i> Purchase analysis</span>↗</a><a class="ws-task" href="/DemandForecast"><span><i class="bi bi-graph-up" aria-hidden="true"></i> Sales forecast</span>↗</a><a class="ws-task" href="/Surplus"><span><i class="bi bi-lightbulb" aria-hidden="true"></i> Stock recommendations</span>↗</a><a class="ws-task" href="/Seller/Plans"><span><i class="bi bi-repeat" aria-hidden="true"></i> AI subscription</span>↗</a></div></section></div>
-        <section class="ws-panel"><header class="ws-panel-header"><div><h2>Your products</h2><p>Latest listings and their available quantities.</p></div><a class="ws-link" href="/Seller/Listings">Manage products ↗</a></header><div class="ws-table-wrap"><table class="ws-table"><thead><tr><th>Product</th><th>Category</th><th>Available</th><th class="ws-money">Price</th><th>Status</th></tr></thead><tbody>
-        @foreach(var l in (Model?.Listings ?? Array.Empty<StockMind.Models.Database.Listing>()).Take(6)){<tr><td><strong>@l.Product.ProductName</strong></td><td>@l.Product.Category.CategoryName</td><td>@l.ListingQuantity</td><td class="ws-money">@Money(l.LotPrice ?? l.UnitPrice ?? 0) JOD<small>@(l.SellingMethod == "whole_lot" ? "per lot" : "per unit")</small></td><td><span class="ws-tag @(l.Status == "active" ? "" : "neutral")">@l.Status</span></td></tr>}
-        </tbody></table>@if(Model?.Listings.Any() != true){<p class="ws-empty"><i class="bi bi-box-seam" aria-hidden="true"></i>No products listed yet. Add your first product to get started.</p>}</div></section>
+        <section class="mh-stock" aria-label="Store totals">
+            <a href="/Seller/Listings"><i class="bi bi-tags"></i><span>Active listings</span><strong>@(Model!.Active.Count)</strong></a>
+            <a href="/Seller/Listings"><i class="bi bi-box-seam"></i><span>Available units</span><strong>@Model.Units.ToString("N0")</strong></a>
+            <a href="/SellerFinance"><i class="bi bi-cart-check"></i><span>Units sold · all time</span><strong>@(f?.SoldUnits ?? 0)</strong></a>
+        </section>
+        <section class="mh-list">
+            <header><h2>Recent products</h2><a href="/Seller/Listings">Manage products <i class="bi bi-arrow-up-right"></i></a></header>
+            @if (!Model.Listings.Any())
+            {
+                <p>No products listed yet.</p>
+            }
+            else
+            {
+                <div class="mh-scroll">
+                    <table>
+                        <thead><tr><th>Product</th><th>Category</th><th>Available</th><th>Price</th><th>Status</th></tr></thead>
+                        <tbody>
+                        @foreach (var item in Model.Listings.Take(6))
+                        {
+                            var photo = StockMind.Models.ProductPresentation.Image(item.Product);
+                            <tr>
+                                <td><div class="mh-item">
+                                    @if (photo != null) { <img src="@photo" alt="" width="46" height="46" loading="lazy"> }
+                                    else { <i class="bi bi-box-seam" aria-hidden="true"></i> }
+                                    <bdi>@item.Product.ProductName</bdi>
+                                </div></td>
+                                <td>@item.Product.Category.CategoryName</td>
+                                <td>@item.ListingQuantity</td>
+                                <td><b>@Money(item.LotPrice ?? item.UnitPrice ?? 0) JOD</b><small>@(item.SellingMethod == "whole_lot" ? "per lot" : "per unit")</small></td>
+                                <td><span class="mh-state @(item.Status == "active" ? "available" : "")">@item.Status</span></td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+        <a class="mh-report" href="/SellerFinance"><i class="bi bi-paypal"></i> Monthly PayPal payouts <span>Financial report <i class="bi bi-arrow-up-right"></i></span></a>
     }
 </div>

@@ -2,7 +2,11 @@
 @{
     var image = StockMind.Models.ProductPresentation.Image(Model);
 }
-@if (image is not null)
+@if (SellerBundleStock.IsBundle(Model))
+{
+    @await Component.InvokeAsync("BundlePhoto", new { product = Model })
+}
+else if (image is not null)
 {
     <img class="photo" src="@image" alt="@Model.ProductName" loading="lazy" referrerpolicy="no-referrer"
          onerror="this.hidden=true;this.nextElementSibling.hidden=false">

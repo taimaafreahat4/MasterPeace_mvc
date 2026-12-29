@@ -361,7 +361,13 @@ body.done .card-clip{ clip-path:none; }
     transform:translateY(60px) scale(.2);
 }
 body.emerge .card-wrap{ animation:cardPop 1.2s cubic-bezier(.2,.85,.25,1) forwards; }
-body.done   .card-wrap{ pointer-events:auto; }
+body.done .card-wrap{
+    animation:none !important;
+    opacity:1 !important;
+    transform:none !important;
+    visibility:visible !important;
+    pointer-events:auto;
+}
 
 @keyframes cardPop{
     0%  { opacity:0; transform:translateY(60px) scale(.2) rotate(-5deg); }

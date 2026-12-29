@@ -1,64 +1,78 @@
-@model IEnumerable<User>
-@{ ViewData["Title"] = "Users and sellers"; }
-<header class="page-header">
+@using StockMind.Models.Database
+@model IReadOnlyList<User>
+@{
+    ViewData["Title"] = "All users";
+    var selectedRole = ViewBag.UserRole as string ?? "all";
+}
 
+<div class="ws-page">
+    <header class="ws-heading">
+        <div>
+            <span class="ws-eyebrow">USER MANAGEMENT</span>
+            <h1>All users</h1>
+            
+        </div>
+        <span class="ws-date">@Model.Count.ToString("N0") accounts</span>
+    </header>
 
-<div>
+    <section class="ws-kpis" aria-label="User totals">
+        <article class="ws-kpi"><div class="ws-kpi-top"><span>All users</span><i class="bi bi-people ws-icon" aria-hidden="true"></i></div><strong>@Model.Count.ToString("N0")</strong><p>Buyers and sellers</p></article>
+        <article class="ws-kpi"><div class="ws-kpi-top"><span>Buyers</span><i class="bi bi-person ws-icon" aria-hidden="true"></i></div><strong>@Model.Count(user => user.Role.RoleName == "buyer").ToString("N0")</strong><p>Customer accounts</p></article>
+        <article class="ws-kpi"><div class="ws-kpi-top"><span>Sellers</span><i class="bi bi-shop ws-icon" aria-hidden="true"></i></div><strong>@Model.Count(user => user.Role.RoleName == "seller").ToString("N0")</strong><p>Store accounts</p></article>
+    </section>
 
-<span class="admin-page-eyebrow">USER MANAGEMENT</span>
-<h1>
-Users Management
-</h1>
-
-<p>
-Manage buyers and sellers accounts
-</p>
-
+    <section class="ws-panel" aria-labelledby="all-users-list-title">
+        <header class="ws-panel-header">
+            <div><h2 id="all-users-list-title">Accounts</h2></div>
+            <span class="ws-table-count" data-ws-count data-ws-count-label="users">@Model.Count users</span>
+        </header>
+        <div class="ws-filter-line">
+            <input class="ws-search" type="search" data-workspace-search placeholder="Search users…" aria-label="Search users">
+            <label><span class="sr-only">Filter accounts</span><select data-workspace-filter aria-label="Filter accounts">
+                <option value="all" selected="@(selectedRole == "all")">All buyers and sellers</option>
+                <option value="buyer" selected="@(selectedRole == "buyer")">Buyers</option>
+                <option value="seller" selected="@(selectedRole == "seller")">Sellers</option>
+                <option value="active">Active accounts</option>
+                <option value="suspended">Suspended accounts</option>
+            </select></label>
+        </div>
+        <div class="ws-table-wrap">
+            <table class="ws-table">
+                <thead><tr><th>Account</th><th>Role</th><th>Status</th><th>Store / verification</th><th>Joined</th><th>Action</th></tr></thead>
+                <tbody data-workspace-rows>
+                @foreach (var user in Model)
+                {
+                    var role = user.Role.RoleName;
+                    <tr data-filter="@role @user.AccountStatus">
+                        <td><strong>@user.FullName</strong><small>@user.Email</small></td>
+                        <td><span class="ws-tag @(role == "seller" ? "amber" : "neutral")">@(role == "seller" ? "Seller" : "Buyer")</span></td>
+                        <td><span class="ws-tag @(user.AccountStatus == "active" ? "" : "amber")">@user.AccountStatus</span></td>
+                        <td>
+                            @if (user.SellerProfile is { } seller)
+                            {
+                                <strong>@seller.StoreName</strong><small>@seller.VerificationStatus</small>
+                            }
+                            else { <span>—</span> }
+                        </td>
+                        <td>@user.CreatedAt.ToString("dd MMM yyyy")</td>
+                        <td>
+                            @if (role != "admin")
+                            {
+                                <form asp-action="UserStatus" asp-route-id="@user.UserId" method="post">
+                                    <input type="hidden" name="role" value="@selectedRole">
+                                    <button class="ws-button secondary" name="active" value="@(user.AccountStatus == "active" ? "false" : "true")" type="submit">
+                                        <i class="bi @(user.AccountStatus == "active" ? "bi-pause-circle" : "bi-person-check")" aria-hidden="true"></i>
+                                        @(user.AccountStatus == "active" ? "Suspend" : "Activate")
+                                    </button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+            <p class="ws-empty" data-ws-empty hidden>No users match these filters.</p>
+        </div>
+    </section>
 </div>
-
-
-
-<div class="admin-profile"><span class="admin-avatar" aria-hidden="true">SM</span><span>Administrator</span></div>
-
-
-
-</header>
-<section class="controls">
-    <input data-workspace-search type="search" aria-label="Search users" placeholder="Search users...">
-    <select data-workspace-filter aria-label="Filter users">
-        <option value="all">All Users</option>
-        <option value="buyer">Buyers</option>
-        <option value="seller">Sellers</option>
-        <option value="active">Active</option>
-        <option value="suspended">Suspended</option>
-    </select>
-</section>
-<section class="stats">
-    <article class="stat-card"><div class="stat-icon"><i class="bi bi-people"></i></div><div><h2>@(Model.Count())</h2><p>All users</p></div></article>
-    <article class="stat-card"><div class="stat-icon"><i class="bi bi-person-check"></i></div><div><h2>@(Model.Count(item => item.AccountStatus == "active"))</h2><p>Active users</p></div></article>
-    <article class="stat-card"><div class="stat-icon"><i class="bi bi-person"></i></div><div><h2>@(Model.Count(item => item.Role.RoleName == "buyer"))</h2><p>Buyers</p></div></article>
-    <article class="stat-card"><div class="stat-icon"><i class="bi bi-person-x"></i></div><div><h2>@(Model.Count(item => item.AccountStatus == "suspended"))</h2><p>Suspended</p></div></article>
-</section>
-<section class="table-container">
-    <div class="table-header"><h2>Users list</h2></div>
-    <div class="table-wrap"><table><thead><tr><th>Account</th><th>Role</th><th>Account status</th><th>Seller verification</th></tr></thead><tbody data-workspace-rows>
-@foreach (var member in Model)
-{
-<tr data-filter="@member.Role.RoleName @member.AccountStatus"><td><strong>@member.FullName</strong><br><small>@member.Email</small></td><td>@member.Role.RoleName</td>
-<td><div class="inline"><span class="pill">@member.AccountStatus</span>
-@if (member.Role.RoleName != "admin")
-{
-<form asp-action="UserStatus" asp-route-id="@member.UserId" method="post">
-<button class="admin-row-action @(member.AccountStatus == "active" ? "is-warning" : "is-primary")" name="active" value="@(member.AccountStatus == "active" ? "false" : "true")" type="submit"><i class="bi @(member.AccountStatus == "active" ? "bi-pause-circle" : "bi-person-check")" aria-hidden="true"></i><span>@(member.AccountStatus == "active" ? "Suspend" : "Activate")</span></button></form>
-}
-</div></td><td>
-@if (member.SellerProfile is { } seller)
-{
-<strong>@seller.StoreName</strong> <span class="pill">@seller.VerificationStatus</span>
-<a class="admin-row-action is-primary" asp-controller="AdminVerification" asp-action="Details" asp-route-sellerId="@seller.SellerId">Review documents</a>
-}
-</td></tr>
-}
-</tbody></table></div>
-</section>
-<script defer src="/admin/components/mvc-table-filter.js"></script>
+<script src="/admin/components/mvc-table-filter.js" asp-append-version="true" defer></script>

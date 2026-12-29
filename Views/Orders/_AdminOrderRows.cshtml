@@ -11,14 +11,14 @@
         <td>JOD @order.GrandTotal.ToString("N2")</td>
         <td>@order.CreatedAt.ToString("yyyy-MM-dd")</td>
         <td>
-            <span class="badge @order.OrderStatus">@order.OrderStatus</span>
+            <span class="ws-tag @(order.OrderStatus is "cancelled" ? "neutral" : order.OrderStatus is "pending" or "processing" ? "amber" : "")">@order.OrderStatus</span>
             @if (canSchedule || order.OrderStatus == "shipped")
             {
                 <small class="admin-order-estimate">@(order.EstimatedDeliveryAt is null ? "Awaiting delivery estimate" : $"Delivery within {duration}")</small>
             }
         </td>
         <td>
-            <a class="admin-order-action @(canSchedule && order.EstimatedDeliveryAt is null ? "is-primary" : "is-secondary")"
+            <a class="ws-button @(canSchedule && order.EstimatedDeliveryAt is null ? "" : "secondary")"
                asp-controller="Orders" asp-action="Details" asp-route-id="@order.OrderId"
                asp-fragment="@(canSchedule ? "delivery-estimate" : null)">
                 <i class="bi @(canSchedule && order.EstimatedDeliveryAt is null ? "bi-calendar2-check" : "bi-arrow-up-right")" aria-hidden="true"></i>

@@ -1,0 +1,23 @@
+@model BundlePhotoViewModel
+<span class="photo product-bundle-photo" role="group" aria-label="@string.Join(" + ", Model.Items.Select(item => item.Name))">
+    @foreach (var item in Model.Items)
+    {
+        <span class="product-bundle-photo__item">
+            @if (item.Url is not null)
+            {
+                <img src="@item.Url" alt="@item.Name" loading="@(Model.Eager ? "eager" : "lazy")"
+                     decoding="async" referrerpolicy="no-referrer"
+                     onerror="this.hidden=true;this.nextElementSibling.hidden=false">
+                <span class="product-bundle-photo__missing" hidden>@item.Name</span>
+            }
+            else
+            {
+                <span class="product-bundle-photo__missing">@item.Name</span>
+            }
+        </span>
+    }
+    @if (Model.Items.Count > 1)
+    {
+        <span class="product-bundle-photo__plus" aria-hidden="true">+</span>
+    }
+</span>

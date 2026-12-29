@@ -1,8 +1,11 @@
 <script>
 (() => {
     const skip = document.getElementById("skipBtn");
-    if (!skip || window.stockMindFinishIntro) return;
+    if (!skip) return;
+    let finished = false;
     window.stockMindFinishIntro = (instant = true) => {
+        if (finished) return;
+        finished = true;
         const timers = window.__stockMindIntroTimers || [];
         timers.forEach(id => window.clearTimeout(id));
         timers.length = 0;
@@ -25,8 +28,9 @@
         skip.hidden = true;
         skip.style.setProperty("display", "none", "important");
         document.getElementById("email")?.focus({ preventScroll: true });
-        if (instant && card) card.scrollIntoView({ block: "center", behavior: "instant" });
+        if (instant && card) card.scrollIntoView({ block: "nearest", behavior: "instant" });
     };
+    skip.addEventListener("click", () => window.stockMindFinishIntro(true));
     document.addEventListener("keydown", event => {
         if (event.key === "Escape" && !document.body.classList.contains("done"))
             window.stockMindFinishIntro(true);

@@ -900,10 +900,13 @@ html[dir="rtl"] .profile-menu .menu-currency {
                         </a>
                     }
 
-                    <a href="/Settings/Index" id="settingsLink">
-                        <span class="menu-icon bi bi-gear" aria-hidden="true"></span>
-                        Settings
-                    </a>
+                    @if (!User.IsInRole("admin"))
+                    {
+                        <a href="/Settings/Index" id="settingsLink">
+                            <span class="menu-icon bi bi-gear" aria-hidden="true"></span>
+                            Settings
+                        </a>
+                    }
 
                     <button type="button" id="logoutBtn">
                         <span class="menu-icon bi bi-box-arrow-right" aria-hidden="true"></span>

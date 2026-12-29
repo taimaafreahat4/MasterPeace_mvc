@@ -154,9 +154,8 @@ public sealed class DeliveryController(StockMindDb db, DeliveryCryptography cryp
         order.OrderStatus="delivered";
         foreach(var shipment in order.Shipments){shipment.ShipmentStatus="delivered";shipment.DeliveredAt??=now;}
         otp.TokenUsedAtUtc=now;Audit(receipt.Id,"Signed");
-        var admins=await db.Users.Where(u=>u.Role.RoleName=="admin" && u.AccountStatus=="active").Select(u=>u.UserId).ToListAsync(ct);
-        foreach(var admin in admins)db.Notifications.Add(new(){UserId=admin,Title="Delivery receipt signed",
-            Body=$"Delivery receipt {receipt.Id} is ready for review.",NotificationType="delivery-receipt"});
+        await StockMind.Services.AdminNotifications.QueueAsync(db, "Delivery receipt signed",
+            $"Delivery receipt {receipt.Id} is ready for review.", "delivery-receipt", ct);
         var sellerIds=lines.Select(i=>i.SellerId).Distinct().ToArray();
         var sellers=await db.SellerProfiles.Where(s=>sellerIds.Contains(s.SellerId)).Select(s=>s.UserId).ToListAsync(ct);
         foreach(var seller in sellers)db.Notifications.Add(new(){UserId=seller,Title="Delivery verified",Body=$"Order {order.OrderNumber} · Delivery verified",NotificationType="seller-delivery"});
@@ -178,8 +177,8 @@ public sealed class DeliveryController(StockMindDb db, DeliveryCryptography cryp
         foreach(var token in tokens){token.TokenUsedAtUtc=DateTime.UtcNow;token.ConsumedAtUtc??=DateTime.UtcNow;}
         HttpContext.Session.Remove(TokenKey(receipt.Id));
         Audit(receipt.Id,"IssueOpened",new{issueId=issue.Id});
-        var admins=await db.Users.Where(u=>u.Role.RoleName=="admin" && u.AccountStatus=="active").Select(u=>u.UserId).ToListAsync(ct);
-        foreach(var id in admins)db.Notifications.Add(new(){UserId=id,Title="Delivery issue",Body=$"Delivery receipt {receipt.Id} needs review.",NotificationType="delivery-receipt"});
+        await StockMind.Services.AdminNotifications.QueueAsync(db, "Delivery issue",
+            $"Delivery receipt {receipt.Id} needs review.", "delivery-receipt", ct);
         await db.SaveChangesAsync(ct);await transaction.CommitAsync(ct);return Back(orderId);
     }
     [Authorize(Roles="admin"),HttpGet]

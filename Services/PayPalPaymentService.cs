@@ -10,7 +10,7 @@ namespace StockMind.Services;
 /// configuration and are never sent to the browser. The browser only receives
 /// the public client id needed by the PayPal JS SDK.
 /// </summary>
-public sealed class PayPalPaymentService(HttpClient client, IConfiguration configuration)
+public sealed partial class PayPalPaymentService(HttpClient client, IConfiguration configuration)
 {
     private const string SandboxBaseUrl = "https://api-m.sandbox.paypal.com/";
     private const string LiveBaseUrl = "https://api-m.paypal.com/";

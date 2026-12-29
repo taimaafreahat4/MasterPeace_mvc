@@ -1986,6 +1986,113 @@ namespace StockMind.Migrations
                     b.ToTable("SellerLocations", (string)null);
                 });
 
+            modelBuilder.Entity("StockMind.Models.Database.SellerPayout", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<string>("BatchId")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime?>("CheckedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("CommissionSnapshot")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<string>("Environment")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("nvarchar(12)");
+
+                    b.Property<string>("ItemId")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<decimal>("JodAmount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<DateTime?>("PaidAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long>("PreparedBy")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("ReceiptEmailSentAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ReceiptEmailState")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<DateTime?>("ReceiptNotifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RecipientEmail")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<decimal?>("SalesSnapshot")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<long>("SellerId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("SentAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long?>("SentBy")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("StatementId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<DateTime?>("TestDay")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BatchId")
+                        .IsUnique()
+                        .HasFilter("[BatchId] IS NOT NULL");
+
+                    b.HasIndex("SellerId");
+
+                    b.HasIndex("StatementId", "Environment")
+                        .IsUnique()
+                        .HasFilter("[TestDay] IS NULL");
+
+                    b.HasIndex("StatementId", "Environment", "TestDay")
+                        .IsUnique()
+                        .HasFilter("[TestDay] IS NOT NULL");
+
+                    b.ToTable("SellerPayouts", "dbo");
+                });
+
             modelBuilder.Entity("StockMind.Models.Database.SellerProductComplement", b =>
                 {
                     b.Property<long>("ComplementId")
@@ -3047,6 +3154,128 @@ namespace StockMind.Migrations
                     b.ToTable("SellerFreePlans", "dbo");
                 });
 
+            modelBuilder.Entity("StockMind.Models.SellerVerificationDocument", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<byte[]>("Content")
+                        .IsRequired()
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<int>("Length")
+                        .HasColumnType("int");
+
+                    b.Property<long>("RequestId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RequestId", "Kind")
+                        .IsUnique();
+
+                    b.ToTable("SellerVerificationDocuments", "dbo");
+                });
+
+            modelBuilder.Entity("StockMind.Models.SellerVerificationRequest", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("ApplicantCapacity")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<bool>("AuthorityChecked")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("BusinessAddress")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
+                    b.Property<bool>("IdentityChecked")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("LegalBusinessName")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("nvarchar(180)");
+
+                    b.Property<bool>("LicenseChecked")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("RegistrationNumber")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<bool>("RegistryChecked")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("RequiresActivityLicense")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ReviewNotes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime?>("ReviewedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long?>("ReviewedByUserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("SellerId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime>("SubmittedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReviewedByUserId");
+
+                    b.HasIndex("SellerId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_SellerVerificationRequests_OneSubmitted")
+                        .HasFilter("[Status] = N'submitted'");
+
+                    b.HasIndex("SellerId", "Id");
+
+                    b.ToTable("SellerVerificationRequests", "dbo", t =>
+                        {
+                            t.HasCheckConstraint("CK_SellerVerificationRequests_Status", "[Status] IN ('submitted','approved','changes_requested','rejected')");
+                        });
+                });
+
             modelBuilder.Entity("StockMind.Models.SubscriptionCheckout", b =>
                 {
                     b.Property<Guid>("CheckoutId")
@@ -3721,6 +3950,21 @@ namespace StockMind.Migrations
                     b.Navigation("Seller");
                 });
 
+            modelBuilder.Entity("StockMind.Models.Database.SellerPayout", b =>
+                {
+                    b.HasOne("StockMind.Models.Database.SellerProfile", null)
+                        .WithMany()
+                        .HasForeignKey("SellerId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("StockMind.Models.Database.MonthlyFinancialStatement", null)
+                        .WithMany()
+                        .HasForeignKey("StatementId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("StockMind.Models.Database.SellerProductComplement", b =>
                 {
                     b.HasOne("StockMind.Models.Database.Product", "ComplementProduct")
@@ -3960,6 +4204,36 @@ namespace StockMind.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("StockMind.Models.SellerVerificationDocument", b =>
+                {
+                    b.HasOne("StockMind.Models.SellerVerificationRequest", "Request")
+                        .WithMany("Documents")
+                        .HasForeignKey("RequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_SellerVerificationDocuments_Request");
+
+                    b.Navigation("Request");
+                });
+
+            modelBuilder.Entity("StockMind.Models.SellerVerificationRequest", b =>
+                {
+                    b.HasOne("StockMind.Models.Database.User", null)
+                        .WithMany()
+                        .HasForeignKey("ReviewedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_SellerVerificationRequests_Reviewer");
+
+                    b.HasOne("StockMind.Models.Database.SellerProfile", "Seller")
+                        .WithMany()
+                        .HasForeignKey("SellerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_SellerVerificationRequests_Seller");
+
+                    b.Navigation("Seller");
+                });
+
             modelBuilder.Entity("StockMind.Models.SubscriptionCheckout", b =>
                 {
                     b.HasOne("StockMind.Models.Database.Subscription", "Subscription")
@@ -4167,105 +4441,11 @@ namespace StockMind.Migrations
 
                     b.Navigation("UserPreference");
                 });
-            modelBuilder.Entity("StockMind.Models.SellerVerificationRequest", b =>
-                {
-                    b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
-                    b.Property<long>("SellerId")
-                        .HasColumnType("bigint");
-                    b.Property<string>("LegalBusinessName")
-                        .IsRequired()
-                        .HasMaxLength(180)
-                        .HasColumnType("nvarchar(180)");
-                    b.Property<string>("RegistrationNumber")
-                        .IsRequired()
-                        .HasMaxLength(80)
-                        .HasColumnType("nvarchar(80)");
-                    b.Property<string>("BusinessAddress")
-                        .IsRequired()
-                        .HasMaxLength(400)
-                        .HasColumnType("nvarchar(400)");
-                    b.Property<string>("ApplicantCapacity")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
-                    b.Property<bool>("RequiresActivityLicense")
-                        .HasColumnType("bit");
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
-                    b.Property<DateTime>("SubmittedAt")
-                        .HasColumnType("datetime2");
-                    b.Property<DateTime?>("ReviewedAt")
-                        .HasColumnType("datetime2");
-                    b.Property<long?>("ReviewedByUserId")
-                        .HasColumnType("bigint");
-                    b.Property<string>("ReviewNotes")
-                        .HasMaxLength(1000)
-                        .HasColumnType("nvarchar(1000)");
-                    b.Property<bool>("RegistryChecked")
-                        .HasColumnType("bit");
-                    b.Property<bool>("IdentityChecked")
-                        .HasColumnType("bit");
-                    b.Property<bool>("AuthorityChecked")
-                        .HasColumnType("bit");
-                    b.Property<bool>("LicenseChecked")
-                        .HasColumnType("bit");
-                    b.HasKey("Id");
-                    b.HasIndex("ReviewedByUserId");
-                    b.HasIndex("SellerId", "Id");
-                    b.HasIndex("SellerId").IsUnique().HasDatabaseName("IX_SellerVerificationRequests_OneSubmitted").HasFilter("[Status] = N'submitted'");
-                    b.ToTable("SellerVerificationRequests", "dbo", t => t.HasCheckConstraint("CK_SellerVerificationRequests_Status", "[Status] IN ('submitted','approved','changes_requested','rejected')"));
-                });
-
-            modelBuilder.Entity("StockMind.Models.SellerVerificationDocument", b =>
-                {
-                    b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
-                    b.Property<long>("RequestId")
-                        .HasColumnType("bigint");
-                    b.Property<string>("Kind")
-                        .IsRequired()
-                        .HasMaxLength(24)
-                        .HasColumnType("nvarchar(24)");
-                    b.Property<string>("FileName")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-                    b.Property<string>("ContentType")
-                        .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("nvarchar(30)");
-                    b.Property<byte[]>("Content")
-                        .IsRequired()
-                        .HasColumnType("varbinary(max)");
-                    b.Property<int>("Length")
-                        .HasColumnType("int");
-                    b.HasKey("Id");
-                    b.HasIndex("RequestId", "Kind").IsUnique();
-                    b.ToTable("SellerVerificationDocuments", "dbo");
-                });
 
             modelBuilder.Entity("StockMind.Models.SellerVerificationRequest", b =>
                 {
-                    b.HasOne("StockMind.Models.Database.SellerProfile", "Seller").WithMany().HasForeignKey("SellerId")
-                        .OnDelete(DeleteBehavior.Restrict).IsRequired().HasConstraintName("FK_SellerVerificationRequests_Seller");
-                    b.HasOne("StockMind.Models.Database.User", null).WithMany().HasForeignKey("ReviewedByUserId")
-                        .OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_SellerVerificationRequests_Reviewer");
-                    b.Navigation("Seller");
+                    b.Navigation("Documents");
                 });
-            modelBuilder.Entity("StockMind.Models.SellerVerificationDocument", b =>
-                {
-                    b.HasOne("StockMind.Models.SellerVerificationRequest", "Request").WithMany("Documents").HasForeignKey("RequestId")
-                        .OnDelete(DeleteBehavior.Cascade).IsRequired().HasConstraintName("FK_SellerVerificationDocuments_Request");
-                    b.Navigation("Request");
-                });
-            modelBuilder.Entity("StockMind.Models.SellerVerificationRequest", b => { b.Navigation("Documents"); });
 #pragma warning restore 612, 618
         }
     }

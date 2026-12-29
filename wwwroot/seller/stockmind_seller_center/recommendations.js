@@ -22,7 +22,8 @@
     }
 
     const time = document.querySelector("[data-scan-time]");
-    if (time) {
+    function updateScanTime() {
+        if (!time) return;
         const value = new Date(time.dateTime);
         if (Number.isFinite(value.getTime())) {
             time.textContent = new Intl.DateTimeFormat(document.documentElement.lang, {
@@ -32,30 +33,16 @@
         }
     }
 
-    const openSection = () => {
-        const target = document.getElementById(window.location.hash.slice(1));
-        if (target instanceof HTMLDetailsElement) target.open = true;
-    };
-    openSection();
-    window.addEventListener("hashchange", openSection);
-    for (const link of document.querySelectorAll("a[href='#product-actions'], a[href='#store-inventory']")) {
-        link.addEventListener("click", () => {
-            document.getElementById(link.hash.slice(1)).open = true;
-        });
-    }
+    updateScanTime();
+    window.addEventListener("stockMindLanguageChanged", updateScanTime);
 
     const bundlePrice = document.querySelector("[data-bundle-price]");
     const bundleDifference = document.querySelector("[data-bundle-difference]");
     if (bundlePrice && bundleDifference) {
         const separateCents = Math.round(Number(bundleDifference.dataset.bundleDifference) * 100);
-        const bundleLocale = document.querySelector("[data-bundle-review]")?.dataset.locale || document.documentElement.lang || "en";
-        const arabic = bundleLocale.startsWith("ar");
-        const format = new Intl.NumberFormat(bundleLocale, {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2
-        });
-
         function updateBundleDifference() {
+            const arabic = document.documentElement.lang === "ar";
+            const format = new Intl.NumberFormat(arabic ? "ar-JO" : "en-JO", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
             const row = bundleDifference.parentElement;
             if (!bundlePrice.validity.valid || !Number.isFinite(bundlePrice.valueAsNumber)) {
                 bundleDifference.textContent = "—";
@@ -71,6 +58,7 @@
         }
 
         bundlePrice.addEventListener("input", updateBundleDifference);
+        window.addEventListener("stockMindLanguageChanged", updateBundleDifference);
         updateBundleDifference();
     }
 
@@ -78,10 +66,8 @@
     if (review) {
         const quantity = review.querySelector("[data-bundle-quantity]");
         const price = review.querySelector("[data-bundle-price]");
-        const money = new Intl.NumberFormat(review.dataset.locale, {
-            style: "currency", currency: "JOD", minimumFractionDigits: 2, maximumFractionDigits: 2
-        });
         function updateBundleSummary() {
+            const money = new Intl.NumberFormat(document.documentElement.lang === "ar" ? "ar-JO" : "en-JO", { style: "currency", currency: "JOD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
             const count = quantity.validity.valid && Number.isInteger(quantity.valueAsNumber) ? quantity.valueAsNumber : null;
             const amount = price.validity.valid && Number.isFinite(price.valueAsNumber) ? price.valueAsNumber : null;
             review.querySelector("[data-bundle-quantity-summary]").textContent = count ?? "—";
@@ -93,6 +79,7 @@
         quantity.addEventListener("input", updateBundleSummary);
         price.addEventListener("input", updateBundleSummary);
         window.addEventListener("pageshow", updateBundleSummary);
+        window.addEventListener("stockMindLanguageChanged", updateBundleSummary);
         updateBundleSummary();
     }
 

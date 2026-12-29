@@ -1,0 +1,87 @@
+@using StockMind.Models.Database
+@model IReadOnlyList<Order>
+@{
+    Layout = "_AdminWorkspace";
+    ViewData["Title"] = "Orders";
+    var orders = Model ?? Array.Empty<Order>();
+    var awaitingEstimate = orders.Count(order => order.OrderStatus == "processing"
+        && order.EstimatedDeliveryAt is null
+        && order.Shipments.Any(shipment => shipment.ShipmentStatus == "processing"));
+    var inProgress = orders.Count(order => order.OrderStatus is "processing" or "shipped");
+    var delivered = orders.Count(order => order.OrderStatus == "delivered");
+}
+
+<div class="ws-page orders-workspace">
+    <header class="ws-heading">
+        <div>
+            <span class="ws-eyebrow">ORDER OPERATIONS</span>
+            <h1>Orders</h1>
+            
+        </div>
+        <div class="ws-actions">
+            <a class="ws-button secondary" asp-action="AdminList" asp-route-pdf="true"  data-pdf-search="orders" download><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Download PDF</a>
+        </div>
+    </header>
+
+    <section class="ws-filters" aria-label="Filter orders">
+        <label>
+            Search orders
+            <input class="ws-search" type="search" data-workspace-search placeholder="Order, buyer, seller or status…" aria-label="Search orders">
+        </label>
+        <label>
+            Order status
+            <select data-workspace-filter aria-label="Filter by order status">
+                <option value="all">All orders</option>
+                <option value="pending">Pending</option>
+                <option value="processing">Processing</option>
+                <option value="shipped">Shipped</option>
+                <option value="completed">Delivered</option>
+                <option value="cancelled">Cancelled</option>
+            </select>
+        </label>
+    </section>
+
+    <section class="ws-kpis" aria-label="Order totals">
+        <article class="ws-kpi">
+            <div class="ws-kpi-top"><span>Total orders</span><i class="bi bi-cart3 ws-icon" aria-hidden="true"></i></div>
+            <strong data-order-stat="total">@orders.Count.ToString("N0")</strong>
+            <p>Orders in the current list</p>
+        </article>
+        <article class="ws-kpi">
+            <div class="ws-kpi-top"><span>Awaiting estimate</span><i class="bi bi-clock ws-icon" aria-hidden="true"></i></div>
+            <strong data-order-stat="delivery-pending">@awaitingEstimate.ToString("N0")</strong>
+            <p>Need a delivery window</p>
+        </article>
+        <article class="ws-kpi">
+            <div class="ws-kpi-top"><span>In progress</span><i class="bi bi-truck ws-icon" aria-hidden="true"></i></div>
+            <strong data-order-stat="in-progress">@inProgress.ToString("N0")</strong>
+            <p>Processing or shipped</p>
+        </article>
+        <article class="ws-kpi">
+            <div class="ws-kpi-top"><span>Delivered</span><i class="bi bi-check-circle ws-icon" aria-hidden="true"></i></div>
+            <strong data-order-stat="delivered">@delivered.ToString("N0")</strong>
+            <p>Completed deliveries</p>
+        </article>
+    </section>
+
+    <section class="ws-panel">
+        <header class="ws-panel-header">
+            <div><h2>All orders</h2></div>
+            <span class="ws-table-count" data-ws-count data-ws-count-label="orders">@orders.Count orders</span>
+        </header>
+        <div class="ws-table-wrap">
+            <table class="ws-table">
+                <thead>
+                    <tr><th>Order</th><th>Buyer</th><th>Seller / store</th><th class="ws-money">Amount</th><th>Date</th><th>Status</th><th>Action</th></tr>
+                </thead>
+                <tbody id="ordersTable" data-workspace-rows data-order-refresh="@Url.Action("AdminList", "Orders", new { rowsOnly = true })">
+                    @await Html.PartialAsync("_AdminOrderRows", orders)
+                </tbody>
+            </table>
+            <p class="ws-empty" data-ws-empty hidden="@(orders.Count > 0)"><i class="bi bi-bag" aria-hidden="true"></i>No orders match these filters.</p>
+        </div>
+    </section>
+</div>
+
+<script src="~/admin/components/mvc-table-filter.js" asp-append-version="true" defer></script>
+<script src="~/orders/order-refresh.js" asp-append-version="true" defer></script>

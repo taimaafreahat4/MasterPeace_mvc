@@ -1,6 +1,7 @@
 const search = document.querySelector("[data-workspace-search]");
 const filter = document.querySelector("[data-workspace-filter]");
 const tableBody = document.querySelector("[data-workspace-rows]");
+if (search && filter && tableBody) {
 function showMatchingRows() {
     const rows = [...tableBody.querySelectorAll("tr")];
     const query = search.value.trim().toLowerCase();
@@ -11,6 +12,10 @@ function showMatchingRows() {
     }
     const selected = filter.options[filter.selectedIndex]?.text || "All Orders";
     const visible = rows.filter(row => !row.hidden).length;
+    const count = document.querySelector("[data-ws-count]");
+    if (count) count.textContent = `${visible.toLocaleString()} ${count.dataset.wsCountLabel || "results"}`;
+    const empty = document.querySelector("[data-ws-empty]");
+    if (empty) empty.hidden = visible !== 0;
     const printedAt = new Date().toLocaleString();
     const meta = document.getElementById("orders-print-meta");
     if (meta) meta.textContent = `${selected} · ${visible} orders · Generated ${printedAt}`;
@@ -30,3 +35,4 @@ tableBody.addEventListener("workspaceRowsUpdated", () => {
     }
 });
 showMatchingRows();
+}

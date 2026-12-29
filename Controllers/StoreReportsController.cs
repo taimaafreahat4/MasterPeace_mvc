@@ -12,10 +12,12 @@ namespace StockMind.Controllers;
 [Authorize(Roles = "admin")]
 public sealed class StoreReportsController(StockMindDb db, BusinessCalendar calendar, CommissionAccountingService accounting) : StockController
 {
-    public async Task<IActionResult> Index(DateTime? from, DateTime? to, string? orderStatus)
+    public async Task<IActionResult> Index(DateTime? from, DateTime? to, string? orderStatus, bool pdf = false, string? q = null)
     {
         var filters = Resolve(from, to, orderStatus);
-        return View(await BuildReportAsync(filters));
+        var report = await BuildReportAsync(filters);
+        if (pdf) return File(StockMind.Services.AdminReportPdf.Stores(report, q), "application/pdf", $"stockmind-sales-{filters.From:yyyy-MM-dd}-{filters.To:yyyy-MM-dd}.pdf");
+        return View(report);
     }
 
     [HttpGet]
@@ -63,7 +65,7 @@ public sealed class StoreReportsController(StockMindDb db, BusinessCalendar cale
         return page;
     }
 
-    public async Task<IActionResult> Store(long id, DateTime? from, DateTime? to, string? orderStatus)
+    public async Task<IActionResult> Store(long id, DateTime? from, DateTime? to, string? orderStatus, string? q = null)
     {
         var store = await db.SellerProfiles.AsNoTracking().Include(s => s.User)
             .SingleOrDefaultAsync(s => s.SellerId == id);
@@ -125,7 +127,7 @@ public sealed class StoreReportsController(StockMindDb db, BusinessCalendar cale
             entries.Sum(x => x.GrossProductSales), sales, commission, entries.Sum(x => x.SellerEarnings),
             statements.Sum(x => x.OutstandingAmount), aiRevenue, productPerformance, orderPerformance,
             entries, statements, settlementRows, commissionPayments, monthly);
-        return View("Store", model);
+        return File(StockMind.Services.AdminReportPdf.Store(model, q), "application/pdf", $"stockmind-store-{id}-{filters.From:yyyy-MM-dd}-{filters.To:yyyy-MM-dd}.pdf");
     }
 
     public async Task<IActionResult> Statement(long id)
@@ -137,7 +139,8 @@ public sealed class StoreReportsController(StockMindDb db, BusinessCalendar cale
             .OrderBy(x => x.EligibilityAt).ToListAsync();
         var receipts = await db.SettlementReceipts.AsNoTracking().Where(x => x.StatementId == id)
             .OrderByDescending(x => x.RecordedAt).ToListAsync();
-        return View("Statement", new StatementDetail(statement, entries, receipts));
+        var model = new StatementDetail(statement, entries, receipts);
+        return File(StockMind.Services.AdminReportPdf.Statement(model), "application/pdf", $"stockmind-statement-{id}-{statement.StatementMonth:yyyy-MM}.pdf");
     }
 
     [HttpPost]

@@ -55,7 +55,8 @@
       const link = document.createElement("a");
       link.className = "report-link";
       link.href = `/StoreReports/Store/${encodeURIComponent(store.sellerId)}?${query}`;
-      link.textContent = document.documentElement.lang === "ar" ? "عرض التقرير" : "View report";
+      link.download = "";
+      link.textContent = document.documentElement.lang === "ar" ? "تنزيل PDF" : "Download PDF";
       actionCell.append(link);
       tr.append(actionCell);
       return tr;

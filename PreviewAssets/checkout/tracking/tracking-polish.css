@@ -22,6 +22,33 @@
 }
 .tracking-action-content .delivery-message:empty { display: none; }
 .tracking-action-content .feedback-submitted { color: #106a4c; }
+.receipt-cta {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin: -12px 0 14px;
+    padding: 16px 19px;
+    border: 1px solid #d8cbfa;
+    border-radius: 17px;
+    background: linear-gradient(110deg, #f1ebff, #fff 76%);
+    box-shadow: 0 9px 24px rgba(58, 39, 112, .07);
+}
+.receipt-cta__icon {
+    display: grid;
+    flex: 0 0 42px;
+    width: 42px;
+    height: 42px;
+    place-items: center;
+    border-radius: 13px;
+    background: #e8ddff;
+    color: #6332cc;
+    font-size: 1.15rem;
+}
+.receipt-cta__copy { min-width: 0; flex: 1; }
+.receipt-cta__copy > strong { display: block; color: #172443; font-size: 1rem; }
+.receipt-cta__copy p { margin: 4px 0 0; color: var(--track-muted); font-size: .88rem; line-height: 1.5; }
+.receipt-payment-status { display: inline-flex; align-items: center; gap: 5px; margin-top: 7px; color: #13845d; font-size: .8rem; font-weight: 750; }
+.receipt-cta .tracking-primary-button { flex: 0 0 auto; }
 
 .tracking-primary-button {
     display: inline-flex;
@@ -111,4 +138,9 @@
     .timeline-step { --track-step-size: 39px; font-size: .74rem; }
     .timeline-step .circle { border-radius: 11px; font-size: 1rem; }
     .tracking-action-content { gap: 10px; }
+}
+@media (max-width: 640px) {
+    .receipt-cta { align-items: flex-start; flex-wrap: wrap; margin-top: -8px; padding: 14px; }
+    .receipt-cta__copy { flex-basis: calc(100% - 58px); }
+    .receipt-cta .tracking-primary-button { width: 100%; }
 }

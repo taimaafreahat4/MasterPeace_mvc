@@ -13,15 +13,13 @@
     function readMode() {
         try {
             const value = localStorage.getItem(storageKey);
-            return modes.has(value) ? value : "system";
-        } catch {
-            return "system";
-        }
+            if (modes.has(value)) return value;
+        } catch { /* Use the preference cookie when storage is unavailable. */ }
+        return document.cookie.match(/(?:^|;\s*)stockMindTheme=(system|light|dark)(?:;|$)/)?.[1] || "system";
     }
 
     function language() {
-        try { return localStorage.getItem("stockMindLanguage") === "ar" ? "ar" : "en"; }
-        catch { return "en"; }
+        return document.documentElement.lang === "ar" ? "ar" : "en";
     }
 
     function isDark() {
@@ -42,6 +40,7 @@
 
     function apply(mode) {
         currentMode = modes.has(mode) ? mode : "system";
+        document.cookie = "stockMindTheme=" + currentMode + "; Path=/; Max-Age=31536000; SameSite=Lax" + (location.protocol === "https:" ? "; Secure" : "");
         const dark = isDark();
         const root = document.documentElement;
         root.dataset.themeMode = currentMode;

@@ -95,6 +95,8 @@ public sealed class HomeController(StockMindDb db) : StockController
             DisplayName = form.Name, ContactEmail = form.Email, Category = form.Category, ApprovalStatus = "pending"
         };
         db.SiteFeedbacks.Add(feedback);
+        await StockMind.Services.AdminNotifications.QueueAsync(db, "New feedback to review",
+            $"Feedback from {feedback.DisplayName} is waiting for review.", "feedback-review");
         await db.SaveChangesAsync();
         TempData["FeedbackReceived"] = true;
         return RedirectToAction(nameof(Feedback));
@@ -114,6 +116,8 @@ public sealed class HomeController(StockMindDb db) : StockController
 
         db.SupportTickets.Add(new() { UserId = signedIn ? UserId : null, GuestEmail = signedIn ? null : email,
             Subject = subject!.Trim(), Message = message!.Trim(), TicketStatus = "open" });
+        await StockMind.Services.AdminNotifications.QueueAsync(db, "New contact message",
+            $"{(string.IsNullOrWhiteSpace(name) ? email ?? "A customer" : name.Trim())}: {subject!.Trim()}", "contact-message");
         await db.SaveChangesAsync();
         TempData["ContactReceived"] = true;
         return RedirectToAction(nameof(Contact));

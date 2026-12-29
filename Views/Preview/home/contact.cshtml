@@ -11,7 +11,7 @@
   <title>Contact | Stock Mind</title>
   <link rel="stylesheet" href="@Asset("../components/navbar.css", "components/navbar.css")">
   <link rel="stylesheet" href="@Asset("../components/footer.css?v=transparent-logo-2", "components/footer.css?v=transparent-logo-2")">
-  <link rel="stylesheet" href="@Asset("contact.css?v=clipboard-1", "home/contact.css?v=clipboard-1")">
+  <link rel="stylesheet" href="@Asset("contact.css?v=contact-hero-2", "home/contact.css?v=contact-hero-2")">
 </head>
 <body class="contact-page contact-compose">
   <div id="navbar-container"></div>
@@ -32,7 +32,7 @@
             @if (database) { @Html.AntiForgeryToken() }
             <div class="contact-fields">
               <label>Full name<input name="name" value="@ViewData.ModelState["name"]?.AttemptedValue" dir="auto" autocomplete="name" required maxlength="100" placeholder="Your name"></label>
-              <label>Email address<input name="email" value="@ViewData.ModelState["email"]?.AttemptedValue" type="email" autocomplete="email" required maxlength="254" placeholder="you@@example.com"></label>
+              <label>Email address<input name="email" value="@ViewData.ModelState["email"]?.AttemptedValue" type="email" autocomplete="email" required maxlength="254" placeholder="Your email address"></label>
             </div>
             <label>Subject<input name="subject" value="@ViewData.ModelState["subject"]?.AttemptedValue" dir="auto" required maxlength="140" placeholder="What can we help with?"></label>
             <label>

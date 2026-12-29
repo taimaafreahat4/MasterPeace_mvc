@@ -76,8 +76,7 @@ public sealed class AdminController(
             await db.Orders.AsNoTracking().OrderByDescending(o => o.CreatedAt).Take(5).ToListAsync(), finance));
     }
 
-    public async Task<IActionResult> Sellers() => View("~/Views/Preview/admin/sellers/sellers.cshtml", await db.SellerProfiles.Include(s => s.User).Include(s => s.Products).Include(s => s.OrderItems).ThenInclude(item => item.Order).AsSplitQuery()
-        .OrderBy(s => s.VerificationStatus == "pending" ? 0 : 1).ThenByDescending(s => s.CreatedAt).Take(200).ToListAsync());
+    public IActionResult Sellers() => RedirectToAction(nameof(Users), new { role = "seller" });
 
     public async Task<IActionResult> Products(string? q, string approval = "all")
     {
@@ -102,8 +101,7 @@ public sealed class AdminController(
             products = products.Where(p => p.ApprovalStatus == approval);
         ViewBag.Feedback = await db.SiteFeedbacks.AsNoTracking().OrderByDescending(row => row.SubmittedAt).Take(100).ToListAsync();
         ViewBag.Reviews = await db.Reviews.AsNoTracking().Include(row => row.OrderItem).OrderByDescending(row => row.CreatedAt).Take(100).ToListAsync();
-        return View("~/Views/Preview/admin/products/products.cshtml",
-            await products.OrderBy(p => p.ApprovalStatus != "pending").ThenByDescending(p => p.CreatedAt).Take(200).ToListAsync());
+        return View(await products.OrderBy(p => p.ApprovalStatus != "pending").ThenByDescending(p => p.CreatedAt).Take(200).ToListAsync());
     }
 
     private async Task LoadModerationTotals()
@@ -184,11 +182,15 @@ public sealed class AdminController(
             Body = notificationBody.Length > 1000 ? notificationBody[..1000] : notificationBody, NotificationType = "product" });
     }
 
-    public async Task<IActionResult> Users() => View("~/Views/Preview/admin/users/users.cshtml", await db.Users.Include(u => u.Role).Include(u => u.SellerProfile)
-        .OrderByDescending(u => u.CreatedAt).Take(200).ToListAsync());
+    public async Task<IActionResult> Users(string? role = null)
+    {
+        ViewBag.UserRole = role is "buyer" or "seller" ? role : "all";
+        return View(await db.Users.AsNoTracking().Where(u => u.Role.RoleName == "buyer" || u.Role.RoleName == "seller")
+            .Include(u => u.Role).Include(u => u.SellerProfile).OrderByDescending(u => u.CreatedAt).Take(500).ToListAsync());
+    }
 
     [HttpPost]
-    public async Task<IActionResult> UserStatus(long id, bool active)
+    public async Task<IActionResult> UserStatus(long id, bool active, string? role = null)
     {
         var member = await db.Users.SingleOrDefaultAsync(u => u.UserId == id && u.Role.RoleName != "admin");
         if (member is null) return NotFound();
@@ -196,7 +198,7 @@ public sealed class AdminController(
         member.UpdatedAt = DateTime.UtcNow;
         db.AuditLogs.Add(new() { ActorUserId = UserId, EntityId = id.ToString(), EntityName = "Users", ActionName = member.AccountStatus });
         await db.SaveChangesAsync();
-        return RedirectToAction(nameof(Users));
+        return RedirectToAction(nameof(Users), new { role = role is "buyer" or "seller" ? role : null });
     }
 
     [HttpPost]
@@ -415,8 +417,7 @@ public sealed class AdminController(
         ViewBag.EmailSettingsStatus = TempData["EmailSettingsStatus"];
         ViewBag.EmailSettingsError = TempData["EmailSettingsError"]
             ?? await emailSender.GetConfigurationIssueAsync(HttpContext.RequestAborted);
-        return View(await db.SiteSettings.Where(setting => !setting.SettingKey.StartsWith("email.smtp."))
-            .OrderBy(setting => setting.SettingKey).ToListAsync());
+        return View();
     }
 
     [HttpPost, EnableRateLimiting("account"), RequestSizeLimit(65536)]
@@ -473,8 +474,7 @@ public sealed class AdminController(
         {
             ViewBag.EmailDelivery = form;
             ViewBag.EmailSettingsStatus = null;
-            return View("Settings", await db.SiteSettings.Where(setting => !setting.SettingKey.StartsWith("email.smtp."))
-                .OrderBy(setting => setting.SettingKey).ToListAsync());
+            return View("Settings");
         }
 
         var values = new Dictionary<string, string?>
@@ -559,20 +559,6 @@ public sealed class AdminController(
             PasswordConfigured = values.TryGetValue("email.smtp.password.protected", out var protectedPassword)
                 && !string.IsNullOrWhiteSpace(protectedPassword) || !string.IsNullOrWhiteSpace(configuration["Smtp:Password"])
         };
-    }
-
-    [HttpPost]
-    public async Task<IActionResult> Settings(string? key, string? value)
-    {
-        if (string.IsNullOrWhiteSpace(key) || key.Length > 100 || value?.Length > 2000) return BadRequest();
-        if (key.Trim().StartsWith("email.smtp.", StringComparison.OrdinalIgnoreCase)) return BadRequest();
-        var setting = await db.SiteSettings.FindAsync(key);
-        if (setting is null) return NotFound();
-        setting.SettingValue = value;
-        setting.UpdatedByUserId = UserId;
-        setting.UpdatedAt = DateTime.UtcNow;
-        await db.SaveChangesAsync();
-        return RedirectToAction(nameof(Settings));
     }
 }
 

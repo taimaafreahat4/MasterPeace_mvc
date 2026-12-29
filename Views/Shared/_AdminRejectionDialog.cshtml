@@ -1,5 +1,5 @@
 @{ var ar = Context.Request.Cookies["stockMindLanguage"] == "ar"; }
-<dialog id="adminRejectionDialog" class="admin-rejection-dialog" dir="@(ar ? "rtl" : "ltr")" aria-labelledby="rejectionTitle">
+<dialog id="adminRejectionDialog" class="admin-rejection-dialog" data-language-direction dir="@(ar ? "rtl" : "ltr")" aria-labelledby="rejectionTitle">
     <form id="adminRejectionReasonForm">
         <div class="rejection-icon" aria-hidden="true">×</div>
         <h2 id="rejectionTitle">@(ar ? "رفض المنتج" : "Reject product")</h2>

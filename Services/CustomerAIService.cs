@@ -293,7 +293,16 @@ public sealed partial class CustomerAIService(StockMindDb db, CustomerChatClient
         else if (image is not null && searchCatalog)
         {
             var photo = $"data:{image.MimeType};base64,{Convert.ToBase64String(image.Bytes)}";
-            var visual = await AnalyzeImageAsync(text, photo, categoryDirectory, arabic, cancellationToken);
+            CustomerVisualQuery visual;
+            var visualUnavailable = false;
+            try { visual = await AnalyzeImageAsync(text, photo, categoryDirectory, arabic, cancellationToken); }
+            catch (Exception ex) when (!cancellationToken.IsCancellationRequested
+                && ex is HttpRequestException or InvalidOperationException or OperationCanceledException)
+            {
+                visualUnavailable = true;
+                visual = new CustomerVisualQuery("", null, [],
+                    CustomerProductSearchService.KnownProducts(text, false).SelectMany(g => g.Terms).ToArray(), [text], []);
+            }
             found = await products.SearchAsync(text, visual, photo, categoryDirectory, ExtractMaxPrice(text),
                 settings.VisualSearch.MaxProductResults, cancellationToken);
             relatedCategories = categoryDirectory.Where(c => visual.CategoryIds?.Contains(c.Id) == true
@@ -304,6 +313,9 @@ public sealed partial class CustomerAIService(StockMindDb db, CustomerChatClient
                 : found.Count > 0
                     ? (arabic ? "هاي أقرب العروض المتاحة في StockMind. افتحي البطاقة للتفاصيل والسعر والإضافة للسلة."
                         : "These are the closest available StockMind listings. Open a card to view the price, details and cart options.")
+                    : visualUnavailable
+                        ? (arabic ? "تعذّر تحليل الصورة حاليًا. اكتبي اسم المنتج أو وصفه، وببحث عنه في العروض المتاحة."
+                            : "Image analysis is temporarily unavailable. Enter the product name or description to search available listings.")
                     : (arabic ? "بحثت في عروض StockMind المتاحة وما لقيت تطابق قريب للصورة."
                         : "I searched the available StockMind listings and didn’t find a close match for this image.");
             responseText = matchNote;

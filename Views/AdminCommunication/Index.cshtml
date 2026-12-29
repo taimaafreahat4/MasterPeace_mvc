@@ -4,7 +4,7 @@
  var sellers = ViewBag.Sellers as IEnumerable<dynamic> ?? Array.Empty<dynamic>();
  var categories = ViewBag.Categories as string[] ?? Array.Empty<string>();
 }
-<header class="page-header"><div><span class="admin-page-eyebrow">ADMIN · SELLER SUPPORT</span><h1>Seller communications</h1><p>Persistent conversations for store operations, commissions and clarifications.</p></div><div class="admin-profile"><span class="admin-avatar">SM</span><span>Administrator</span></div></header>
+<header class="page-header"><div><span class="admin-page-eyebrow">ADMIN · SELLER SUPPORT</span><h1>Seller communications</h1></div><div class="admin-profile"><span class="admin-avatar">SM</span><span>Administrator</span></div></header>
 <section class="communication-grid">
  <form class="communication-card communication-start" asp-action="Start" method="post">
   <span class="toolbar-eyebrow">NEW CONVERSATION</span><h2>Contact a seller</h2>

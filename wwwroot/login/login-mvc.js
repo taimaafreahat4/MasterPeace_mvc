@@ -1,3 +1,10 @@
+// Register before optional scene effects so they cannot prevent skipping.
+document.getElementById("skipBtn")?.addEventListener("click", () => {
+    document.body.classList.add("done", "skipped");
+    if (window.stockMindFinishIntro) window.stockMindFinishIntro(true);
+    else document.getElementById("email")?.focus({ preventScroll: true });
+});
+
 /* =====================================================
    STOCK MIND — LOGIN
    Roles on the page: Buyer / Seller

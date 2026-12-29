@@ -177,6 +177,7 @@ html.stockmind-home, html.stockmind-home body { background: linear-gradient(#071
 html.stockmind-home.warehouse-in-view #navbar-container .stockmind-nav { background: #07112b; }
 
 /* Scroll-driven floor panels */
+.stock-intel.floor-panel-visible .copy { opacity: 0; visibility: hidden; transition: none; }
 .stock-intel .intel-floor-panel {
     --panel-accent: #d7bcff;
     --panel-opacity: 0;
@@ -208,7 +209,6 @@ html.stockmind-home.warehouse-in-view #navbar-container .stockmind-nav { backgro
     .stock-intel .intel-floor-panel h2 { margin-bottom: 8px; }
     .stock-intel .intel-floor-grid li { padding: 6px; }
     .stock-intel .intel-floor-grid p { font-size: 11px; }
-    .stock-intel.floor-panel-visible .copy { opacity: 0; }
 }
 @media (min-width: 761px) and (max-height: 550px) {
     .stock-intel .intel-floor-panel { top: 48px; padding: 11px; }

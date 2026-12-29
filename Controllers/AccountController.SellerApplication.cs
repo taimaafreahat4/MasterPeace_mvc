@@ -45,6 +45,8 @@ public sealed partial class AccountController
         profile.VerificationStatus = "pending";
         db.AuditLogs.Add(new() { ActorUserId = member.UserId, EntityName = "SellerProfile", EntityId = profile.SellerId.ToString(),
             ActionName = "verification-submitted", CreatedAt = DateTime.UtcNow });
+        await StockMind.Services.AdminNotifications.QueueAsync(db, "Seller application resubmitted",
+            $"{member.FullName} ({member.Email}) submitted updated verification documents.", "seller-application", ct);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
         return RedirectToAction(nameof(SellerApplication));

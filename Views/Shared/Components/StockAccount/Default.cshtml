@@ -45,7 +45,10 @@ else
             {
                 <a asp-controller="Invoices" asp-action="Index"><i class="fa-solid fa-receipt" aria-hidden="true"></i> <span data-i18n="Invoices">Invoices</span></a>
             }
-            <a asp-controller="Settings" asp-action="Index"><i class="fa-solid fa-gear"></i> Settings</a>
+            @if (!User.IsInRole("admin"))
+            {
+                <a asp-controller="Settings" asp-action="Index"><i class="fa-solid fa-gear"></i> Settings</a>
+            }
             <form asp-controller="Account" asp-action="Logout" method="post"><button type="submit"><i class="fa-solid fa-arrow-right-from-bracket"></i> Log Out</button></form>
         </div>
     </details>

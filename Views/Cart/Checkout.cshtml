@@ -39,7 +39,7 @@
     <div class="checkout-layout">
       <form id="checkoutForm" class="checkout-form delivery-card" asp-action="Checkout" method="post">
         <section class="checkout-panel">
-          <div class="panel-heading"><span class="step">01</span><div><h2>Delivery information</h2><p>We’ll use these details for this order.</p></div></div>
+          <div class="panel-heading"><span class="step">01</span><div><h2>Delivery information</h2></div></div>
           <div class="form-grid">
             <label class="full">Full name<input id="fullName" asp-for="Name" autocomplete="name" required minlength="2" maxlength="90" placeholder="Enter your full name"></label>
             <label>Email address<input type="email" value="@ViewBag.BuyerEmail" disabled></label>

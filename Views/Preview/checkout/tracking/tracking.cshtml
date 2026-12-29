@@ -4,6 +4,10 @@
     Layout = null;
     var orderState = Model?.OrderStatus;
     var invoiceId = ViewData["PaidOrderInvoiceId"] as long?;
+    var canConfirmReceipt = Model is not null
+        && (User.IsInRole("buyer") || User.IsInRole("seller"))
+        && Model.BuyerId == long.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)!.Value)
+        && (Model.OrderStatus is "delivered" or "shipped" or "out_for_delivery");
     string Asset(string relative, string path) => Model is null ? relative : Url.Content("~/github-assets/" + path);
 }
 <!DOCTYPE html>
@@ -31,17 +35,37 @@
     </div>
 
     <main class="tracking-page">
-        @if(Model is not null && (User.IsInRole("buyer") || User.IsInRole("seller")) && Model.BuyerId==long.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)!.Value)
-            && Model.OrderStatus is "delivered" or "shipped" or "out_for_delivery"){
+        @if (Model is not null && (canConfirmReceipt || invoiceId is long))
+        {
             <section class="receipt-cta">
                 <div class="receipt-cta__icon" aria-hidden="true"><i class="bi bi-patch-check"></i></div>
-                <div><strong>Confirm your delivery</strong><p>Review your order and sign securely after receiving it.</p></div>
-                <a class="tracking-primary-button" data-delivery-popup href="@Url.Action("Confirm", "Delivery", new { orderId = Model.OrderId })" data-popup-url="@Url.Action("Confirm", "Delivery", new { orderId = Model.OrderId, popup = "true" })">Confirm receipt · تأكيد الاستلام</a>
+                <div class="receipt-cta__copy">
+                    <strong>@(canConfirmReceipt ? "Confirm your delivery" : "Payment confirmed")</strong>
+                    @if (canConfirmReceipt)
+                    {
+                        <p>Review your order and sign securely after receiving it.</p>
+                    }
+                    else
+                    {
+                        <p>Your payment was received successfully.</p>
+                    }
+                    @if (invoiceId is long)
+                    {
+                        <span class="receipt-payment-status"><i class="bi bi-check2-circle" aria-hidden="true"></i> Payment confirmed</span>
+                    }
+                </div>
+                @if (canConfirmReceipt)
+                {
+                    <a class="tracking-primary-button" data-delivery-popup href="@Url.Action("Confirm", "Delivery", new { orderId = Model.OrderId })" data-popup-url="@Url.Action("Confirm", "Delivery", new { orderId = Model.OrderId, popup = "true" })">Confirm receipt · تأكيد الاستلام</a>
+                }
             </section>
-            <dialog class="receipt-dialog" id="receipt-dialog" aria-labelledby="receipt-dialog-title">
+            @if (canConfirmReceipt)
+            {
+                <dialog class="receipt-dialog" id="receipt-dialog" aria-labelledby="receipt-dialog-title">
                 <header class="receipt-dialog__header"><div><span>STOCKMIND</span><h2 id="receipt-dialog-title">Confirm receipt · تأكيد الاستلام</h2></div><button type="button" data-close-delivery aria-label="Close · إغلاق">×</button></header>
                 <iframe title="Confirm delivery · تأكيد الاستلام" data-delivery-frame></iframe>
-            </dialog>
+                </dialog>
+            }
         }
         <a href="../../category/category.html" class="tracking-back" id="trackingBack">
             <i class="bi bi-arrow-left" aria-hidden="true"></i>
@@ -49,13 +73,6 @@
         </a>
 
         <div data-order-refresh="@(Model is null || orderState is "delivered" or "cancelled" ? null : Url.Action("Track", "Orders", new { id = Model.OrderId, shipmentOnly = true }))">
-            @if (invoiceId is long paymentId)
-            {
-                <div class="tracking-payment-success" role="status">
-                    <span class="tracking-payment-success-icon"><i class="bi bi-check2" aria-hidden="true"></i></span>
-                    <div><strong>Payment confirmed</strong><a href="@Url.Action("Details", "Invoices", new { id = paymentId })">View invoice</a></div>
-                </div>
-            }
             @await Html.PartialAsync("~/Views/Preview/checkout/tracking/_ShipmentTracking.cshtml", Model)
         </div>
 

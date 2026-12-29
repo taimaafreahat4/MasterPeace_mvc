@@ -1,6 +1,6 @@
 @model IEnumerable<Payment>
 @{ ViewData["Title"] = "Subscription payments"; }
-<h1>Subscription payments</h1><partial name="_Nav" />
+<h1>Subscription payments</h1>
 <div class="table-wrap"><table><thead><tr><th>Seller</th><th>Plan</th><th>Amount</th><th>Status</th></tr></thead><tbody>
 @foreach (var item in Model)
 {

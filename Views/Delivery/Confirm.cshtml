@@ -16,7 +16,7 @@
         _=>en};
 }
 @section Styles {<link rel="stylesheet" href="~/css/delivery-ui.css" asp-append-version="true">}
-<div class="delivery-page" dir="@(ar?"rtl":"ltr")">
+<div class="delivery-page" data-language-direction dir="@(ar?"rtl":"ltr")">
     <header class="delivery-hero"><p>StockMind</p><h1>@T("Confirm receipt of your order","تأكيد استلام طلبك")</h1><p>@T("Review your items, verify your email and sign when everything arrives.","راجع المنتجات، تحقق من إيميلك ووقّع لما تستلم الطلب كامل.")</p></header>
     <ol class="delivery-steps"><li>@T("1 · Review","1 · مراجعة")</li><li>@T("2 · Verify email","2 · تحقق بالإيميل")</li><li>@T("3 · Sign","3 · توقيع")</li><li>@T("4 · Done","4 · تم")</li></ol>
     @if(TempData["DeliveryMessage"] is string message){<p class="delivery-note" role="status">@Message(message)</p>}

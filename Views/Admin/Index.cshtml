@@ -13,7 +13,7 @@
 <body class="admin-dashboard-page admin-theme">
   <partial name="_OriginalAdminSidebar" />
   <main class="dashboard">
-    <header class="top-header"><div><span class="admin-page-eyebrow">ADMIN WORKSPACE</span><h1>Operations overview</h1><p>Review activity and keep the Stock Mind marketplace trustworthy.</p></div><div class="admin-profile"><span class="admin-avatar">SM</span><span>Administrator</span></div></header>
+    <header class="top-header"><div><span class="admin-page-eyebrow">ADMIN WORKSPACE</span><h1>Operations overview</h1></div><div class="admin-profile"><span class="admin-avatar">SM</span><span>Administrator</span></div></header>
     <section class="stats" aria-label="Marketplace operations">
       <a class="card" href="/Admin/Products"><span class="card-icon is-amber"><i class="bi bi-hourglass-split" aria-hidden="true"></i></span><span><strong id="pendingProductCount">@Model.PendingProducts</strong><small>Products to review</small></span><b><i class="bi bi-arrow-up-right" aria-hidden="true"></i></b></a>
       <a class="card" href="/Admin/Products"><span class="card-icon is-green"><i class="bi bi-check2-circle" aria-hidden="true"></i></span><span><strong id="approvedProductCount">@Model.ApprovedProducts</strong><small>Approved seller products</small></span><b><i class="bi bi-arrow-up-right" aria-hidden="true"></i></b></a>
@@ -46,7 +46,7 @@
         <div class="dashboard-empty" id="ordersEmpty" hidden="@(Model.RecentOrders.Count != 0)">No orders have been recorded in SQL Server.</div>
       </article>
     </section>
-    <p class="dashboard-note"><span><i class="bi bi-info-circle" aria-hidden="true"></i></span> Admin review decisions update marketplace visibility and the home page feedback section in this browser.</p>
+    
   </main>
   <script src="/github-assets/components/language.js?v=admin-icons-1"></script>
 </body>

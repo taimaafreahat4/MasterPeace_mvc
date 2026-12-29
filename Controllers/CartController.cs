@@ -439,11 +439,8 @@ public sealed class CartController(StockMindDb db, PayPalPaymentService payPal) 
         if (!await db.UserPreferences.AnyAsync(p => p.UserId == UserId && !p.OrderNotifications))
             db.Notifications.Add(new() { UserId = UserId, Title = "Order received",
                 Body = $"Order {order.OrderNumber} is being processed.", NotificationType = "order" });
-        var adminIds = await db.Users.Where(user => user.Role.RoleName == "admin" && user.AccountStatus == "active")
-            .Select(user => user.UserId).ToListAsync();
-        foreach (var adminId in adminIds)
-            db.Notifications.Add(new() { UserId = adminId, Title = "New order needs a delivery estimate",
-                Body = $"Set an estimated delivery date for order {order.OrderNumber}.", NotificationType = "order" });
+        await StockMind.Services.AdminNotifications.QueueAsync(db, "New order needs a delivery estimate",
+            $"Set an estimated delivery date for order {order.OrderNumber}.", "order");
         db.Orders.Add(order);
         db.CartItems.RemoveRange(items);
         await db.SaveChangesAsync();

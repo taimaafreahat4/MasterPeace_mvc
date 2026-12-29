@@ -1,0 +1,356 @@
+/* Shared admin presentation aligned with Seller sales reports. */
+body.admin-theme:has(.admin-simple-nav) {
+    background: #f7f4ff;
+    color: #102143;
+}
+
+body.admin-theme:has(.admin-simple-nav) .admin-report-workspace {
+    width: auto;
+    max-width: 1440px;
+    margin-inline: 292px 0;
+    padding: 34px clamp(22px, 3vw, 46px) 48px;
+    color: #102143;
+    font-family: Inter, "Segoe UI", Arial, sans-serif;
+    line-height: 1.5;
+}
+
+.admin-report-workspace > :is(.page-header, .top-header, .page-head) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 22px;
+    margin: 0 0 22px;
+    padding: 0;
+    border: 0;
+}
+
+.admin-report-workspace :is(.page-header h1, .top-header h1, .page-head h1) {
+    margin: 0;
+    color: #102143;
+    font-family: "Libre Baskerville", Georgia, serif;
+    font-size: clamp(28px, 3vw, 38px);
+    font-weight: 700;
+    line-height: 1.22;
+    letter-spacing: -.8px;
+}
+
+.admin-report-workspace :is(.page-header p, .top-header p, .page-head p) {
+    margin: 7px 0 0;
+    color: #7a86a3;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.admin-report-workspace :is(.admin-page-eyebrow, .toolbar-eyebrow, .admin-profile) {
+    color: #7545e9;
+    font-size: 10px;
+    font-weight: 750;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+}
+
+.admin-report-workspace :is(.controls, .queue-controls, .contact-toolbar, .communication-filter, .delivery-filters, .sv-filters) {
+    display: flex;
+    align-items: end;
+    flex-wrap: wrap;
+    gap: 11px;
+    padding: 15px 17px;
+    margin: 0 0 18px;
+    border: 1px solid #e2def3;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 8px 28px #1d124006;
+}
+
+.admin-report-workspace :is(.controls, .queue-controls, .contact-toolbar, .communication-filter, .delivery-filters) :is(input, select, textarea) {
+    min-height: 42px;
+    padding: 9px 12px;
+    border: 1px solid #e2def3;
+    border-radius: 10px;
+    background: #fff;
+    color: #142345;
+    font: 500 13px/1.4 Inter, "Segoe UI", sans-serif;
+}
+
+.admin-report-workspace :is(.controls, .queue-controls, .contact-toolbar, .communication-filter, .delivery-filters) :is(input, select):focus-visible {
+    outline: 3px solid #b28cf3;
+    outline-offset: 2px;
+}
+
+.admin-report-workspace :is(.stats, .moderation-stats) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    margin: 0 0 19px;
+}
+
+.admin-report-workspace :is(.stat-card, .moderation-stat) {
+    display: flex;
+    min-width: 0;
+    min-height: 112px;
+    align-items: center;
+    gap: 13px;
+    padding: 17px 20px;
+    border: 1px solid #e2def3;
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: 0 8px 28px #1d124006;
+}
+
+.admin-report-workspace :is(.stat-card h2, .moderation-stat strong) {
+    margin: 0;
+    color: #102143;
+    font-size: clamp(22px, 2vw, 30px);
+    font-weight: 780;
+    line-height: 1.2;
+}
+
+.admin-report-workspace :is(.stat-card p, .moderation-stat span:not(.stat-icon)) {
+    display: block;
+    margin: 5px 0 0;
+    color: #7a86a3;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.admin-report-workspace :is(.stat-card .stat-icon, .stat-card .icon, .moderation-stat .stat-icon) {
+    display: grid;
+    width: 38px;
+    height: 38px;
+    flex: none;
+    place-items: center;
+    border: 1px solid #e8e0ff;
+    border-radius: 12px;
+    background: #f1ebff;
+    color: #7545e9;
+    font-size: 17px;
+}
+
+.admin-report-workspace :is(.table-container, .moderation-workspace, .contact-results, .communication-card, .delivery-card, .sv-card, .setting-card, .settings-overview, .overview-panel, .panel, .order-history, .profile-card) {
+    margin: 0 0 18px;
+    padding: clamp(17px, 2vw, 24px);
+    border: 1px solid #e2def3;
+    border-radius: 20px;
+    background: #fff;
+    box-shadow: 0 8px 28px #1d124006;
+}
+
+.admin-report-workspace :is(.table-header, .moderation-toolbar, .communication-heading, .contact-results-heading, .panel-heading) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 16px;
+}
+
+.admin-report-workspace :is(.table-header h2, .moderation-toolbar h2, .communication-heading h2, .contact-results-heading h2, .panel h2, .table-container h2) {
+    margin: 0;
+    color: #102143;
+    font-family: "Libre Baskerville", Georgia, serif;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+.admin-report-workspace :is(.table-header p, .moderation-toolbar p, .communication-heading p, .contact-results-heading p) {
+    margin: 4px 0 0;
+    color: #7a86a3;
+    font-size: 12px;
+}
+
+.admin-report-workspace :is(.table-wrap, .table-scroll, .sv-table, .delivery-table) {
+    max-width: 100%;
+    overflow: auto;
+    border-radius: 12px;
+}
+
+.admin-report-workspace table {
+    width: 100%;
+    border-collapse: collapse;
+    color: #102143;
+    font-size: 12px;
+    text-align: left;
+}
+
+.admin-report-workspace :is(th, td) {
+    padding: 13px 14px;
+    border: 0;
+    border-bottom: 1px solid #eee8f7;
+    vertical-align: middle;
+}
+
+.admin-report-workspace th {
+    background: #efe7ff;
+    color: #75618f;
+    font-size: 9px;
+    font-weight: 750;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.admin-report-workspace tbody tr:hover { background: #faf7ff; }
+.admin-report-workspace td small { display: block; margin-top: 3px; color: #858ba0; font-size: 10px; }
+.admin-report-workspace :is(a, .ws-link) { color: #7135e8; }
+.admin-report-workspace :is(.pill, .badge, .status, .ws-tag) { border-radius: 999px; }
+
+.admin-report-workspace :is(button, .report-button, .sv-button, .contact-button, .contact-reply, .contact-close, .admin-row-action, .moderation-tab, .queue-controls button) {
+    min-height: 38px;
+    border-radius: 10px;
+    font-family: Inter, "Segoe UI", sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.admin-report-workspace :is(.queue-empty, .contact-empty, .report-empty, .dashboard-empty) {
+    margin: 12px 0 0;
+    padding: 28px 18px;
+    border: 1px dashed #ddd4f3;
+    border-radius: 14px;
+    background: #faf8ff;
+    color: #7a86a3;
+    text-align: center;
+}
+
+.admin-report-workspace [hidden] { display: none !important; }
+
+html[dir="rtl"] .admin-report-workspace table { text-align: right; }
+html[dir="rtl"] body.admin-theme:has(.admin-simple-nav) .admin-report-workspace { margin: 0 292px 0 0; }
+
+html[data-theme="dark"] body.admin-theme:has(.admin-simple-nav) { background: #0b1427; }
+html[data-theme="dark"] .admin-report-workspace :is(.table-container, .moderation-workspace, .contact-results, .communication-card, .delivery-card, .sv-card, .setting-card, .settings-overview, .overview-panel, .panel, .order-history, .profile-card, .controls, .queue-controls, .contact-toolbar, .communication-filter, .delivery-filters, .sv-filters, .stat-card, .moderation-stat) {
+    border-color: #314361;
+    background: #15233a;
+    color: #edf0ff;
+}
+html[data-theme="dark"] .admin-report-workspace :is(h1, h2, h3, th, td, .stat-card h2, .moderation-stat strong) { color: #edf0ff; }
+html[data-theme="dark"] .admin-report-workspace :is(p, small, .stat-card p, .table-count) { color: #aab7d1; }
+html[data-theme="dark"] .admin-report-workspace th { background: #252443; }
+html[data-theme="dark"] .admin-report-workspace :is(input, select, textarea) { border-color: #40516f; background: #101d32; color: #edf0ff; }
+html[data-theme="dark"] .admin-report-workspace tbody tr:hover { background: #1e2d48; }
+
+@media (max-width: 1050px) {
+    body.admin-theme:has(.admin-simple-nav) .admin-report-workspace { padding-inline: 24px; }
+    .admin-report-workspace :is(.stats, .moderation-stats) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 800px) {
+    body.admin-theme:has(.admin-simple-nav) .admin-report-workspace { width: 100%; margin: 0; padding: 24px 16px 36px; }
+    html[dir="rtl"] body.admin-theme:has(.admin-simple-nav) .admin-report-workspace { margin: 0; }
+}
+@media (max-width: 540px) {
+    .admin-report-workspace :is(.stats, .moderation-stats) { grid-template-columns: 1fr; }
+    .admin-report-workspace > :is(.page-header, .top-header, .page-head) { align-items: flex-start; flex-direction: column; }
+    .admin-report-workspace :is(.controls, .queue-controls, .contact-toolbar, .communication-filter, .delivery-filters) > * { width: 100%; }
+}
+
+/* Keep the remaining MVC admin screens on the same report layout. */
+.admin-report-workspace .moderation-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.admin-report-workspace .orders-workspace .ws-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.admin-report-workspace .sv-page { max-width: none; margin: 0; gap: 18px; }
+.admin-report-workspace .sv-hero {
+    min-width: 0;
+    margin: 0;
+    padding: clamp(24px, 3vw, 38px);
+    border-radius: 24px;
+    box-shadow: 0 14px 34px #1d124012;
+}
+.admin-report-workspace .sv-hero h1 {
+    color: #fff !important;
+    font-family: "Libre Baskerville", Georgia, serif;
+    font-size: clamp(28px, 3vw, 40px);
+    letter-spacing: -.8px;
+}
+.admin-report-workspace .sv-eyebrow { color: #7545e9; }
+.admin-report-workspace .sv-hero .sv-eyebrow { color: #d9c7ff; }
+.admin-report-workspace .sv-filters {
+    width: fit-content;
+    max-width: 100%;
+    padding: 7px;
+    border: 1px solid #e2def3;
+    border-radius: 16px;
+    background: #fff;
+}
+.admin-report-workspace .sv-filters a { border-radius: 11px; }
+.admin-report-workspace .sv-card { padding: clamp(18px, 2vw, 26px); }
+
+.admin-report-workspace .communication-grid {
+    display: grid;
+    grid-template-columns: minmax(260px, .82fr) minmax(0, 1.18fr);
+    align-items: start;
+    gap: 18px;
+}
+.admin-report-workspace :is(.communication-start, .communication-inbox, .communication-thread) { min-width: 0; }
+.admin-report-workspace .communication-start :is(label, input, select, textarea),
+.admin-report-workspace .communication-reply :is(label, textarea) { display: block; width: 100%; }
+.admin-report-workspace :is(.communication-start, .communication-reply) label { margin: 0 0 12px; color: #52617f; font-size: 12px; font-weight: 650; }
+.admin-report-workspace :is(.communication-start, .communication-reply) :is(input, select, textarea) {
+    min-height: 42px;
+    margin-top: 6px;
+    padding: 10px 12px;
+    border: 1px solid #e2def3;
+    border-radius: 10px;
+    background: #fff;
+    color: #142345;
+    font: 500 13px/1.45 Inter, "Segoe UI", sans-serif;
+}
+.admin-report-workspace :is(.communication-start, .communication-reply) textarea { min-height: 104px; resize: vertical; }
+.admin-report-workspace .communication-message {
+    margin: 10px 0;
+    padding: 14px 16px;
+    border: 1px solid #e8e3f4;
+    border-radius: 14px;
+    background: #faf8ff;
+}
+.admin-report-workspace .communication-message.is-mine { border-color: #d7c7ff; background: #f3edff; }
+
+.admin-report-workspace :is(.settings-grid, .email-delivery-fields) { gap: 14px; }
+.admin-report-workspace .settings-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.admin-report-workspace .setting-field { display: grid; gap: 6px; min-width: 0; }
+.admin-report-workspace .setting-field > label { color: #52617f; font-size: 12px; font-weight: 650; }
+.admin-report-workspace .setting-field > :is(input, select, textarea) {
+    width: 100%;
+    min-height: 42px;
+    padding: 10px 12px;
+    border: 1px solid #e2def3;
+    border-radius: 10px;
+    background: #fff;
+    color: #142345;
+    font: 500 13px/1.45 Inter, "Segoe UI", sans-serif;
+}
+.admin-report-workspace .setting-field small { color: #7a86a3; font-size: 11px; }
+.admin-report-workspace .setting-card-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+
+.admin-report-workspace > .grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 16px;
+}
+.admin-report-workspace .order-history .order-entry {
+    display: grid;
+    grid-template-columns: minmax(150px, 1.3fr) minmax(110px, .8fr) minmax(110px, .8fr) auto;
+    align-items: center;
+    gap: 14px;
+    padding: 15px 0;
+    border-bottom: 1px solid #eee8f7;
+}
+.admin-report-workspace .order-history .order-entry:last-child { border-bottom: 0; }
+.admin-report-workspace .order-entry-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+html[data-theme="dark"] .admin-report-workspace .communication-message { border-color: #314361; background: #101d32; }
+html[data-theme="dark"] .admin-report-workspace .communication-message.is-mine { background: #252443; }
+html[data-theme="dark"] .admin-report-workspace :is(.setting-field input, .setting-field select, .setting-field textarea, .communication-start input, .communication-start select, .communication-start textarea, .communication-reply textarea) { border-color: #40516f; background: #101d32; color: #edf0ff; }
+
+@media (max-width: 1050px) {
+    .admin-report-workspace .moderation-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .admin-report-workspace .orders-workspace .ws-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .admin-report-workspace .communication-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 700px) {
+    .admin-report-workspace :is(.settings-grid, .email-delivery-fields) { grid-template-columns: 1fr; }
+    .admin-report-workspace > .grid { grid-template-columns: 1fr; }
+    .admin-report-workspace .order-history .order-entry { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 540px) {
+    .admin-report-workspace .orders-workspace .ws-kpis { grid-template-columns: 1fr; }
+}

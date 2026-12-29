@@ -64,9 +64,8 @@ public sealed class SellerCommunicationController(StockMindDb db) : StockControl
         await db.SaveChangesAsync();
         db.SellerConversationMessages.Add(new() { ConversationId = conversation.ConversationId, SenderUserId = UserId,
             SenderRole = "seller", MessageContent = form.Message.Trim(), SentAt = now, ReadBySellerAt = now });
-        var adminIds = await db.Users.Where(x => x.Role.RoleName == "admin" && x.AccountStatus == "active").Select(x => x.UserId).ToListAsync();
-        foreach (var adminId in adminIds) db.Notifications.Add(new() { UserId = adminId, Title = "New seller message",
-            Body = conversation.Subject, NotificationType = "seller-message" });
+        await StockMind.Services.AdminNotifications.QueueAsync(db, "New seller message",
+            conversation.Subject, $"seller-message:{conversation.ConversationId}");
         await db.SaveChangesAsync();
         return RedirectToAction(nameof(Thread), new { id = conversation.ConversationId });
     }
@@ -84,9 +83,8 @@ public sealed class SellerCommunicationController(StockMindDb db) : StockControl
         conversation.ArchivedAt = null;
         db.SellerConversationMessages.Add(new() { ConversationId = conversation.ConversationId, SenderUserId = UserId,
             SenderRole = "seller", MessageContent = form.Message.Trim(), SentAt = now, ReadBySellerAt = now });
-        var adminIds = await db.Users.Where(x => x.Role.RoleName == "admin" && x.AccountStatus == "active").Select(x => x.UserId).ToListAsync();
-        foreach (var adminId in adminIds) db.Notifications.Add(new() { UserId = adminId, Title = "Seller replied",
-            Body = conversation.Subject, NotificationType = "seller-message" });
+        await StockMind.Services.AdminNotifications.QueueAsync(db, "Seller replied",
+            conversation.Subject, $"seller-message:{conversation.ConversationId}");
         await db.SaveChangesAsync();
         return RedirectToAction(nameof(Thread), new { id = form.ConversationId });
     }

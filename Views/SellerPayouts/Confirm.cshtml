@@ -1,0 +1,23 @@
+@model SellerPayoutConfirmation
+@{
+    Layout = "_AdminWorkspace"; ViewData["Title"] = "Review seller payout";
+    var p=Model.Payout; var s=Model.Statement;
+    var demoOnlyRecipient = p.RecipientEmail.Trim().EndsWith(".invalid", StringComparison.OrdinalIgnoreCase);
+}
+@section Styles { <link rel="stylesheet" href="~/css/workspace-simple.css" asp-append-version="true"> }
+<div class="ws-page">
+<header class="ws-heading"><div><span class="ws-eyebrow">PAYPAL · @p.Environment@(p.TestDay != null ? " · DAILY TEST" : "")</span><h1>Review seller payout</h1><p>@s.StoreNameSnapshot · @(p.TestDay?.ToString("dddd, dd MMMM yyyy") ?? s.StatementMonth.ToString("MMMM yyyy"))</p></div><a class="ws-button secondary" asp-action="@(p.TestDay == null ? "Index" : "Daily")">@(p.TestDay == null ? "All monthly payouts" : "Daily test")</a></header>
+@if(p.Environment == "Sandbox"){<div class="ws-strip"><strong>Test transfer only. This does not pay real seller earnings.</strong></div>}
+@if(demoOnlyRecipient){<div class="ws-strip" role="alert"><strong>Demo recipient only.</strong><span>This placeholder email cannot receive a PayPal transfer. Use an approved seller with a PayPal Sandbox recipient.</span></div>}
+@if(TempData["PayoutMessage"] is string message){<div class="ws-strip" role="alert">@message</div>}
+@if(p.Status == "Draft" && !Model.Enabled){<div class="ws-strip" role="status">@if(p.TestDay != null){<strong>Daily split preview saved. No payment was sent.</strong><span>Enable PayPal Sandbox Payouts to make a test transfer.</span>}else{<text>PayPal Payouts is disabled or the configured environment differs from this transfer. Complete setup before sending.</text>}</div>}
+<section class="ws-panel">
+@if(StockMind.Services.SellerPayoutReceiptPdf.IsConfirmed(p)){<a class="ws-button secondary" asp-action="Receipt" asp-route-id="@p.Id">Download payout receipt</a><p class="ws-note">Receipt email: @p.ReceiptEmailState @(p.ReceiptEmailSentAt?.ToString("yyyy-MM-dd HH:mm 'UTC'"))</p>}
+<dl><dt>Seller share · 70%@if(p.TestDay != null){<text> · selected day</text>}</dt><dd><strong>@p.JodAmount.ToString("N2") JOD</strong></dd><dt>Platform commission retained · 30%@if(p.TestDay != null){<text> · selected day</text>}</dt><dd>@s.CommissionAmount.ToString("N2") JOD</dd><dt>PayPal recipient</dt><dd><strong>@p.RecipientEmail</strong></dd><dt>Amount sent to seller</dt><dd><strong>@p.Amount.ToString("N2") @p.Currency</strong></dd><dt>Conversion used</dt><dd>1 JOD = @((p.Amount / p.JodAmount).ToString("0.######")) @p.Currency · provider fees are charged to the platform separately.</dd><dt>Status</dt><dd>@p.Status</dd><dt>Transfer reference</dt><dd>@(p.BatchId ?? p.Id.ToString("N"))</dd></dl>
+@if(p.TestDay is DateTime testDate && p.Status == "Draft"){
+    <a class="ws-button" asp-action="Daily" asp-route-day="@testDate.ToString("yyyy-MM-dd")" asp-route-review="@p.Id">Review with PayPal</a>
+} else if(p.Status == "Draft" && Model.Enabled && !demoOnlyRecipient){
+<form asp-action="Send" method="post"><input type="hidden" name="id" value="@p.Id"><input type="hidden" name="reviewedEmail" value="@p.RecipientEmail"><label><input type="checkbox" name="confirmed" value="true" required> I checked the seller, registered PayPal email and amount above.</label><p class="ws-note">This sends funds from the platform PayPal account. The recipient must use this email for PayPal.</p><button class="ws-button" type="submit"><i class="bi bi-paypal" aria-hidden="true"></i> @(p.Environment == "Sandbox" ? "Send test payout" : "Send seller payout") · @p.Amount.ToString("N2") @p.Currency</button></form>
+} else if(p.BatchId != null && p.Status != "Draft"){<form asp-action="Refresh" method="post"><input type="hidden" name="id" value="@p.Id"><button class="ws-button secondary">Check PayPal status</button></form><p class="ws-note">A transfer is paid only after PayPal confirms SUCCESS for this recipient. Pending or unclaimed transfers are not complete.</p>}
+else if(p.Status != "Draft"){<p class="ws-note" role="alert">The send attempt needs reconciliation in the platform PayPal account. Do not send a replacement: funds may already have left the account. Reference: sm-@p.Id.ToString("N")</p><form asp-action="Recover" method="post"><input type="hidden" name="id" value="@p.Id"><label>Original PayPal payout batch ID <input type="text" name="batchId" maxlength="64" required></label><button class="ws-button secondary">Verify original transfer</button></form>}
+</section></div>

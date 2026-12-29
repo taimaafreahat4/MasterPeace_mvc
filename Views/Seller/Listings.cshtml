@@ -58,7 +58,7 @@
         {
             <section class="sm-card market-form-panel" id="listing-form" aria-labelledby="listing-heading">
                 <header class="market-row">
-                    <div><h2 id="listing-heading">@heading</h2><p class="sm-muted">Complete your product information before submitting for review.</p></div>
+                    <div><h2 id="listing-heading">@heading</h2></div>
                     <a class="sm-btn sm-btn-secondary" asp-action="Listings" asp-route-category="@Model.Category" asp-route-q="@Model.Query" asp-route-offer="@Model.Offer">Close &times;</a>
                 </header>
                 <partial name="_ListingForm" model="form" view-data="@(new ViewDataDictionary(ViewData) { ["Marketplace"] = Model, ["Location"] = location })" />
@@ -206,7 +206,7 @@
                                     <div class="listing-actions listing-owner-actions">
                                         <a class="sm-btn sm-btn-primary" asp-action="Listings" asp-route-edit="@product.ProductId" asp-route-category="@Model.Category"
                                            asp-route-q="@Model.Query" asp-route-offer="@Model.Offer" asp-route-status="@Model.Status" asp-fragment="listing-form">Edit listing</a>
-                                        <a class="sm-btn sm-btn-secondary" asp-controller="Surplus" asp-action="Index" asp-route-productId="@product.ProductId">Analyze</a>
+                                        <a class="sm-btn sm-btn-secondary" asp-controller="Seller" asp-action="Tools" asp-route-productId="@product.ProductId">Analyze</a>
                                         <form asp-action="Archive" asp-route-id="@product.ProductId" method="post" data-confirm-archive>
                                             <button class="sm-btn sm-btn-secondary listing-archive" type="submit" title="Archive listing" aria-label="Archive @product.ProductName">
                                                 Archive

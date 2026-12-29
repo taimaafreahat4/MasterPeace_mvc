@@ -324,7 +324,11 @@ public sealed class LocalSellerAiService(HttpClient http, IOptions<OllamaOptions
             Return {"pairs":[{"productId":1,"companionId":2,"reason":"Specific, evidence-based explanation of why these exact products are useful together."}]}.
             Use actual numeric IDs from the data. Each pair needs two different products with a shared location ID.
             Put the slower-moving or higher-surplus product first when delivery records support that choice.
-            For each reason, identify a concrete use case and the particular role of each product in that use case.
+            For each reason, identify one concrete shared use case and the distinct role of each product in it.
+            Explain the practical benefit of buying this exact pair together over choosing unrelated items.
+            A shared category, matching color, availability at one branch, or surplus alone cannot justify a pair.
+            Check confirmed pairs by the same practical compatibility standard. If no supported shared use exists,
+            omit the pair. Never invent a use merely to keep a confirmed pair in the response.
             Ground the explanation in the supplied names, categories and descriptions. Say what each item contributes;
             avoid generic claims such as "complete look", "go well together", or "complement each other" without details.
             Do not repeat the same reason for different pairs. If descriptions are too thin, use only what the names
@@ -333,7 +337,9 @@ public sealed class LocalSellerAiService(HttpClient http, IOptions<OllamaOptions
             A zero delivered count means no deliveries were recorded in the period. Do not group products solely
             because they share a category. Do not invent stock, prices, demand, sales outcomes or products.
             Include confirmed pairs when compatible, and return up to 8 distinct pairs total. If no pair is suitable
-            return {"pairs":[]}. Write each reason as 2 clear, product-specific sentences.
+            return {"pairs":[]}. Write each reason as 1 or 2 clear, product-specific sentences, at most 260 characters.
+            Name both products using recognizable words from their supplied names. Avoid marketing filler and
+            claims that bundling will increase sales, guarantee demand, or improve profit.
             """, new { catalog, confirmedPairs }, cancellationToken, contextSize: catalog.Count <= 10 ? 4096 : 16384, maxOutput: 1700);
         return result.Pairs ?? [];
     }
@@ -343,8 +349,10 @@ public sealed class LocalSellerAiService(HttpClient http, IOptions<OllamaOptions
     {
         var result = await AskAsync<CatalogPairExplanation>("""
             Explain why these two exact products could be bought together. Return {"reason":"..."}.
-            Write two short sentences: state a concrete use case, then explain the distinct practical role
-            of each product. Mention a specific name word from each product. Use only the supplied names,
+            Write one or two short sentences, at most 260 characters: state one shared use case, then explain
+            the distinct practical role of each product and why they are useful together. Mention a specific
+            name word from each product. A shared category, color, location or surplus alone is insufficient.
+            Use only the supplied names,
             categories and descriptions. Do not invent colors, materials, customer behavior or joint sales.
             Avoid generic phrases such as "complete look" and "complement each other".
             If the product information cannot support a practical pairing, return {"reason":null}.
@@ -367,6 +375,7 @@ public sealed class LocalSellerAiService(HttpClient http, IOptions<OllamaOptions
         if (string.IsNullOrWhiteSpace(settings.Model))
             throw new InvalidOperationException("Set Ollama:Model to a model installed on this computer.");
 
+        
         var response = await http.PostAsJsonAsync("api/chat", new
         {
             model = settings.Model,

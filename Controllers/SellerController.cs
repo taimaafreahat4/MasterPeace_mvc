@@ -33,24 +33,24 @@ public sealed partial class SellerController(StockMindDb db, IWebHostEnvironment
     {
         if (!await db.SellerProfiles.AnyAsync(s => s.UserId == UserId && s.VerificationStatus == "approved"))
             return RedirectToAction("Index", "SellerVerification");
-        var businessCategory = await db.SellerProfiles.AsNoTracking().Where(s => s.UserId == UserId)
-            .Select(s => s.BusinessCategory).SingleAsync();
-        var storeCategory = await SellerCatalog.ResolveStoreCategoryAsync(db, businessCategory);
-        if (storeCategory is null) return RedirectToAction(nameof(StoreProfile));
-
-        ViewBag.SellerVerificationStatus = await db.SellerProfiles.AsNoTracking().Where(s => s.UserId == UserId)
-            .Select(s => s.VerificationStatus).SingleAsync();
+        var store = await db.SellerProfiles.AsNoTracking().Where(s => s.UserId == UserId)
+            .Select(s => new { s.VerificationStatus, s.StoreName, s.SellerId }).SingleAsync();
+        ViewBag.SellerVerificationStatus = store.VerificationStatus;
+        ViewBag.StoreName = store.StoreName;
         var listings = await db.Listings.AsNoTracking().Include(l => l.Product.Category)
+            .Include(l => l.Product.ProductImages.Where(i => i.IsPrimary))
             .Where(l => l.Product.Seller.UserId == UserId && l.Product.Status != "archived" && l.Status != "archived")
             .OrderByDescending(l => l.ListingId).ToListAsync();
         var active = await Commerce.Available(db).Where(l => l.Product.Seller.UserId == UserId && l.ListingQuantity > 0).ToListAsync();
-        var sellerId = await db.SellerProfiles.Where(s => s.UserId == UserId).Select(s => s.SellerId).SingleAsync();
+        var sellerId = store.SellerId;
         var month = calendar.MonthStart(DateTime.UtcNow);
         var entries = db.MarketplaceCommissionEntries.AsNoTracking().Where(x => x.SellerId == sellerId);
         var financeEntries = await entries.Select(x => new { x.OrderId, x.Quantity, x.GrossProductSales,
             x.NetProductSales, x.CommissionAmount, x.SellerEarnings, x.SettlementMonth }).ToListAsync();
         var statements = await db.MonthlyFinancialStatements.AsNoTracking().Where(x => x.SellerId == sellerId)
             .OrderByDescending(x => x.StatementMonth).Take(24).ToListAsync();
+        ViewBag.SalesHistory = Enumerable.Range(-5, 6).Select(offset => month.AddMonths(offset))
+            .ToDictionary(date => date, date => financeEntries.Where(x => x.SettlementMonth == date).Sum(x => x.NetProductSales));
         var current = financeEntries.Where(x => x.SettlementMonth == month).ToList();
         var finance = new SellerFinancialDashboard(financeEntries.Sum(x => x.Quantity),
             financeEntries.Where(x => x.OrderId != null).Select(x => x.OrderId!.Value).Distinct().Count(),
@@ -274,6 +274,8 @@ public sealed partial class SellerController(StockMindDb db, IWebHostEnvironment
             else if (storedPhoto is not null) db.ListingPhotos.Remove(storedPhoto);
         }
         await SellerLocationInventory.EnsureSynchronizedAsync(db, seller.SellerId, product.ProductId, inventory);
+        await StockMind.Services.AdminNotifications.QueueAsync(db, "Product submitted for review",
+            $"{product.ProductName} was submitted by {seller.StoreName}.", "product-review");
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
         return Notice("product-submitted", "Seller", nameof(Listings));

@@ -5,28 +5,39 @@
     var f = Model?.Financial;
     string Money(decimal amount) => amount.ToString("N2", System.Globalization.CultureInfo.InvariantCulture);
 }
-<div class="ws-page">
-    <header class="ws-heading"><div><span class="ws-eyebrow">ADMINISTRATION</span><h1>Overview</h1><p>Manage your marketplace and see how the platform is doing.</p></div><span class="ws-date">@DateTime.Now.ToString("MMMM dd, yyyy")</span></header>
-    <section class="ws-kpis" aria-label="Platform income, all time">
-        <a class="ws-kpi" href="/FinancialReports?month=all"><div class="ws-kpi-top"><span>Total received · all time</span><i class="bi bi-wallet2 ws-icon" aria-hidden="true"></i></div><strong>@Money(f?.TotalPlatformCollected ?? 0) <small>JOD</small></strong><p>Paid subscriptions and collected commission</p></a>
+<div class="ws-page sm-overview">
+    <header class="ws-heading">
+        <div><h1>Marketplace dashboard</h1></div>
+    </header>
+    <nav class="sm-tabs" aria-label="Marketplace sections">
+        <a href="/Admin/Index" aria-current="page">Overview</a>
+        <a href="/Orders/AdminList">Orders</a>
+        <a href="/Admin/Users?role=seller">Sellers</a>
+        <a href="/FinancialReports">Financial reports</a>
+    </nav>
+    <section class="ws-kpis" aria-label="Marketplace overview">
+        <a class="ws-kpi" href="/FinancialReports?month=all"><div class="ws-kpi-top"><span>Platform earnings · all time</span><i class="bi bi-wallet2 ws-icon" aria-hidden="true"></i></div><strong>@Money(f?.TotalPlatformEarned ?? 0) <small>JOD</small></strong><p>AI subscriptions and the retained 30% commission</p></a>
         <a class="ws-kpi" href="/FinancialReports?month=all&amp;type=subscription"><div class="ws-kpi-top"><span>AI subscriptions</span><i class="bi bi-repeat ws-icon" aria-hidden="true"></i></div><strong>@Money(f?.AiSubscriptionRevenue ?? 0) <small>JOD</small></strong><p>@(f?.PaidSubscriptions ?? 0) active paid plans</p></a>
-        <a class="ws-kpi" href="/FinancialReports?month=all&amp;type=commission"><div class="ws-kpi-top"><span>Commission received</span><i class="bi bi-percent ws-icon" aria-hidden="true"></i></div><strong>@Money(f?.CollectedCommission ?? 0) <small>JOD</small></strong><p>30% monthly commission paid by sellers</p></a>
+        <a class="ws-kpi" href="/FinancialReports?month=all&amp;type=commission"><div class="ws-kpi-top"><span>Platform share · 30%</span><i class="bi bi-percent ws-icon" aria-hidden="true"></i></div><strong>@Money(f?.TotalCommission ?? 0) <small>JOD</small></strong><p>Retained from eligible marketplace sales</p></a>
+        <a class="ws-kpi" href="/Admin/Users?role=seller"><div class="ws-kpi-top"><span>Approved sellers</span></div><strong>@(f?.ActiveStores ?? 0)</strong><p>Approved marketplace stores</p></a>
     </section>
-    <div class="ws-split">
-        <section class="ws-panel"><header class="ws-panel-header"><div><h2>Needs your attention</h2><p>Start with the items waiting for review.</p></div></header><div class="ws-tasks">
-            <a class="ws-task" href="/AdminVerification"><span><i class="bi bi-patch-check" aria-hidden="true"></i> Seller applications</span><b class="ws-count">@(f?.PendingStores ?? 0)</b></a>
-            <a class="ws-task" href="/Admin/Products"><span><i class="bi bi-box-seam" aria-hidden="true"></i> Products to approve</span><b class="ws-count">@(Model?.PendingProducts ?? 0)</b></a>
-            <a class="ws-task" href="/Orders/AdminList"><span><i class="bi bi-bag" aria-hidden="true"></i> Pending orders</span><b class="ws-count">@(f?.PendingOrders ?? 0)</b></a>
-            <a class="ws-task" href="/AdminCommunication"><span><i class="bi bi-chat-dots" aria-hidden="true"></i> Unread seller messages</span><b class="ws-count">@(f?.UnreadSellerMessages ?? 0)</b></a>
-        </div></section>
-        <section class="ws-panel"><header class="ws-panel-header"><div><h2>Marketplace summary</h2><p>All-time sales and current marketplace activity.</p></div></header><div class="ws-tasks">
-            <a class="ws-task" href="/Admin/Sellers"><span>Approved sellers</span><strong>@(f?.ActiveStores ?? 0)</strong></a>
+    <section class="sm-attention">
+        <h2>Needs your attention</h2>
+        <div class="ws-tasks">
+            <a class="ws-task" href="/AdminVerification"><span><i class="bi bi-patch-check" aria-hidden="true"></i><span><strong>Seller applications</strong><small>Applications awaiting review</small></span></span><b class="ws-count">@(f?.PendingStores ?? 0)</b><span class="sm-open">Review</span></a>
+            <a class="ws-task" href="/Admin/Products"><span><i class="bi bi-box-seam" aria-hidden="true"></i><span><strong>Products to approve</strong><small>Products submitted for approval</small></span></span><b class="ws-count">@(Model?.PendingProducts ?? 0)</b><span class="sm-open">View</span></a>
+            <a class="ws-task" href="/Orders/AdminList"><span><i class="bi bi-bag" aria-hidden="true"></i><span><strong>Pending orders</strong><small>Orders waiting for processing</small></span></span><b class="ws-count">@(f?.PendingOrders ?? 0)</b><span class="sm-open">Manage</span></a>
+            <a class="ws-task" href="/AdminCommunication"><span><i class="bi bi-chat-dots" aria-hidden="true"></i><span><strong>Unread seller messages</strong><small>New messages from sellers</small></span></span><b class="ws-count">@(f?.UnreadSellerMessages ?? 0)</b><span class="sm-open">Open</span></a>
+        </div>
+    </section>
+    <section class="sm-summary">
+        <header class="ws-panel-header"><h2>Marketplace summary</h2></header>
+        <div class="ws-tasks">
             <a class="ws-task" href="/StoreReports"><span>Units sold</span><strong>@(f?.SoldUnits ?? 0)</strong></a>
             <a class="ws-task" href="/StoreReports"><span>Net product sales</span><strong>@Money(f?.NetMarketplaceSales ?? 0) JOD</strong></a>
-            <a class="ws-task" href="/FinancialReports"><span>Financial reports</span><i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
-        </div></section>
-    </div>
-    <section class="ws-panel"><header class="ws-panel-header"><div><h2>Recent orders</h2><p>The latest orders placed on your marketplace.</p></div><a class="ws-link" href="/Orders/AdminList">All orders ↗</a></header><div class="ws-table-wrap"><table class="ws-table"><thead><tr><th>Order</th><th>Customer</th><th>Date</th><th>Status</th><th class="ws-money">Order total</th></tr></thead><tbody>
+        </div>
+    </section>
+    <section class="ws-panel"><header class="ws-panel-header"><div><h2>Recent orders</h2></div><a class="ws-link" href="/Orders/AdminList">All orders ↗</a></header><div class="ws-table-wrap"><table class="ws-table"><thead><tr><th>Order</th><th>Customer</th><th>Date</th><th>Status</th><th class="ws-money">Order total</th></tr></thead><tbody>
     @foreach(var order in Model?.RecentOrders ?? Array.Empty<StockMind.Models.Database.Order>()){<tr><td><a href="/Orders/Details/@order.OrderId">@order.OrderNumber</a></td><td>@order.ShippingName</td><td>@order.CreatedAt.ToString("dd MMM yyyy")</td><td><span class="ws-tag @(order.OrderStatus == "cancelled" ? "neutral" : order.OrderStatus is "pending" or "processing" ? "amber" : "")">@order.OrderStatus</span></td><td class="ws-money">@Money(order.GrandTotal) JOD</td></tr>}
     </tbody></table>@if(Model?.RecentOrders.Any() != true){<p class="ws-empty"><i class="bi bi-bag" aria-hidden="true"></i>No orders yet.</p>}</div></section>
 </div>

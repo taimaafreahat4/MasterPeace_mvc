@@ -15,7 +15,7 @@
     var remainder = copy.SupportingReasons().Take(3);
 }
 @section Styles { <link rel="stylesheet" href="~/seller/stockmind_seller_center/purchase-analysis.css" asp-append-version="true"> }
-<div class="buy-page buy-v2" dir="@(arabic ? "rtl" : "ltr")" lang="@(arabic ? "ar" : "en")" translate="no" data-quote-report-language="@(arabic ? "ar" : "en")">
+<div class="buy-page buy-v2" data-language-direction dir="@(arabic ? "rtl" : "ltr")" lang="@(arabic ? "ar" : "en")" translate="no" data-quote-report-language="@(arabic ? "ar" : "en")">
     <header class="buy-hero buy-report-heading">
         <div><p class="buy-kicker">@T("AI Analysis", "تحليل الشراء")</p><h1>@Model.Analysis.ProductName</h1><p>@T("Review the quote, the recommendation and the evidence before you order.", "راجعي عرض المورّد والتوصية والأدلة قبل الطلب.")</p></div>
         <a class="sm-btn sm-btn-primary" asp-action="Download" asp-route-id="@id">@T("Download PDF", "تنزيل PDF")</a>

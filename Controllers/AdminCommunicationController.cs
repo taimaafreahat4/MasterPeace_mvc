@@ -57,6 +57,7 @@ public sealed class AdminCommunicationController(StockMindDb db) : StockControll
         var unread = await db.SellerConversationMessages.Where(x => x.ConversationId == id && x.SenderRole == "seller" && x.ReadByAdminAt == null).ToListAsync();
         foreach (var message in unread) message.ReadByAdminAt = now;
         await db.SaveChangesAsync();
+        await MarkConversationNotificationsReadAsync(id, conversation.Subject);
         var seller = await db.SellerProfiles.AsNoTracking().Include(x => x.User).SingleAsync(x => x.SellerId == conversation.SellerId);
         var messages = await (from message in db.SellerConversationMessages.AsNoTracking()
             join sender in db.Users.AsNoTracking() on message.SenderUserId equals sender.UserId
@@ -122,7 +123,8 @@ public sealed class AdminCommunicationController(StockMindDb db) : StockControll
     [HttpGet]
     public async Task<IActionResult> Poll(long id, DateTime? after)
     {
-        if (!await db.SellerConversations.AnyAsync(x => x.ConversationId == id)) return NotFound();
+        var subject = await db.SellerConversations.Where(x => x.ConversationId == id).Select(x => x.Subject).SingleOrDefaultAsync();
+        if (subject is null) return NotFound();
         var messages = await (from message in db.SellerConversationMessages
             join sender in db.Users on message.SenderUserId equals sender.UserId
             where message.ConversationId == id && (after == null || message.SentAt > after)
@@ -133,6 +135,13 @@ public sealed class AdminCommunicationController(StockMindDb db) : StockControll
         var unread = await db.SellerConversationMessages.Where(x => x.ConversationId == id && x.SenderRole == "seller" && x.ReadByAdminAt == null).ToListAsync();
         foreach (var item in unread) item.ReadByAdminAt = now;
         if (unread.Count > 0) await db.SaveChangesAsync();
+        await MarkConversationNotificationsReadAsync(id, subject);
         return Json(messages);
     }
+
+    private Task<int> MarkConversationNotificationsReadAsync(long id, string subject)
+        => db.Notifications.Where(notification => notification.UserId == UserId && !notification.IsRead
+                && (notification.NotificationType == $"seller-message:{id}"
+                    || notification.NotificationType == "seller-message" && notification.Body == subject))
+            .ExecuteUpdateAsync(update => update.SetProperty(notification => notification.IsRead, true));
 }

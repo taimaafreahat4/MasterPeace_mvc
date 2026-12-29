@@ -1,24 +1,11 @@
 @model (Product Product, string? Image, bool Detail)
 @{
-    var photos = ViewData["BundlePhotos"] as Dictionary<(long, string), (string Name, string? Url)[]>;
-    var pair = photos?.GetValueOrDefault((Model.Product.SellerId, Model.Product.Sku ?? ""));
     var loading = Model.Detail ? "eager" : "lazy";
     var placeholder = "/github-assets/Images/product-placeholder.svg";
 }
-@if (pair?.Any(item => item.Url != null) == true)
+@if (SellerBundleStock.IsBundle(Model.Product))
 {
-    <span class="mp-bundle-pair">
-        @foreach (var item in pair)
-        {
-            <span class="mp-bundle-item">
-                @if (item.Url != null)
-                {
-                    <img src="@item.Url" alt="@item.Name" loading="@loading" decoding="async" referrerpolicy="no-referrer">
-                }
-                <bdi>@item.Name</bdi>
-            </span>
-        }
-    </span>
+    @await Component.InvokeAsync("BundlePhoto", new { product = Model.Product, eager = Model.Detail })
 }
 else
 {

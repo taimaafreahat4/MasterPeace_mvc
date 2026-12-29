@@ -227,18 +227,14 @@ public sealed class MarketController(StockMindDb db) : StockController
 
         // Uploaded photo routes belong to the original product, even for previously published bundles.
         var pairs = await db.SellerBundleDrafts.AsNoTracking()
-            .Where(d => ids.Contains(d.BundleDraftId) && d.Status == "submitted"
+            .Include(d => d.Product.ProductImages).Include(d => d.ComplementProduct.ProductImages)
+            .Where(d => ids.Contains(d.BundleDraftId)
                 && d.Product.SellerId == d.SellerId && d.ComplementProduct.SellerId == d.SellerId)
-            .Select(d => new {
-                d.SellerId, d.BundleDraftId, d.ProductId, d.Product.ProductName,
-                Main = d.Product.ProductImages.Where(i => i.IsPrimary).Select(i => i.ImageUrl).FirstOrDefault(),
-                d.ComplementProductId, OtherName = d.ComplementProduct.ProductName,
-                Other = d.ComplementProduct.ProductImages.Where(i => i.IsPrimary).Select(i => i.ImageUrl).FirstOrDefault()
-            }).ToListAsync(cancellationToken);
+            .ToListAsync(cancellationToken);
         ViewData["BundlePhotos"] = pairs.ToDictionary(d => (d.SellerId, SellerBundleStock.Sku(d.BundleDraftId)),
             d => new[] {
-                (Name: d.ProductName, Url: ProductPresentation.SavedImage(d.ProductId, d.Main)),
-                (Name: d.OtherName, Url: ProductPresentation.SavedImage(d.ComplementProductId, d.Other))
+                (Name: d.Product.ProductName, Url: ProductPresentation.Image(d.Product)),
+                (Name: d.ComplementProduct.ProductName, Url: ProductPresentation.Image(d.ComplementProduct))
             });
     }
 
@@ -265,6 +261,7 @@ public sealed class MarketController(StockMindDb db) : StockController
         if (!visible && User.Identity?.IsAuthenticated == true)
             visible = User.IsInRole("admin") || User.IsInRole("seller")
                 && await db.Products.AnyAsync(p => p.ProductId == id && p.Seller.UserId == UserId);
+        if (!visible) visible = await CanViewBundleComponentPhoto(id);
         if (!visible) return NotFound();
 
         var photo = await db.ListingPhotos.AsNoTracking().SingleOrDefaultAsync(p => p.ProductId == id);
@@ -277,6 +274,26 @@ public sealed class MarketController(StockMindDb db) : StockController
         Response.Headers.CacheControl = "no-store";
         Response.Headers.XContentTypeOptions = "nosniff";
         return File(photo.Content, photo.ContentType);
+    }
+
+    private async Task<bool> CanViewBundleComponentPhoto(long productId)
+    {
+        // A component may have no separately available stock after it is reserved in a bundle.
+        // Its original photo is still part of that public offer or the buyer's purchased bundle.
+        var drafts = await db.SellerBundleDrafts.AsNoTracking()
+            .Where(d => (d.ProductId == productId || d.ComplementProductId == productId)
+                && (d.Status == "submitted" || d.Status == "sold")
+                && d.Product.SellerId == d.SellerId && d.ComplementProduct.SellerId == d.SellerId)
+            .Select(d => new { d.BundleDraftId, d.SellerId }).ToListAsync(HttpContext.RequestAborted);
+        if (drafts.Count == 0) return false;
+        var sellerId = drafts[0].SellerId;
+        var skus = drafts.Select(d => SellerBundleStock.Sku(d.BundleDraftId)).ToArray();
+        if (await Commerce.Available(db).AnyAsync(l => l.Product.SellerId == sellerId
+            && skus.Contains(l.Product.Sku!), HttpContext.RequestAborted)) return true;
+        return User.Identity?.IsAuthenticated == true
+            && await db.OrderItems.AnyAsync(i => i.Order.BuyerId == UserId
+                && i.Listing.Product.SellerId == sellerId && skus.Contains(i.Listing.Product.Sku!),
+                HttpContext.RequestAborted);
     }
 
     public async Task<IActionResult> Favorites()

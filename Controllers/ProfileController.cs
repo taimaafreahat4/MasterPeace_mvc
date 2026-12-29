@@ -168,19 +168,57 @@ public sealed class ProfileController(StockMindDb db) : StockController
         return Notice("profile-saved", "Profile", nameof(Edit));
     }
 
+    private IQueryable<Notification> NotificationFeed()
+    {
+        var feed = db.Notifications.Where(n => n.UserId == UserId);
+        if (!User.IsInRole("admin")) return feed;
+
+        var afterId = HttpContext.RequestServices.GetRequiredService<IConfiguration>()
+            .GetValue<long>("AdminNotifications:AfterId");
+        return feed.Where(n => n.NotificationId > afterId);
+    }
+
+    [HttpGet, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> AdminNotificationSummary(CancellationToken cancellationToken)
+    {
+        if (!User.IsInRole("admin")) return Forbid();
+        var unread = await NotificationFeed().AsNoTracking().Where(n => !n.IsRead)
+            .Select(n => new { n.NotificationId,n.NotificationType }).ToListAsync(cancellationToken);
+        var counts = unread.GroupBy(n => StockMind.Services.AdminNotifications.Section(n.NotificationType))
+            .ToDictionary(g => g.Key,g => g.Count());
+        counts["all"] = unread.Count;
+        return Json(new { unread=unread.Count, sections=counts, newestId=unread.Select(n=>n.NotificationId).DefaultIfEmpty(0).Max().ToString(System.Globalization.CultureInfo.InvariantCulture) });
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> ReadAdminSection(string section,CancellationToken cancellationToken)
+    {
+        if (!User.IsInRole("admin")) return Forbid();
+        var allowed = new[] { "all","users","applications","products","orders","finance","payouts","sales","messages","feedback","deliveries","activity" };
+        if (!allowed.Contains(section)) return BadRequest();
+        var unread = await NotificationFeed().AsNoTracking().Where(n => !n.IsRead)
+            .Select(n => new { n.NotificationId,n.NotificationType }).ToListAsync(cancellationToken);
+        var ids = unread.Where(n => section == "all" || StockMind.Services.AdminNotifications.Section(n.NotificationType) == section)
+            .Select(n=>n.NotificationId).ToArray();
+        if (ids.Length > 0) await NotificationFeed().Where(n=>ids.Contains(n.NotificationId))
+            .ExecuteUpdateAsync(n=>n.SetProperty(x=>x.IsRead,true),cancellationToken);
+        return NoContent();
+    }
+
     [HttpGet, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> UnreadNotificationCount(CancellationToken cancellationToken)
-        => Json(await db.Notifications.CountAsync(n => n.UserId == UserId && !n.IsRead, cancellationToken));
+        => Json(await NotificationFeed().CountAsync(n => !n.IsRead, cancellationToken));
 
     [HttpGet, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> NotificationInbox(bool unreadOnly, CancellationToken cancellationToken)
     {
         await SellerSaleNotifications.SyncAsync(db, UserId, cancellationToken);
-        var inbox = db.Notifications.AsNoTracking().Where(n => n.UserId == UserId);
+        var inbox = NotificationFeed().AsNoTracking();
         var unread = await inbox.CountAsync(n => !n.IsRead, cancellationToken);
         var notifications = await inbox.Where(n => !unreadOnly || !n.IsRead)
             .OrderByDescending(n => n.CreatedAt).ThenByDescending(n => n.NotificationId)
             .Take(15).ToListAsync(cancellationToken);
+        var destinations = await NotificationDestinations(notifications, cancellationToken);
 
         return Json(new
         {
@@ -193,27 +231,84 @@ public sealed class ProfileController(StockMindDb db) : StockController
                 kind = item.NotificationType,
                 item.IsRead,
                 createdAt = DateTime.SpecifyKind(item.CreatedAt, DateTimeKind.Utc),
-                href = item.GetInvoicePaymentId() is long paymentId
-                    ? Url.Action("Details", "Invoices", new { id = paymentId })
-                    : item.NotificationType=="delivery-receipt" && User.IsInRole("admin") && item.Body.Split(' ').ElementAtOrDefault(2) is string receiptText && long.TryParse(receiptText,out var receiptId)
-                        ? Url.Action("Evidence","Delivery",new{id=receiptId})
-                    : item.GetSellerSaleOrderNumber() is string saleNumber
-                        ? Url.Action("SaleDetails", "Seller", new { orderNumber = saleNumber })
-                    : item.GetTrackedOrderNumber() is string orderNumber
-                        ? Url.Action("Track", "Orders", new { orderNumber })
-                        : null
+                href = destinations.GetValueOrDefault(item.NotificationId)
             })
         });
     }
 
-    public async Task<IActionResult> Notifications() => View(await db.Notifications.Where(n => n.UserId == UserId)
-        .OrderByDescending(n => n.CreatedAt).Take(100).ToListAsync());
+    public async Task<IActionResult> Notifications(CancellationToken cancellationToken)
+    {
+        var notifications = await NotificationFeed().AsNoTracking()
+            .OrderByDescending(n => n.CreatedAt).ThenByDescending(n => n.NotificationId)
+            .Take(100).ToListAsync(cancellationToken);
+        ViewBag.NotificationDestinations = await NotificationDestinations(notifications, cancellationToken);
+        return View(notifications);
+    }
+
+    private async Task<Dictionary<long, string?>> NotificationDestinations(
+        IReadOnlyCollection<Notification> notifications, CancellationToken cancellationToken)
+    {
+        var orderNumbers = User.IsInRole("admin")
+            ? notifications.Select(notification => notification.GetAdminOrderNumber()).OfType<string>().Distinct().ToArray()
+            : [];
+        var orderIds = orderNumbers.Length == 0
+            ? new Dictionary<string, long>(StringComparer.Ordinal)
+            : await db.Orders.AsNoTracking().Where(order => orderNumbers.Contains(order.OrderNumber))
+                .Select(order => new { order.OrderNumber, order.OrderId })
+                .ToDictionaryAsync(order => order.OrderNumber, order => order.OrderId, StringComparer.Ordinal, cancellationToken);
+
+        var destinations = new Dictionary<long, string?>();
+        foreach (var item in notifications)
+        {
+            string? destination;
+            if (User.IsInRole("admin"))
+            {
+                destination = item.NotificationType switch
+                {
+                    "order" when item.GetAdminOrderNumber() is string number && orderIds.TryGetValue(number, out var id)
+                        => Url.Action("Details", "Orders", new { id }),
+                    "order" => Url.Action("AdminList", "Orders"),
+                    "seller-application" => Url.Action("Index", "AdminVerification", new { status = "submitted" }),
+                    "account-registration" when item.Body.Contains("registered as seller", StringComparison.OrdinalIgnoreCase)
+                        => Url.Action("Users", "Admin", new { role = "seller" }),
+                    "account-registration" => Url.Action("Users", "Admin", new { role = "buyer" }),
+                    "product-review" => Url.Action("Products", "Admin", new { approval = "pending" }),
+                    "subscription-payment" => Url.Action("Subscriptions", "Admin"),
+                    "feedback-review" => Url.Action("Support", "Admin"),
+                    "contact-message" => Url.Action("Messages", "Admin"),
+                    "seller-message" => Url.Action("Index", "AdminCommunication"),
+                    _ when item.GetSellerConversationId() is long conversationId
+                        => Url.Action("Thread", "AdminCommunication", new { id = conversationId }),
+                    "delivery-receipt" when item.GetDeliveryReceiptId() is long receiptId
+                        => Url.Action("Evidence", "Delivery", new { id = receiptId }),
+                    "delivery-receipt" => Url.Action("Admin", "Delivery"),
+                    _ when item.NotificationType?.StartsWith("admin-activity:", StringComparison.Ordinal) == true
+                        => StockMind.Services.AdminNotifications.Destination(StockMind.Services.AdminNotifications.Section(item.NotificationType)),
+                    _ => null
+                };
+            }
+            else
+            {
+                destination = item.GetPayoutId() is Guid payoutId
+                    ? Url.Action("Receipt", "SellerPayouts", new { id = payoutId })
+                    : item.GetInvoicePaymentId() is long paymentId
+                    ? Url.Action("Details", "Invoices", new { id = paymentId })
+                    : item.GetSellerSaleOrderNumber() is string saleNumber
+                    ? Url.Action("SaleDetails", "Seller", new { orderNumber = saleNumber })
+                    : item.GetTrackedOrderNumber() is string orderNumber
+                    ? Url.Action("Track", "Orders", new { orderNumber })
+                    : null;
+            }
+            destinations[item.NotificationId] = destination;
+        }
+        return destinations;
+    }
 
     [HttpPost]
     public async Task<IActionResult> Read(long? notificationId, bool inbox, CancellationToken cancellationToken)
     {
         if (!ModelState.IsValid) return BadRequest();
-        await db.Notifications.Where(n => n.UserId == UserId && !n.IsRead
+        await NotificationFeed().Where(n => !n.IsRead
                 && (notificationId == null || n.NotificationId == notificationId))
             .ExecuteUpdateAsync(n => n.SetProperty(x => x.IsRead, true), cancellationToken);
         return inbox ? NoContent() : RedirectToAction(nameof(Notifications));

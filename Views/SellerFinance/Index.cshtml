@@ -1,45 +1,11 @@
-@using System.Globalization
 @model StockMind.Models.SellerStatementsPage
-@{
-    ViewData["Title"] = "Financial report";
-    string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
-    var paypalAvailable = ViewBag.PayPalAvailable == true;
-    var paypalClientId = ViewBag.PayPalClientId as string ?? "";
-    var paypalCurrency = ViewBag.PayPalCurrency as string ?? "USD";
-    var paypalAmount = ViewBag.PayPalAmount is decimal amount ? amount : 0m;
-    var paypalOrderId = ViewBag.PayPalOrderId as string ?? "";
-    var paypalPaymentId = ViewBag.PayPalPaymentId is Guid id ? id : Guid.Empty;
-    var payable = Model.CurrentMonthCommissionDue;
-}
+@{ ViewData["Title"] = "Financial report"; string Money(decimal v) => v.ToString("N2"); }
 @section Styles { <link rel="stylesheet" href="~/css/workspace-simple.css" asp-append-version="true"> }
 <div class="ws-page ws-seller-page">
-<header class="ws-heading"><div><span class="ws-eyebrow">YOUR STORE FINANCES</span><h1>Financial report</h1><p>Your sales, your 70% share, and the monthly 30% commission.</p></div><div class="ws-actions"><a class="ws-button secondary" href="/Seller/Index">Dashboard</a><button class="ws-button secondary" type="button" onclick="window.print()"><i class="bi bi-printer" aria-hidden="true"></i> Print / PDF</button></div></header>
-<section class="ws-kpis" aria-label="Current month financial summary">
-    <article class="ws-kpi"><div class="ws-kpi-top"><span>Sales · @Model.CurrentMonth.ToString("MMMM")</span><i class="bi bi-bag-check ws-icon" aria-hidden="true"></i></div><strong>@Money(Model.CurrentMonthSales) <small>JOD</small></strong><p>Eligible paid product sales this month</p></article>
-    <article class="ws-kpi"><div class="ws-kpi-top"><span>Your share · 70%</span><i class="bi bi-wallet2 ws-icon" aria-hidden="true"></i></div><strong>@Money(Model.CurrentMonthEarnings) <small>JOD</small></strong><p>After platform commission, before business costs</p></article>
-    <article class="ws-kpi"><div class="ws-kpi-top"><span>Monthly commission · 30%</span><i class="bi bi-percent ws-icon" aria-hidden="true"></i></div><strong>@Money(Model.CurrentMonthCommission) <small>JOD</small></strong><p>This month's commission · not necessarily due yet</p></article>
-</section>
-@if(ViewBag.PaymentSucceeded == true){<div class="ws-strip" role="status"><strong>Payment confirmed. Your monthly statements have been updated.</strong></div>}
-<section class="ws-panel ws-pay-row" aria-labelledby="pay-title"><div><span class="ws-eyebrow">MONTHLY PLATFORM COMMISSION</span><h2 id="pay-title">@(payable > 0 ? "Commission ready to pay" : "You're up to date")</h2><div class="ws-pay-total">@Money(payable) JOD</div><p>@(payable > 0 ? "This is the unpaid balance of your finalized monthly statements. Pay once to settle the balance." : "No finalized commission is due. Current-month sales are summarized above and settled through the monthly statement.")</p>
-@if(payable > 0 && paypalAvailable){<p class="ws-note">PayPal checkout: @Money(paypalAmount) @paypalCurrency. This is the converted amount for the JOD balance.</p>}
-</div><div class="ws-pay ws-no-print">
-@if(payable > 0 && paypalAvailable){
-    <form id="seller-commission-payment-form">@Html.AntiForgeryToken()
-        <div id="seller-commission-paypal" data-prepare-url="@Url.Action("PreparePayPalPayment", "SellerFinance")" data-capture-url="@Url.Action("CapturePayPalPayment", "SellerFinance")" data-order-id="@paypalOrderId" data-payment-id="@(paypalPaymentId == Guid.Empty ? "" : paypalPaymentId.ToString("N"))"><div id="seller-commission-paypal-buttons"></div><p id="seller-commission-paypal-message" class="ws-note" role="status" aria-live="polite"></p></div>
-    </form>
-} else if(payable > 0){<span class="ws-tag amber">Online payment unavailable</span><p class="ws-note">Contact the platform administrator to arrange payment.</p><a class="ws-button secondary" href="/SellerCommunication">Contact support</a>}
-else {<span class="ws-tag"><i class="bi bi-check2-circle" aria-hidden="true"></i> No payment due</span>}
-</div></section>
-<section class="ws-panel"><header class="ws-panel-header"><div><h2>Monthly statements</h2><p>Each statement shows your sales, commission and recorded payments.</p></div></header><div class="ws-table-wrap"><table class="ws-table"><thead><tr><th>Month</th><th class="ws-money">Net sales</th><th class="ws-money">Commission · 30%</th><th class="ws-money">Your share · 70%</th><th class="ws-money">Paid</th><th class="ws-money">Remaining</th><th>Status</th><th>Report</th></tr></thead><tbody>
-@foreach(var s in Model.Statements){<tr><td><strong>@s.StatementMonth.ToString("MMMM yyyy")</strong><small>@s.QuantitySold units · @s.EligibleOrderCount orders</small></td><td class="ws-money">@Money(s.NetProductSales)</td><td class="ws-money">@Money(s.CommissionAmount)</td><td class="ws-money">@Money(s.SellerEarnings)</td><td class="ws-money">@Money(s.SettledAmount)</td><td class="ws-money">@Money(Math.Max(0,s.OutstandingAmount))</td><td><span class="ws-tag @(s.FinalizedAt is null ? "neutral" : s.OutstandingAmount > 0 ? "amber" : "")">@(s.FinalizedAt is null ? "In progress" : s.OutstandingAmount > 0 ? "Payment due" : "Settled")</span></td><td><a asp-action="Statement" asp-route-id="@s.StatementId">View report ↗</a></td></tr>}
-</tbody></table>@if(Model.Statements.Count == 0){<p class="ws-empty"><i class="bi bi-file-earmark-text" aria-hidden="true"></i>No statements yet. Your monthly sales summary will appear here.</p>}</div><p class="ws-note">Amounts in JOD. In-progress statements are not payable yet. Refunds and corrections appear as adjustments.</p></section>
-@if(Model.CommissionPayments.Count > 0){<details class="ws-panel ws-details"><summary>Commission payment history</summary><div class="ws-table-wrap"><table class="ws-table"><thead><tr><th>Date</th><th class="ws-money">Commission</th><th>PayPal charge</th><th>Status</th><th>Reference</th></tr></thead><tbody>
-@foreach(var p in Model.CommissionPayments){<tr><td>@(p.CapturedAtUtc?.ToString("dd MMM yyyy") ?? p.CreatedAtUtc.ToString("dd MMM yyyy"))</td><td class="ws-money">@Money(p.JodAmount) JOD</td><td>@Money(p.PayPalAmount) @p.PayPalCurrency</td><td><span class="ws-tag @(p.PaymentStatus == "Captured" ? "" : "neutral")">@p.PaymentStatus</span></td><td>@(p.PayPalCaptureId ?? p.PayPalOrderId ?? "—")</td></tr>}
-</tbody></table></div></details>}
+<header class="ws-heading"><div><span class="ws-eyebrow">YOUR STORE FINANCES</span><h1>Financial report</h1><p>The platform receives buyer payments, keeps 30%, and pays your 70% share after the month closes.</p></div><a class="ws-button secondary" href="/SellerPayouts/Mine"><i class="bi bi-paypal" aria-hidden="true"></i> My payouts</a></header>
+<section class="ws-kpis"><article class="ws-kpi"><span>Sales this month</span><strong>@Money(Model.CurrentMonthSales) JOD</strong></article><article class="ws-kpi"><span>Your share · 70%</span><strong>@Money(Model.CurrentMonthEarnings) JOD</strong></article><article class="ws-kpi"><span>Platform retains · 30%</span><strong>@Money(Model.CurrentMonthCommission) JOD</strong></article></section>
+<div class="ws-strip"><div><strong>Monthly payout through PayPal</strong><p>Your share is reviewed after the month closes and sent to your verified account email. Check the transfer status in My payouts.</p></div><a class="ws-button" href="/SellerPayouts/Mine">Track my payouts</a></div>
+<section class="ws-panel"><header class="ws-panel-header"><h2>Monthly statements</h2></header><div class="ws-table-wrap"><table class="ws-table"><thead><tr><th>Month</th><th>Net sales</th><th>Platform · 30%</th><th>Your share · 70%</th><th>Month status</th><th>Report</th></tr></thead><tbody>
+@foreach(var s in Model.Statements){<tr><td>@s.StatementMonth.ToString("MMMM yyyy")</td><td>@Money(s.NetProductSales) JOD</td><td>@Money(s.CommissionAmount) JOD</td><td><strong>@Money(s.SellerEarnings) JOD</strong></td><td><span class="ws-tag @(s.FinalizedAt == null ? "neutral" : "")">@(s.FinalizedAt == null ? "In progress" : "Closed")</span></td><td><a asp-action="Statement" asp-route-id="@s.StatementId">View report</a></td></tr>}
+</tbody></table></div>@if(Model.Statements.Count == 0){<p class="ws-empty">No monthly statements yet.</p>}</section>
 </div>
-@section Scripts {
-@if(payable > 0 && paypalAvailable && !string.IsNullOrWhiteSpace(paypalClientId)){
-<script defer src="https://www.paypal.com/sdk/js?client-id=@Uri.EscapeDataString(paypalClientId)&amp;currency=@Uri.EscapeDataString(paypalCurrency)&amp;intent=capture&amp;components=buttons"></script>
-<script src="~/seller/stockmind_seller_center/seller-finance-paypal.js" asp-append-version="true"></script>
-}
-}

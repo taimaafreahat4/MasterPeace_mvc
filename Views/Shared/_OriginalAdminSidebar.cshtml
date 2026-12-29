@@ -1,35 +1,49 @@
+@inject StockMind.Data.StockMindDb NotificationDb
+@inject IConfiguration NotificationConfig
+@using Microsoft.EntityFrameworkCore
 @{
+    var notificationUserId = long.TryParse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value,out var notificationId) ? notificationId : 0;
+    var notificationAfter = NotificationConfig.GetValue<long>("AdminNotifications:AfterId");
+    var unreadTypes = await NotificationDb.Notifications.AsNoTracking().Where(n=>n.UserId==notificationUserId && !n.IsRead && n.NotificationId>notificationAfter)
+        .Select(n=>n.NotificationType).ToListAsync();
+    var sectionCounts = unreadTypes.GroupBy(StockMind.Services.AdminNotifications.Section).ToDictionary(g=>g.Key,g=>g.Count());
+    sectionCounts["all"] = unreadTypes.Count;
     var controller = ViewContext.RouteData.Values["controller"]?.ToString();
     var action = ViewContext.RouteData.Values["action"]?.ToString();
-    string Active(string name, string? page = null) => controller == name && (page is null || action == page) ? "active" : "";
-    var moreOpen = controller is "AdminCommunication" or "Delivery" or "Profile" || controller == "Admin" && action is "Users" or "Support" or "Messages" or "Settings" or "Subscriptions";
+    var links = new (string Controller, string Action, string Url, string Icon, string Label)[]
+    {
+        ("Admin", "Index", "/Admin/Index", "bi-grid-1x2", "Overview"),
+        ("Admin", "Users", "/Admin/Users", "bi-people", "All users"),
+        ("AdminVerification", "", "/AdminVerification", "bi-patch-check", "Seller applications"),
+        ("Admin", "Products", "/Admin/Products", "bi-box-seam", "Product approvals"),
+        ("Orders", "", "/Orders/AdminList", "bi-bag", "Orders"),
+        ("FinancialReports", "", "/FinancialReports", "bi-wallet2", "Financial reports"),
+        ("SellerPayouts", "", "/SellerPayouts", "bi-paypal", "Seller payouts"),
+        ("StoreReports", "", "/StoreReports", "bi-file-earmark-bar-graph", "Seller sales reports"),
+        ("AdminCommunication", "", "/AdminCommunication", "bi-chat-dots", "Seller messages"),
+        ("Delivery", "", "/Delivery/Admin", "bi-truck", "Delivery confirmations"),
+        ("Admin", "Settings", "/Admin/Settings", "bi-gear", "Settings"),
+    };
 }
-<link rel="stylesheet" href="~/css/workspace-simple.css" asp-append-version="true">
-<aside class="admin-sidebar admin-simple-nav" aria-label="Administrator navigation">
-    <div class="ws-sidebar-header">
-        <a class="ws-brand" href="/Admin/Index"><img src="/components/stockmind-wordmark-dark.png?v=white-stock-1" alt="StockMind"></a>
-        <div class="sidebar-quick-controls ws-header-controls" aria-label="Appearance and language"></div>
-    </div>
-    <span class="ws-nav-label">MANAGEMENT</span>
+<aside class="admin-sidebar admin-simple-nav" id="admin-navigation" aria-label="Administrator navigation">
+    <button class="sm-close" type="button" aria-label="Close navigation"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+    <a class="ws-brand" aria-label="StockMind" href="/Admin/Index"><img src="/components/stockmind-wordmark-dark.png?v=white-stock-1" alt="StockMind"></a>
+    <a class="sm-workspace" href="/Admin/Index">
+        <span class="sm-monogram" aria-hidden="true">SM</span>
+        <span>StockMind Marketplace<small><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Administration</small></span>
+    </a>
+    <span class="ws-nav-label">Admin workspace</span>
     <nav class="sidebar-menu" aria-label="Main administration">
-        <a class="@Active("Admin", "Index")" href="/Admin/Index"><i class="bi bi-grid-1x2" aria-hidden="true"></i><span>Overview</span></a>
-        <a class="@Active("Admin", "Sellers")" href="/Admin/Sellers"><i class="bi bi-shop" aria-hidden="true"></i><span>Sellers</span></a>
-        <a class="@Active("AdminVerification")" href="/AdminVerification"><i class="bi bi-patch-check" aria-hidden="true"></i><span>Seller applications</span></a>
-        <a class="@Active("Admin", "Products")" href="/Admin/Products"><i class="bi bi-box-seam" aria-hidden="true"></i><span>Product approvals</span></a>
-        <a class="@Active("Orders")" href="/Orders/AdminList"><i class="bi bi-bag" aria-hidden="true"></i><span>Orders</span></a>
-        <a class="@Active("FinancialReports")" href="/FinancialReports"><i class="bi bi-wallet2" aria-hidden="true"></i><span>Financial reports</span></a>
-        <a class="@Active("StoreReports")" href="/StoreReports"><i class="bi bi-file-earmark-bar-graph" aria-hidden="true"></i><span>Seller sales reports</span></a>
+        @foreach (var link in links)
+        {
+            var active = controller == link.Controller && (link.Action == "" || action == link.Action);
+            var notificationSection = StockMind.Services.AdminNotifications.SidebarSection(link.Controller,link.Action);
+            var unreadCount = notificationSection is null ? 0 : sectionCounts.GetValueOrDefault(notificationSection);
+            <a data-admin-notification-section="@notificationSection" class="@(active ? "active" : null)" href="@link.Url" aria-current="@(active ? "page" : null)">
+                <i class="bi @link.Icon" aria-hidden="true"></i><span>@link.Label</span>
+                @if (notificationSection is not null) { <span class="sm-badge" data-admin-section-count="@notificationSection" hidden="@(unreadCount == 0)">@(unreadCount > 99 ? "99+" : unreadCount.ToString())</span> }
+            </a>
+        }
     </nav>
-    <details class="ws-nav-more" open="@moreOpen"><summary>More tools <i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
-        <nav class="sidebar-menu" aria-label="Additional administration">
-            <a class="@Active("Admin", "Users")" href="/Admin/Users"><i class="bi bi-people" aria-hidden="true"></i><span>All users</span></a>
-            <a class="@Active("AdminCommunication")" href="/AdminCommunication"><i class="bi bi-chat-dots" aria-hidden="true"></i><span>Seller messages</span></a>
-            <a class="@Active("Admin", "Messages")" href="/Admin/Messages"><i class="bi bi-envelope" aria-hidden="true"></i><span>Contact messages</span></a>
-            <a class="@Active("Admin", "Support")" href="/Admin/Support"><i class="bi bi-chat-left-text" aria-hidden="true"></i><span>Feedback</span></a>
-            <a class="@Active("Delivery")" href="/Delivery/Admin"><i class="bi bi-truck" aria-hidden="true"></i><span>Delivery confirmations</span></a>
-            <a class="@Active("Admin", "Subscriptions")" href="/Admin/Subscriptions"><i class="bi bi-repeat" aria-hidden="true"></i><span>AI subscriptions</span></a>
-            <a class="@Active("Admin", "Settings")" href="/Admin/Settings"><i class="bi bi-gear" aria-hidden="true"></i><span>Settings</span></a>
-        </nav>
-    </details>
-    <div class="ws-nav-bottom"><a href="/Home/Index"><i class="bi bi-arrow-up-right" aria-hidden="true"></i> View website</a><form asp-controller="Account" asp-action="Logout" method="post"><button type="submit"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Log out</button></form></div>
+    <div class="ws-nav-bottom"><form asp-controller="Account" asp-action="Logout" method="post"><button type="submit"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Log out</button></form></div>
 </aside>

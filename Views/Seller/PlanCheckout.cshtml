@@ -31,7 +31,7 @@
 <main class="checkout-page">
     <header class="checkout-heading">
         <span class="checkout-eyebrow"><span class="checkout-eyebrow__dot"></span> STOCK MIND PREMIUM</span>
-        <h1>Checkout</h1><p>Review your plan and add your billing details.</p>
+        <h1>Checkout</h1>
     </header>
     <ol class="checkout-steps" aria-label="Checkout progress">
         <li class="is-active" aria-current="step"><span>1</span><b>Plan</b></li>
@@ -44,7 +44,7 @@
             <input asp-for="CheckoutId" type="hidden"><input asp-for="ProductId" type="hidden">
             @if (!ViewData.ModelState.IsValid) { <div asp-validation-summary="All" class="checkout-error" role="alert"></div> }
             <section class="checkout-stage is-active" data-step="1">
-                <div class="stage-heading"><span class="stage-number">01</span><div><h2>Review your plan</h2><p>Choose the access period for your seller account.</p></div></div>
+                <div class="stage-heading"><span class="stage-number">01</span><div><h2>Review your plan</h2></div></div>
                 <label class="field-label" asp-for="PlanId">Subscription period</label>
                 <div class="select-wrap">
                     <select asp-for="PlanId">
@@ -62,7 +62,7 @@
                 <div class="checkout-actions" hidden><span></span><button class="checkout-button" type="button" data-go="2">Continue to billing &#8594;</button></div>
             </section>
             <section class="checkout-stage is-active" data-step="2">
-                <div class="stage-heading"><span class="stage-number">02</span><div><h2>Billing details</h2><p>These details are saved with your order.</p></div></div>
+                <div class="stage-heading"><span class="stage-number">02</span><div><h2>Billing details</h2></div></div>
                 <div class="fields-grid">
                     <label class="field"><span>Full name</span><input asp-for="FullName" autocomplete="name" required maxlength="150"></label>
                     <label class="field"><span>Email address</span><input asp-for="Email" type="email" autocomplete="email" required maxlength="255"></label>

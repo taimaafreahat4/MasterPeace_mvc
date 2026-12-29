@@ -7,7 +7,7 @@
     var lines = Model.GroupBy(i => new { i.ListingId, i.ProductNameSnapshot })
         .Select(g => new { Name = g.Key.ProductNameSnapshot, Units = g.Sum(i => (long)i.Quantity * (i.UnitsPerLot ?? 1)), Total = g.Sum(i => i.LineTotal) }).ToList();
 }
-<section class="panel" dir="@(arabic ? "rtl" : "ltr")" style="max-width:900px;margin:24px auto;padding:28px">
+<section class="panel" data-language-direction dir="@(arabic ? "rtl" : "ltr")" style="max-width:900px;margin:24px auto;padding:28px">
     <a class="button quiet" asp-controller="Seller" asp-action="Sales">@Label("Back to sales", "العودة للمبيعات")</a>
     <h1>@Label("Sale details", "تفاصيل البيع")</h1>
     <a class="button quiet" asp-controller="Delivery" asp-action="SellerProof" asp-route-orderId="@order.OrderId">@Label("Delivery proof", "إثبات الاستلام")</a>

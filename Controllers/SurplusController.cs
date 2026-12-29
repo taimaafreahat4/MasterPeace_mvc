@@ -404,7 +404,8 @@ public sealed class SurplusController(StockMindDb db, IWebHostEnvironment enviro
                 if (results.Count == 0 && lastScan.Scanned > 0) message = lastScan.Message;
             }
         }
-        var visibleBundles = results.OrderByDescending(s => s.ProductDelivered == 0)
+        var visibleBundles = results.OrderByDescending(s => s.ConfirmedPairId.HasValue)
+            .ThenByDescending(s => s.ProductDelivered == 0)
             .ThenByDescending(s => s.Quantity).ThenByDescending(s => s.ProductFree)
             .Take(12).ToList();
         if (analyze)
@@ -436,12 +437,17 @@ public sealed class SurplusController(StockMindDb db, IWebHostEnvironment enviro
 
             // Show the strongest transfer and lot per product so competing routes stay reviewable.
             RecommendationStockIdea? bestTransfer = null;
+            long bestShortage = 0;
             foreach (var source in branches.Where(branch => branch.Free > 0 && branch.Direct > 0))
             {
                 foreach (var target in branches.Where(branch => branch.Location.LocationId != source.Location.LocationId && branch.Direct > 0))
                 {
                     var quantity = SafeTransferLimit(source.Free, source.Direct, target.Free, target.Incoming, target.Direct);
-                    if (quantity <= (bestTransfer?.Quantity ?? 0)) continue;
+                    // For equal quantities, prioritize the larger unmet demand after incoming stock.
+                    var shortage = target.Direct - target.Free - target.Incoming;
+                    if (quantity <= 0 || bestTransfer is not null && (quantity < bestTransfer.Quantity
+                        || quantity == bestTransfer.Quantity && shortage <= bestShortage)) continue;
+                    bestShortage = shortage;
                     bestTransfer = new RecommendationStockIdea(product.ProductId, product.Name, source.Location.LocationId,
                         source.Location.Name, quantity, source.Free, (int)Math.Min(int.MaxValue, source.Direct),
                         SalesBuffer(source.Free, source.Direct), target.Location.LocationId, target.Location.Name, target.Free,
@@ -1029,30 +1035,8 @@ public sealed class SurplusController(StockMindDb db, IWebHostEnvironment enviro
         .Where(s => s.UserId == UserId && s.VerificationStatus == "approved")
         .Select(s => (long?)s.SellerId).SingleOrDefaultAsync(cancellationToken);
 
-    public async Task<IActionResult> Index(long? productId)
-    {
-        if (!await IsApprovedSeller()) return RedirectToAction("Index", "Seller", new { notice = "seller-approval-required" });
-        var seller = await SellerSubscriptions.SellerId(db, UserId);
-        if (!await SellerSubscriptions.CanUseAi(db, seller, environment.IsDevelopment())) return ChoosePlan(productId);
-        var form = new SurplusForm();
-        if (productId is long id)
-        {
-            var product = await Products.Include(p => p.Listings).SingleOrDefaultAsync(p => p.ProductId == id);
-            if (product is null) return NotFound();
-            var listing = product.Listings.MaxBy(l => l.ListingId);
-            var salesAndStock = await forecasts.BuildAsync(seller, id, null, 30);
-            if (salesAndStock is null) return NotFound();
-            form = new SurplusForm
-            {
-                Name = product.ProductName, CategoryId = product.CategoryId,
-                Quantity = Math.Max(0, salesAndStock.Available - salesAndStock.Reserved),
-                Price = listing is null ? 0 : Commerce.Price(listing) / Commerce.UnitsPerPurchase(listing),
-                AgeDays = Math.Clamp((DateTime.UtcNow - (listing?.PublishedAt ?? product.CreatedAt)).Days, 0, 3650),
-                RecentSales = salesAndStock.SalesLast30Days
-            };
-        }
-        return await Show(form, productId);
-    }
+    public IActionResult Index(long? productId)
+        => RedirectToAction("Tools", "Seller", new { productId });
 
     [HttpPost, RequestSizeLimit(1_700_000)]
     public async Task<IActionResult> Index(SurplusForm form, long? productId, CancellationToken cancellationToken)

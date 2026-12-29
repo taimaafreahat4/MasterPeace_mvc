@@ -1,17 +1,17 @@
 @model IEnumerable<SupportTicket>
 @{ ViewData["Title"] = "Support and moderation"; }
-<header class="page-header"><div><span class="admin-page-eyebrow">TRUST &amp; QUALITY CONTROL</span><h1>Moderation center</h1><p>Manage feedback and support requests.</p></div><div class="admin-profile"><span class="admin-avatar">SM</span><span>Administrator</span></div></header>
+<header class="page-header"><div><span class="admin-page-eyebrow">TRUST &amp; QUALITY CONTROL</span><h1>Moderation center</h1></div><div class="admin-profile"><span class="admin-avatar">SM</span><span>Administrator</span></div></header>
 <partial name="_ModerationTotals" />
 <section class="moderation-workspace">
 <div class="moderation-toolbar"><div><span class="toolbar-eyebrow">REVIEW QUEUE</span><h2>Feedback</h2></div>
 <nav class="moderation-tabs"><a class="moderation-tab" asp-action="Products">Products</a><a class="moderation-tab is-active" asp-action="Support">Feedback</a></nav></div>
 <div class="moderation-panel is-active">
-<h2>Support tickets</h2>
+<h2>Contact us</h2>
 @foreach (var item in Model)
 {
 <article class="panel"><h3>@item.Subject <span class="pill">@item.TicketStatus</span></h3><p>@item.Message</p>
 @if (item.GuestEmail is not null) { <p>@item.GuestEmail</p> }
-@if (item.TicketStatus != "closed") { <form asp-action="Close" asp-route-id="@item.TicketId" method="post"><button>Close ticket</button></form> }
+@if (item.TicketStatus != "closed") { <form asp-action="Close" asp-route-id="@item.TicketId" method="post"><button>Close message</button></form> }
 </article>
 }
 <h2>Order and site feedback</h2>

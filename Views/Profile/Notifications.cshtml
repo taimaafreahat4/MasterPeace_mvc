@@ -1,21 +1,84 @@
-@model IEnumerable<Notification>
-@{ if (User.IsInRole("admin")) Layout = "_AdminWorkspace"; else if (User.IsInRole("seller")) Layout = "_SellerWorkspace"; ViewData["Title"] = "Notifications"; }
-<div class="row between"><h1>Notifications</h1>
-@if (Model.Any(n => !n.IsRead)) { <form asp-action="Read" method="post"><button class="quiet">Mark all as read</button></form> }</div>
-@if (!Model.Any()) { <p class="panel empty">No notifications yet.</p> }
-@foreach (var item in Model) {
-    var orderNumber = item.GetTrackedOrderNumber();
-    <article class="panel">
-        <h3>@item.Title @if (!item.IsRead) { <span class="pill">New</span> }</h3>
-        <p>@item.Body</p>
-        @if (item.GetInvoicePaymentId() is long paymentId)
-        {
-            <p><a class="button quiet" asp-controller="Invoices" asp-action="Details" asp-route-id="@paymentId">View invoice</a></p>
-        }
-        else if (orderNumber is not null)
-        {
-            <p><a class="button quiet" asp-controller="Orders" asp-action="Track" asp-route-orderNumber="@orderNumber">Track this order</a></p>
-        }
-        <small>@item.CreatedAt.ToString("yyyy-MM-dd HH:mm") UTC</small>
-    </article>
+@model IReadOnlyCollection<Notification>
+@{
+    if (User.IsInRole("admin")) Layout = "_AdminWorkspace";
+    else if (User.IsInRole("seller")) Layout = "_SellerWorkspace";
+    ViewData["Title"] = "Notifications";
+    var destinations = ViewBag.NotificationDestinations as IReadOnlyDictionary<long, string?>
+        ?? new Dictionary<long, string?>();
+    var unread = Model.Count(notification => !notification.IsRead);
+    string Icon(string? kind) => kind switch
+    {
+        "order" => "bi-bag-check",
+        "seller-application" => "bi-patch-check",
+        "account-registration" => "bi-person-plus",
+        "product-review" => "bi-box-seam",
+        "subscription-payment" => "bi-stars",
+        "delivery-receipt" => "bi-pen",
+        "seller-message" => "bi-chat-dots",
+        var value when value?.StartsWith("seller-message:", StringComparison.Ordinal) == true => "bi-chat-dots",
+        "contact-message" => "bi-envelope",
+        "feedback-review" => "bi-chat-left-text",
+        _ => "bi-bell"
+    };
+    string Action(string? kind) => kind switch
+    {
+        "order" => "Open order",
+        "seller-application" => "Review application",
+        "account-registration" => "View users",
+        "product-review" => "Review products",
+        "subscription-payment" => "View subscription",
+        "delivery-receipt" => "Review receipt",
+        "seller-message" => "Open conversation",
+        var value when value?.StartsWith("seller-message:", StringComparison.Ordinal) == true => "Open conversation",
+        "contact-message" => "Open message",
+        "feedback-review" => "Review feedback",
+        _ => "Open"
+    };
 }
+
+<div class="ws-page admin-notifications-page">
+    <header class="ws-heading">
+        <div><span class="ws-eyebrow">ADMIN WORKSPACE</span><h1>Notifications</h1>
+            <p>New orders, account registrations, seller applications, signed deliveries, and other updates.</p>
+        </div>
+        @if (unread > 0)
+        {
+            <form asp-action="Read" method="post">
+                <button class="ws-button secondary" type="submit" name="inbox" value="false">Mark all as read</button>
+            </form>
+        }
+    </header>
+
+    <section class="ws-panel admin-notifications-panel" aria-labelledby="notification-list-title">
+        <header class="ws-panel-header"><div><h2 id="notification-list-title">Recent activity</h2>
+            <p>@(unread == 0 ? "You are all caught up." : $"{unread} unread update{(unread == 1 ? "" : "s")}.")</p>
+        </div><span class="ws-table-count">@Model.Count notifications</span></header>
+        @if (Model.Count == 0)
+        {
+            <div class="admin-notifications-empty"><i class="bi bi-bell" aria-hidden="true"></i><strong>No notifications yet</strong><span>Orders and important marketplace updates will appear here.</span></div>
+        }
+        else
+        {
+            <div class="admin-notification-list">
+                @foreach (var item in Model)
+                {
+                    destinations.TryGetValue(item.NotificationId, out var href);
+                    <article class="admin-notification @(item.IsRead ? "is-read" : "is-unread")">
+                        <span class="admin-notification-icon"><i class="bi @Icon(item.NotificationType)" aria-hidden="true"></i></span>
+                        <div class="admin-notification-copy">
+                            <div class="admin-notification-heading"><h3>@item.Title</h3>
+                                @if (!item.IsRead) { <span class="admin-notification-new">New</span> }
+                            </div>
+                            <p>@item.Body</p>
+                            <time datetime="@item.CreatedAt.ToString("O")">@item.CreatedAt.ToString("dd MMM yyyy · HH:mm") UTC</time>
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(href))
+                        {
+                            <a class="admin-notification-action" data-admin-notification-read="@item.NotificationId" href="@href">@Action(item.NotificationType)<i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+                        }
+                    </article>
+                }
+            </div>
+        }
+    </section>
+</div>

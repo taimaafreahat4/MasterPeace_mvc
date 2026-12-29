@@ -42,11 +42,13 @@ builder.Services.AddSession(options =>
     options.Cookie.SecurePolicy = builder.Environment.IsProduction() ? CookieSecurePolicy.Always : CookieSecurePolicy.SameAsRequest;
     options.IdleTimeout = TimeSpan.FromDays(7);
 });
-builder.Services.AddDbContext<StockMindDb>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("StockMind"),
+builder.Services.AddScoped<AdminActivityInterceptor>();
+builder.Services.AddDbContext<StockMindDb>((services, options) =>
+    options.AddInterceptors(services.GetRequiredService<AdminActivityInterceptor>()).UseSqlServer(builder.Configuration.GetConnectionString("StockMind"),
         sql => sql.MigrationsHistoryTable("__StockMindMvc2MigrationsHistory")));
 builder.Services.AddSingleton<BusinessCalendar>();
 builder.Services.AddScoped<CommissionAccountingService>();
+builder.Services.AddScoped<SellerPayoutService>();
 builder.Services.Configure<OllamaOptions>(builder.Configuration.GetSection("Ollama"));
 builder.Services.Configure<CustomerAIOptions>(builder.Configuration.GetSection("CustomerAI"));
 builder.Services.AddScoped<SellerAiContextService>();
@@ -116,6 +118,9 @@ builder.Services.AddScoped<SellerApplicationCookieEvents>();
 builder.Services.AddScoped<DeliveryCryptography>();
 builder.Services.AddScoped<DeliveryReceiptPdf>();
 builder.Services.AddTransient<IDeliveryEmailSender,SmtpPasswordResetEmailSender>();
+builder.Services.AddTransient<IPayoutReceiptEmailSender, SmtpPasswordResetEmailSender>();
+builder.Services.AddScoped<SellerPayoutReceiptPdf>();
+builder.Services.AddHostedService<SellerPayoutReceiptWorker>();
 builder.Services.AddHostedService<DeliveryMaintenance>();
 builder.Services.PostConfigureAll<CookieAuthenticationOptions>(options => {
     if(builder.Environment.IsProduction())options.Cookie.SecurePolicy=CookieSecurePolicy.Always;

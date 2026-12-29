@@ -15,16 +15,18 @@ public sealed class OrdersController(StockMindDb db, BusinessCalendar calendar) 
 
     [Authorize(Roles = "admin"), HttpGet]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    public async Task<IActionResult> AdminList(bool rowsOnly = false, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> AdminList(bool rowsOnly = false, CancellationToken cancellationToken = default,
+        bool pdf = false, string? status = null, string? q = null)
     {
         var orders = await Orders.AsNoTracking()
             .Include(order => order.OrderItems).ThenInclude(item => item.Seller)
             .Include(order => order.Shipments).ThenInclude(shipment => shipment.ShipmentEvents).AsSplitQuery()
             .OrderByDescending(order => order.CreatedAt).ThenByDescending(order => order.OrderId)
             .Take(100).ToListAsync(cancellationToken);
+        if (pdf) return File(StockMind.Services.AdminReportPdf.Orders(orders, status, q), "application/pdf", $"stockmind-orders-{DateTime.UtcNow:yyyy-MM-dd}.pdf");
         return rowsOnly
             ? PartialView("_AdminOrderRows", orders)
-            : View("~/Views/Preview/admin/orders/orders.cshtml", orders);
+            : View(orders);
     }
 
     [Authorize(Roles = "admin"), HttpGet]
@@ -117,6 +119,7 @@ public sealed class OrdersController(StockMindDb db, BusinessCalendar calendar) 
             await db.SaveChangesAsync(cancellationToken);
         }
         await transaction.CommitAsync(cancellationToken);
+        TempData["OrderFeedbackSubmitted"] = true;
         return RedirectToAction(nameof(Feedback), new { id });
     }
 

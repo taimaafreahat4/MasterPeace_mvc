@@ -37,7 +37,7 @@
     <link rel="stylesheet" href="~/seller/stockmind_seller_center/demand-forecast-live.css" asp-append-version="true">
 }
 
-<main class="df-page df-live" lang="@(ar ? "ar" : "en")" dir="@(ar ? "rtl" : "ltr")">
+<main class="df-page df-live" lang="@(ar ? "ar" : "en")" data-language-direction dir="@(ar ? "rtl" : "ltr")">
     <header class="df-live-hero">
         <div>
             <p class="df-live-eyebrow">@T("StockMind intelligence", "ذكاء StockMind للمخزون") · @T("Demand forecast", "توقع الطلب")</p>
@@ -103,7 +103,7 @@
     }
     @if (r is not null && plan is not null)
     {
-        <nav class="df-live-nav" aria-label="@T("Forecast sections", "أقسام التوقع")"><a href="#forecast-results">@T("Overview", "الملخص")</a><a href="#stock-plan">@T("Your stock plan", "خطة المخزون")</a><a href="#forecast-drivers">@T("Forecast factors", "عوامل التوقع")</a><a href="#monthly-forecast">@T("12-month forecast", "توقع 12 شهرًا")</a><a href="#other-periods">@T("Other periods", "فترات أخرى")</a></nav>
+        <nav class="df-live-nav" aria-label="@T("Forecast sections", "أقسام التوقع")"><a href="#forecast-results">@T("Overview", "الملخص")</a><a href="#stock-plan">@T("Your stock plan", "خطة المخزون")</a><a href="#forecast-drivers">@T("Forecast factors", "عوامل التوقع")</a><a href="#monthly-forecast">@T("12-month forecast", "توقع 12 شهرًا")</a></nav>
         <div class="df-live-grid" id="forecast-results">
             <section class="df-live-card df-live-answer">
                 <div class="df-live-answer-copy">
@@ -159,13 +159,10 @@
                 {
                     <div class="df-live-legend"><span><i class="df-live-key-estimate"></i>@T("Estimated units sold in each month", "القطع المتوقع بيعها في كل شهر")</span></div>
                     <div class="df-live-chart-frame" role="region" tabindex="0" aria-label="@T("Twelve-month sales forecast", "توقع المبيعات لاثني عشر شهرًا")">@Html.Raw(DemandForecastChartBuilder.ForecastTimeline(r, ar))</div>
-                    <p class="df-live-chart-tooltip" data-forecast-tooltip aria-live="polite">@T("Point to any month marker to see that month's estimated units.", "مرّر المؤشر فوق نقطة أي شهر لمعرفة عدد القطع المتوقع.")</p>
-                    <p class="df-live-footnote">@T("These are estimates from recorded sales, not guaranteed sales. Missing event or promotion data is not invented.", "هذه تقديرات من المبيعات المسجّلة وليست مبيعات مضمونة. لا نختلق أثر المناسبات أو العروض عند غياب بياناتها.")</p>
+                    <p class="df-live-chart-tooltip" data-forecast-tooltip aria-live="polite"></p>
                 }
                 else { <p class="df-live-note">@T("Not enough recorded history for a reliable 12-month forecast.", "لا يتوفر سجل كافٍ لتوقع موثوق لمدة 12 شهرًا.")</p> }
             </section>
-            <section class="df-live-card df-live-periods-card" id="other-periods"><header class="df-live-section-heading"><div><p class="df-live-eyebrow">@T("Compare horizons", "مقارنة الفترات")</p><h2>@T("Other forecast periods", "فترات توقع أخرى")</h2></div></header><div class="df-live-table-wrap"><table class="df-live-table"><thead><tr><th>@T("Period", "الفترة")</th><th>@T("Expected units", "القطع المتوقعة")</th><th>@T("Stock reading", "مقارنة المخزون")</th></tr></thead><tbody>@foreach (var h in plan.Horizons) { <tr class="@(h.Days == r.HorizonDays ? "is-current" : "")"><td><a asp-action="Index" asp-route-productId="@r.ProductId" asp-route-locationId="@r.SelectedLocationId" asp-route-horizonDays="@h.Days" asp-route-manualFactors="@manual" asp-route-useTrend="@useTrend" asp-route-useWeekday="@useWeekday" asp-route-useSeasonality="@useSeasonality" asp-fragment="forecast-results">@h.Days @T("days", "يومًا")</a></td><td>@N(h.Expected)</td><td><span class="df-live-status-pill df-live-status-pill-@h.Tone">@h.Coverage</span></td></tr> }</tbody></table></div></section>
-            <details class="df-live-card df-live-method"><summary>@T("How is this calculated?", "كيف يُحسب التوقع؟")</summary><p>@T("Delivered sales establish the base pace. Supported trend, weekday and monthly seasonal patterns adjust each future date; the selected model is compared with past outcomes. Each month totals its own forecast days. Stock is compared separately.", "المبيعات المسلّمة تحدد المعدل الأساسي. الاتجاه وأيام الأسبوع والموسمية المدعومة تعدّل كل تاريخ مستقبلي، ويُختبر النموذج على نتائج سابقة. كل شهر يجمع توقع أيامه فقط. المخزون يُقارن بشكل منفصل.")</p><p>@r.SalesDateBasis</p></details>
         </div>
     }
 </main>

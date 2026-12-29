@@ -162,7 +162,10 @@
 .buy-v2-bar span { display: block; background: currentColor; height: 100%; border-radius: inherit; }
 .buy-v2-table .buy-negative { color: var(--buy-negative); }
 .buy-v2-table .buy-positive { color: var(--buy-positive); }
-body:has(.buy-page) #stockmind-ai-app { --ai-launcher-size: 52px; }
+body:has(.buy-page) #stockmind-ai-app { --ai-launcher-size: 120px; }
+@media (max-width: 560px), (max-height: 500px) {
+    body:has(.buy-page) #stockmind-ai-app { --ai-launcher-size: 92px; }
+}
 body:has(.buy-page) .customer-ai-launcher-caption { display: none; }
 body:has(.buy-page) .customer-ai-launcher[data-purchase-overlap] { visibility: hidden; }
 html[data-theme="dark"] body .buy-page .buy-photo__required { background: #32284b; color: #ede6ff; }

@@ -105,7 +105,7 @@
             <button class="mp-camera" type="button" aria-haspopup="dialog" aria-controls="mp-visual" title="@SearchLabel("Search by image", "بحث بالصورة")" aria-label="@SearchLabel("Search by image", "بحث بالصورة")"><i class="bi bi-camera" aria-hidden="true"></i></button>
             <button class="mp-button mp-primary" type="submit">@SearchLabel("Search", "بحث")</button>
         </form>
-        <dialog id="mp-visual" class="mp-visual" aria-labelledby="mp-visual-heading" dir="@(ar ? "rtl" : "ltr")">
+        <dialog id="mp-visual" class="mp-visual" aria-labelledby="mp-visual-heading" data-language-direction dir="@(ar ? "rtl" : "ltr")">
             <form asp-controller="Market" asp-action="SearchPhoto" method="post" enctype="multipart/form-data">
                 <div class="mp-visual-head">
                     <h2 id="mp-visual-heading">@SearchLabel("Search by image", "بحث بالصورة")</h2>

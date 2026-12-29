@@ -1,3 +1,4 @@
+using StockMind.Services;
 using System.Net.Mail;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
@@ -102,7 +103,10 @@ public sealed class GoogleAccountController(StockMindDb db, IConfiguration confi
         }
         await PendingSellerAccess.ClearAsync(HttpContext);
         await CartController.ImportGuestCartAsync(db, HttpContext.Session, member.UserId, seller);
+        await AdminNotifications.QueueAsync(db,"User signed in with Google",member.FullName,"admin-activity:users");
+        await db.SaveChangesAsync();
         await HttpContext.SignInAsync(DatabaseIdentity.CreateTicket(member));
+        if (seller) return RedirectToAction("Index", "Seller");
         return Url.IsLocalUrl(ticket.ReturnUrl) ? LocalRedirect(ticket.ReturnUrl)
             : RedirectToAction("Index", seller ? "Seller" : "Market");
     }

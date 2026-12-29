@@ -307,3 +307,7 @@ html[data-theme="dark"] #stockmind-ai-app .customer-ai-add-favorite {
 .customer-ai-copilot-controls button:first-child { color:white; background:#6d28d9; border-color:#6d28d9; }
 .customer-ai-composer [data-ai-camera] { width:36px; flex:0 0 36px; }
 @media(max-width:420px){.customer-ai-composer [data-ai-camera]{width:30px;flex-basis:30px}.customer-ai-composer{gap:4px}}
+
+html body #stockmind-ai-app { --ai-launcher-size:120px!important; }
+html body #stockmind-ai-app .customer-ai-launcher-mascot { width:var(--ai-launcher-size)!important;height:var(--ai-launcher-size)!important; }
+@media(max-width:600px){html body #stockmind-ai-app{--ai-launcher-size:92px!important}.customer-ai-launcher-caption{display:none!important}}

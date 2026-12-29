@@ -66,7 +66,13 @@ public sealed partial class AccountController(StockMindDb db, IPasswordHasher<Us
             if (accountRole == "buyer")
                 await MarketController.ImportGuestFavoritesAsync(db, HttpContext.Session, member.UserId, cancellationToken);
         }
+        if (accountRole is "buyer" or "seller")
+        {
+            await StockMind.Services.AdminNotifications.QueueAsync(db,"User signed in",accountRole + ": " + member.FullName,"admin-activity:users",cancellationToken);
+            await db.SaveChangesAsync(cancellationToken);
+        }
         await SignIn(member);
+        if (accountRole == "seller") return RedirectToAction("Index", "Seller");
         return Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl) : RedirectToAction("Index",
             accountRole switch { "admin" => "Admin", "seller" => "Seller", _ => "Market" });
     }
@@ -142,6 +148,10 @@ public sealed partial class AccountController(StockMindDb db, IPasswordHasher<Us
         await using var registrationTransaction = await db.Database.BeginTransactionAsync(cancellationToken);
         try
         {
+            await StockMind.Services.AdminNotifications.QueueAsync(db,
+                form.Seller ? "New seller application" : "New buyer registration",
+                $"{member.FullName} ({member.Email}) registered as {(form.Seller ? "seller" : "buyer")}.",
+                form.Seller ? "seller-application" : "account-registration", cancellationToken);
             await db.SaveChangesAsync(cancellationToken);
             if (verification is not null)
             {
@@ -336,6 +346,12 @@ public sealed partial class AccountController(StockMindDb db, IPasswordHasher<Us
         }
         await db.PasswordResetTokens.Where(t => t.UserId == member.UserId && t.UsedAt == null)
             .ExecuteUpdateAsync(update => update.SetProperty(t => t.UsedAt, updatedAt), cancellationToken);
+        if (member.Role.RoleName is "buyer" or "seller")
+        {
+            await StockMind.Services.AdminNotifications.QueueAsync(db, "Account password changed",
+                member.FullName, "admin-activity:users", cancellationToken);
+            await db.SaveChangesAsync(cancellationToken);
+        }
         await transaction.CommitAsync(cancellationToken);
 
         if (User.Identity?.IsAuthenticated == true && UserId == member.UserId)
@@ -454,6 +470,11 @@ public sealed partial class AccountController(StockMindDb db, IPasswordHasher<Us
     [HttpPost]
     public async Task<IActionResult> Logout()
     {
+        if (User.IsInRole("buyer") || User.IsInRole("seller"))
+        {
+            await StockMind.Services.AdminNotifications.QueueAsync(db,"User signed out",User.Identity?.Name ?? "Marketplace user","admin-activity:users");
+            await db.SaveChangesAsync();
+        }
         await HttpContext.SignOutAsync();
         await PendingSellerAccess.ClearAsync(HttpContext);
         return RedirectToAction("Index", "Home");

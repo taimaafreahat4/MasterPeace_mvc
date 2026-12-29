@@ -1,0 +1,277 @@
+@model SellerPayoutPage
+@inject StockMind.Services.PayPalPaymentService Checkout
+@{
+    Layout = Model.Admin ? "_AdminWorkspace" : "_SellerWorkspace";
+    ViewData["Title"] = Model.Admin ? "Seller payouts" : "My payouts";
+    var daily = Model.TestDay.HasValue;
+    var sampleDay = ViewBag.SampleDay as DateTime?;
+    var demo = daily && sampleDay.HasValue && Model.TestDay == sampleDay;
+    var day = Model.TestDay ?? Model.Today ?? DateTime.Today;
+    var earnings = Model.Rows.Sum(r => r.Statement.SellerEarnings);
+    var paid = Model.Rows.Where(r => r.Confirmed).Sum(r => r.Payout!.JodAmount);
+    var ready = Model.Rows.Where(r => r.Reviewable).Sum(r => r.Statement.SellerEarnings);
+    string Money(decimal value) => value.ToString("N2");
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/workspace-simple.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/seller-payouts.css" asp-append-version="true">
+}
+<div class="ws-page payouts-page">
+    <header class="ws-heading">
+        <div><span class="ws-eyebrow">SELLER SETTLEMENTS</span><h1>@ViewData["Title"]</h1><p>Seller share 70% · Platform share 30%</p></div>
+    </header>
+        @if (Model.Admin)
+        {
+            <nav class="ws-tabs" aria-label="Payout period">
+                <a class="@(!daily ? "active" : "")" asp-action="Index" aria-current="@(!daily ? "page" : null)">Monthly payouts</a>
+                <a class="@(daily ? "active" : "")" asp-action="Daily" aria-current="@(daily ? "page" : null)">Daily test</a>
+            </nav>
+        }
+    @if (Model.Admin && !Model.Enabled)
+    {
+        <div class="payouts-notice payouts-notice--warning" role="status"><i class="bi bi-exclamation-circle" aria-hidden="true"></i><span><strong>Sending is unavailable.</strong> PayPal Payouts must be configured. @(daily ? "Eligible daily splits can still be previewed." : "You can review balances below.")</span></div>
+    }
+    <form asp-action="@(Model.Admin ? (daily ? "Daily" : "Index") : "Mine")" method="get" class="ws-filters payouts-filters">
+        @if (daily)
+        {
+            @if (sampleDay is DateTime demoDate && !demo)
+            {
+                <a class="ws-button secondary" asp-action="Daily" asp-route-day="@demoDate.ToString("yyyy-MM-dd")">Demo day</a>
+            }
+            <label>Test day<input type="date" name="day" value="@day.ToString("yyyy-MM-dd")" max="@Model.Today?.ToString("yyyy-MM-dd")" required></label>
+        }
+        else
+        {
+            <label>Month<select name="month"><option value="">All months</option>@foreach(var month in Model.Months ?? Array.Empty<DateTime>()){<option value="@month.ToString("yyyy-MM")" selected="@(Model.Month == month.ToString("yyyy-MM"))">@month.ToString("MMMM yyyy")</option>}</select></label>
+        }
+        <label>Status<select name="status"><option value="">All statuses</option>@foreach(var state in new[]{("ready","Ready for review"),("processing","In progress"),("paid","Paid"),("blocked","Not ready"),("attention","Needs attention")}){<option value="@state.Item1" selected="@(Model.Status == state.Item1)">@state.Item2</option>}</select></label>
+        <label class="payouts-search">Seller / recipient<input type="search" name="q" value="@Model.Query" maxlength="160" placeholder="Search store or PayPal email" aria-label="Search store or PayPal email"></label>
+        <button class="ws-button" type="submit">Apply filters</button>
+        <a class="ws-link" asp-action="@(Model.Admin ? (daily ? "Daily" : "Index") : "Mine")" asp-route-day="@(daily ? day.ToString("yyyy-MM-dd") : null)">Reset</a>
+    </form>
+    <section class="ws-kpis" aria-label="Payout totals for the current filters">
+        <article class="ws-kpi"><div class="ws-kpi-top"><span>Seller earnings · 70%</span><i class="bi bi-wallet2 ws-icon" aria-hidden="true"></i></div><strong>@Money(earnings) <small>JOD</small></strong><p>@(daily ? "Selected day" : "Selected months") · excludes AI subscriptions</p></article>
+        <article class="ws-kpi"><div class="ws-kpi-top"><span>@(Model.Environment == "Sandbox" ? "Confirmed test transfers" : "Paid to sellers")</span><i class="bi bi-check2-circle ws-icon" aria-hidden="true"></i></div><strong>@Money(paid) <small>JOD</small></strong><p>Confirmed by PayPal</p></article>
+        <article class="ws-kpi"><div class="ws-kpi-top"><span>Ready for review</span><i class="bi bi-send-check ws-icon" aria-hidden="true"></i></div><strong>@Money(ready) <small>JOD</small></strong><p>Eligible balances and unsent drafts</p></article>
+    </section>
+    <section class="ws-panel">
+        <header class="ws-panel-header"><div><h2>@(daily ? "Daily test transfers" : "Monthly transfers")</h2><p>@(demo ? "Demo sales" : daily ? "Daily sales for the selected day." : "Closed months can be reviewed for payment.")</p></div><span class="ws-table-count">@Model.Rows.Count results</span></header>
+        <div class="ws-table-wrap">
+            <table class="ws-table payouts-table">
+                <thead><tr><th>Store / @(daily ? "day" : "month")</th><th class="ws-money">Net sales</th><th class="ws-money">Platform · 30%</th><th class="ws-money">Seller · 70%</th><th>Status</th><th>Transfer</th></tr></thead>
+                <tbody>
+                @foreach(var row in Model.Rows)
+                {
+                    var s = row.Statement; var p = row.Payout;
+                    <tr>
+                        <td><strong>@s.StoreNameSnapshot</strong><small>@(daily ? day.ToString("dd MMM yyyy") : s.StatementMonth.ToString("MMMM yyyy"))</small></td>
+                        <td class="ws-money">@Money(s.NetProductSales)</td><td class="ws-money">@Money(s.CommissionAmount)</td><td class="ws-money"><strong>@Money(s.SellerEarnings)</strong></td>
+                        <td><span class="payouts-status payouts-status--@row.State">@row.StateLabel</span>
+                            @if(row.BlockReason is not null && (p is null || p.Status == "Draft")){<small class="payouts-reason">@row.BlockReason</small>}
+                            @if(p is not null && row.State is "processing" or "attention"){<small class="payouts-reason">@p.Status · @(row.State == "processing" ? "Awaiting PayPal confirmation" : "Review the original transfer")</small>}
+                        </td>
+                        <td><div class="payouts-row-actions">
+                            @if(Model.Admin && daily)
+                            {
+                                <button class="ws-button secondary" type="button" data-daily-review
+                                    data-store="@s.StoreNameSnapshot" data-day="@day.ToString("dd MMM yyyy")"
+                                    data-sales="@Money(s.NetProductSales)" data-platform="@Money(s.CommissionAmount)" data-seller="@Money(s.SellerEarnings)"
+                                    data-recipient="@(p?.RecipientEmail ?? "Not set")" data-payout-id="@(p?.Id.ToString() ?? "")"
+                                    data-statement-id="@s.StatementId" data-test-day="@day.ToString("yyyy-MM-dd")"
+                                    data-payout-status="@(p?.Status ?? "")" data-currency="@(p?.Currency ?? "")" data-amount="@(p?.Amount.ToString("N2") ?? "")" data-jod="@(p?.JodAmount.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) ?? "")"
+                                    data-sample="@(demo ? "true" : "false")"
+                                    data-enabled="@(Model.Environment == "Sandbox" && Model.Enabled ? "true" : "false")" data-reviewable="@(row.Reviewable ? "true" : "false")"
+                                    data-reason="@(row.BlockReason ?? "")">
+                                    @(p is null ? "Review payout" : p.Status == "Draft" ? "Review draft" : "View transfer")
+                                </button>
+                            }
+                            else if(Model.Admin && p is not null){<a class="ws-button secondary" asp-action="Confirm" asp-route-id="@p.Id">@(p.Status == "Draft" ? "Review draft" : "View transfer")</a>}
+                            else if(Model.Admin && row.Reviewable && (Model.Enabled || daily))
+                            {
+                                <form asp-action="Prepare" method="post"><input type="hidden" name="statementId" value="@s.StatementId"><input type="hidden" name="testDay" value="@(daily ? day.ToString("yyyy-MM-dd") : "")"><button class="ws-button" type="submit">@(daily && !Model.Enabled ? "Preview split" : "Review payout") <i class="bi bi-arrow-right" aria-hidden="true"></i></button></form>
+                            }
+                            else if(Model.Admin && row.Reviewable){<span class="ws-note">Sending unavailable</span>}
+                            else if(!Model.Admin && p is not null){<span class="payouts-reference">@p.BatchId</span><small>@p.PaidAt?.ToString("dd MMM yyyy")</small>}
+                            else{<span class="ws-note">@(Model.Admin ? "Pending eligibility" : "Awaiting platform review")</span>}
+                            @if(row.Confirmed){<a class="ws-link" asp-action="Receipt" asp-route-id="@(p!.Id)"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Receipt</a>}
+                        </div></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        @if(Model.Rows.Count == 0){<div class="payouts-empty"><i class="bi bi-wallet2" aria-hidden="true"></i><h3>No matching payouts</h3><p>@(daily ? "No eligible PayPal sales match this day and filters." : "Try another month, status or search.")</p></div>}
+    </section>
+</div>
+@if (Model.Admin && daily)
+{
+    <dialog class="payout-review-dialog" id="daily-payout-review" aria-labelledby="daily-payout-review-title">
+        <div class="payout-review-card">
+            <header class="payout-review-header">
+                <div><span class="ws-eyebrow">PayPal · Daily test</span><h2 id="daily-payout-review-title">Review test payout</h2><p id="daily-payout-subtitle"></p></div>
+                <button class="payout-review-close" type="button" aria-label="Close review" data-close-review>&times;</button>
+            </header>
+            <div class="payout-review-grid" aria-label="Daily sales split">
+                <article><span>Total net sales</span><strong><span id="daily-sales-value"></span> <small>JOD</small></strong></article>
+                <article><span>Platform share · 30%</span><strong><span id="daily-platform-value"></span> <small>JOD</small></strong></article>
+                <article class="payout-review-seller"><span>Seller payout · 70%</span><strong><span id="daily-seller-value"></span> <small>JOD</small></strong></article>
+            </div>
+            <dl class="payout-review-details">
+                <dt>Paid by</dt><dd>Platform PayPal account</dd>
+                <dt>PayPal recipient</dt><dd id="daily-recipient-value"></dd>
+                <dt>Transfer status</dt><dd id="daily-status-value"></dd>
+            </dl>
+            @if (Model.Environment == "Sandbox")
+            {
+                <form asp-action="CheckSandbox" method="post" id="paypal-check">
+                    <button type="submit"><i class="bi bi-paypal"></i> Check PayPal connection</button>
+                    <output aria-live="polite"></output>
+                </form>
+                <form asp-action="SetTestRecipient" method="post" id="sandbox-recipient" data-default-email="@Checkout.SandboxRecipientEmail" hidden>
+                    <input type="hidden" name="id">
+                    <label for="sandbox-email">PayPal Sandbox recipient</label>
+                    <div><input type="email" name="email" id="sandbox-email" maxlength="254" required placeholder="Seller PayPal Sandbox email">
+                    <button type="submit" class="ws-button">Save recipient</button></div>
+                </form>
+            }
+            <p class="payout-review-sandbox"><i class="bi bi-info-circle" aria-hidden="true"></i> @(Model.Environment == "Sandbox" ? "Sandbox only · Test funds" : "Daily testing requires Sandbox.")</p>
+            <form asp-action="Prepare" method="post" id="daily-prepare-form" hidden>
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="statementId" id="daily-prepare-statement">
+                <input type="hidden" name="testDay" id="daily-prepare-day">
+                
+                <button class="ws-button" type="submit">Prepare PayPal draft <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
+            </form>
+            <form asp-action="Send" method="post" id="daily-send-form"  hidden>
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" id="daily-send-id"><input type="hidden" name="reviewedEmail">
+                <div class="daily-total">PayPal Sandbox <strong><span id="daily-paypal-amount"></span> <span id="daily-paypal-currency"></span></strong></div>
+                <label class="daily-amount-label" for="daily-jod-amount">Seller share (70%) · JOD</label>
+                <input id="daily-jod-amount" type="text" readonly aria-readonly="true">
+                <input type="hidden" name="reviewedAmount">
+                <label class="payout-review-confirm"><input type="checkbox" name="confirmed" value="true" required> Confirm recipient and amount</label>
+                <button type="submit" class="ws-button" id="daily-send-button"><i class="bi bi-paypal" aria-hidden="true"></i> Send test payout</button>
+                <output id="daily-progress" role="status"></output>
+            </form>
+            <a class="ws-button secondary" id="daily-open-transfer" hidden>Open transfer record</a>
+            <div class="payout-review-unavailable" id="daily-review-unavailable" hidden>
+                <p id="daily-review-unavailable-text"></p>
+                
+            </div>
+        </div>
+    </dialog>
+    <script src="~/js/daily-wallet.js" asp-append-version="true"></script>
+    <script>
+        (() => {
+            const dialog = document.getElementById('daily-payout-review');
+            if (!dialog) return;
+            const byId = id => document.getElementById(id);
+            const setText = (id, value) => { byId(id).textContent = value || 'â€”'; };
+            document.querySelectorAll('[data-daily-review]').forEach(button => button.addEventListener('click', () => {
+                const d = button.dataset;
+                setText('daily-payout-subtitle', `${d.store} · ${d.day}`);
+                setText('daily-sales-value', d.sales);
+                setText('daily-platform-value', d.platform);
+                setText('daily-seller-value', d.seller);
+                setText('daily-recipient-value', d.recipient);
+                setText('daily-status-value', d.payoutStatus || (d.reviewable === 'true' ? 'Ready for review' : 'Not ready'));
+
+                const recipientForm = byId('sandbox-recipient');
+                if (recipientForm) {
+                    recipientForm.reset();
+                    recipientForm.hidden = true;
+                    byId('paypal-check').querySelector('output').textContent = '';
+                }
+                const prepare = byId('daily-prepare-form');
+                const send = byId('daily-send-form');
+                const unavailable = byId('daily-review-unavailable');
+                const unavailableText = byId('daily-review-unavailable-text');
+                send.reset();
+                byId('daily-progress').textContent = '';
+                byId('daily-send-button').disabled = false;
+                if (recipientForm) recipientForm.elements.email.value = '';
+                prepare.hidden = true; send.hidden = true; unavailable.hidden = true;
+
+                const openTransfer = byId('daily-open-transfer');
+                openTransfer.hidden = true;
+                openTransfer.removeAttribute('href');
+
+                if (d.payoutId && d.payoutStatus === 'Draft') {
+                    if (recipientForm && d.reviewable === 'true' && d.recipient.toLowerCase().endsWith('@@stockmind.example.invalid')) {
+                        setText('daily-recipient-value', 'Choose a test account');
+                        recipientForm.querySelector('[name=id]').value = d.payoutId;
+                        recipientForm.elements.email.value = recipientForm.dataset.defaultEmail || '';
+                        recipientForm.hidden = false;
+                    } else if (d.enabled === 'true' && d.reviewable === 'true' && !d.recipient.toLowerCase().endsWith('.invalid')) {
+                        byId('daily-send-id').value = d.payoutId;
+                        send.elements.reviewedEmail.value = d.recipient;
+                        send.elements.reviewedAmount.value = d.jod;
+                        byId('daily-jod-amount').value = d.seller;
+                        setText('daily-paypal-amount', d.amount);
+                        setText('daily-paypal-currency', d.currency);
+                        send.hidden = false;
+                        if (recipientForm && d.sample === 'true') {
+                            recipientForm.querySelector('[name=id]').value = d.payoutId;
+                            recipientForm.elements.email.value = d.recipient;
+                            const change = document.createElement('button');
+                            change.type = 'button';
+                            change.textContent = 'Change';
+                            change.onclick = () => {
+                                if (send.dataset.busy) return;
+                                send.hidden = true;
+                                recipientForm.hidden = false;
+                                change.remove();
+                                byId('sandbox-email').focus();
+                            };
+                            byId('daily-recipient-value').append(' ',change);
+                        }
+                    } else {
+                        unavailableText.textContent = d.reason || (d.enabled !== 'true'
+                            ? 'PayPal Payouts is not configured. Add Sandbox credentials and enable Payouts before sending.'
+                            : 'A verified PayPal Sandbox recipient is required before sending.');
+
+                        unavailable.hidden = false;
+                    }
+                } else if (!d.payoutId && d.reviewable === 'true') {
+                    byId('daily-prepare-statement').value = d.statementId;
+                    byId('daily-prepare-day').value = d.testDay;
+                    prepare.hidden = false;
+                } else if (d.payoutId) {
+                    openTransfer.href = `/SellerPayouts/Confirm/${encodeURIComponent(d.payoutId)}`;
+                    openTransfer.hidden = false;
+                    unavailableText.textContent = 'This transfer already has a status. Open its transfer record to check PayPal or reconcile it.';
+                    unavailable.hidden = false;
+                } else {
+                    unavailableText.textContent = d.reason || 'This daily balance is not eligible for a payout draft.';
+                    unavailable.hidden = false;
+                }
+                dialog.showModal();
+
+            }));
+            byId('sandbox-email')?.addEventListener('input', () => {
+                byId('daily-send-form').hidden = true;
+            });
+            const review = new URLSearchParams(location.search).get('review');
+            if (review) Array.from(document.querySelectorAll('[data-daily-review]'))
+                .find(button => button.dataset.payoutId === review)?.click();
+
+            byId('paypal-check')?.addEventListener('submit', async event => {
+                event.preventDefault();
+                const form = event.currentTarget;
+                const output = form.querySelector('output');
+                form.querySelector('button').disabled = true;
+                output.textContent = 'Connecting...';
+                try {
+                    const response = await fetch(form.action, { method: 'POST', body: new FormData(form) });
+                    output.textContent = (await response.json()).message;
+                } catch {
+                    output.textContent = 'Could not verify PayPal. Refresh and try again.';
+                } finally {
+                    form.querySelector('button').disabled = false;
+                }
+            });
+            dialog.querySelectorAll('[data-close-review]').forEach(button => button.addEventListener('click', () => { if (!byId("daily-send-form").dataset.busy) dialog.close(); }));
+            dialog.addEventListener('click', event => { if (!byId("daily-send-form").dataset.busy && event.target === dialog) dialog.close(); });
+        })();
+    </script>
+}

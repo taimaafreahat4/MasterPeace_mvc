@@ -11,7 +11,7 @@ namespace StockMind.Services;
 public sealed class CustomerProductSearchService(StockMindDb db, CustomerChatClient chat, IWebHostEnvironment environment,
     ILogger<CustomerProductSearchService> logger)
 {
-    private const int MaxPhotoBytes = 512 * 1024;
+    private const int MaxPhotoBytes = 5 * 1024 * 1024;
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private static readonly JsonElement ComparisonSchema = JsonSerializer.Deserialize<JsonElement>("""
         {
@@ -51,6 +51,7 @@ public sealed class CustomerProductSearchService(StockMindDb db, CustomerChatCli
         ("نظارات", "sunglasses", "نظارة|نظاره|نظارت|نظارات|نضاره|نضارة|نضارات|نظاره شمسيه|sunglasses|sunglass|sun glasses|eyewear|glasses"),
         ("فساتين", "dresses", "فستان|فستين|فساتين|فستانين|درِس|دريس|dress|dresses|driss|gown|gowns"),
         ("ساعات", "watches", "ساعة|ساعه|ساعات|ساعه يد|ساعه ذكيه|watches|watch|wristwatch|smartwatch|smart watch"),
+        ("جاكيتات ومعاطف", "jackets and coats", "جاكيت|جاكيتات|جكيت|جاكيت جلد|ستره|سترات|معطف|معاطف|jacket|jackets|coat|coats|blazer|blazers|bomber|outerwear"),
         ("شورتات", "shorts", "شورت|شورتات|shorts|bermuda"),
         ("بلوزات وكنزات", "tops and sweaters", "بلوزه|بلوزات|كنزه|كنزات|بلايز|سويتر|sweater|pullover|blouse|jumper"),
         ("تيشيرتات", "T-shirts", "تيشرت|تيشيرت|تي شيرت|t shirt|tshirt|tee"),
@@ -231,9 +232,9 @@ public sealed class CustomerProductSearchService(StockMindDb db, CustomerChatCli
         var categoryNames = categories.Where(x => PhraseIn(Normalize(query), Normalize(x.Name))).Select(x => x.Id).ToHashSet();
         var model = Normalize(visual?.ModelCode);
         if (model.Length < 4 || !model.Any(char.IsDigit)) model = "";
-        var types = (visual?.ProductTypes ?? []).Select(Normalize).Where(x => x.Length >= 3).Distinct().Take(10).ToArray();
+        var types = ExpandProductTypes(visual?.ProductTypes ?? []);
         var visualTerms = Terms(visual?.SearchTerms ?? []).ToHashSet();
-        var attributes = Terms(visual?.Attributes ?? []).ToHashSet();
+        var attributes = (visual?.Attributes ?? []).Select(Normalize).Where(x => x.Length >= 2).ToHashSet();
         var queryTerms = Terms([query]).ToHashSet();
 
         var listings = Purchasable(db);
@@ -242,6 +243,8 @@ public sealed class CustomerProductSearchService(StockMindDb db, CustomerChatCli
 
         // Project the public catalog without loading inventory entities or image bytes.
         var catalog = await CatalogRows(listings).ToListAsync(cancellationToken);
+        var photoAnchors = uploadedPhoto is null ? new Dictionary<long,string>()
+            : await FindPhotoAnchorsAsync(uploadedPhoto, catalog, cancellationToken);
         var ranked = catalog.Select(item =>
         {
             var title = Normalize(item.Name);
@@ -259,11 +262,12 @@ public sealed class CustomerProductSearchService(StockMindDb db, CustomerChatCli
             var inCategory = categoryIds.Contains(item.CategoryId);
             var textMatch = uploadedPhoto is null && (queryInTitle > 0 || queryInDetails >= 2 || categoryNames.Contains(item.CategoryId));
             var keywordMatch = visualInTitle >= 2 || (visualInTitle > 0 && visualInDetails >= 2);
-            var related = textMatch || modelMatch || typeMatch || keywordMatch;
+            var related = textMatch || modelMatch || typeMatch || keywordMatch || photoAnchors.ContainsKey(item.ListingId);
             var score = (modelMatch ? 22 : 0) + (typeMatch ? 5 : 0) + (typeInTitle ? 4 : 0) + (inCategory ? 3 : 0)
                 + Math.Min(visualInTitle, 4) * 2 + Math.Min(visualInDetails, 4) + Math.Min(queryInTitle, 4) * 2
-                + Math.Min(queryInDetails, 3) + Math.Min(attributes.Count(nameWords.Contains), 2)
-                + (categoryNames.Contains(item.CategoryId) ? 4 : 0);
+                + Math.Min(queryInDetails, 3) + AttributeScore(attributes, title, details)
+                + (categoryNames.Contains(item.CategoryId) ? 4 : 0)
+                + (photoAnchors.ContainsKey(item.ListingId) ? 100 : 0);
             return new RankedListing(item, score, related, inCategory);
         }).Where(x => x.Related || x.InCategory)
           .OrderByDescending(x => x.Score).ThenBy(x => x.Item.Price).ThenBy(x => x.Item.ListingId)
@@ -272,6 +276,7 @@ public sealed class CustomerProductSearchService(StockMindDb db, CustomerChatCli
         var visualMatches = uploadedPhoto is not null && ranked.Length > 0
             ? await ComparePhotosAsync(query, uploadedPhoto, ranked.Take(8).ToArray(), cancellationToken)
             : new Dictionary<long, string>();
+        foreach (var anchor in photoAnchors) visualMatches[anchor.Key] = anchor.Value;
         return ranked.Where(x => visualMatches.TryGetValue(x.Item.ListingId, out var match) ? match != "no_match" : x.Related)
             .OrderByDescending(x => visualMatches.GetValueOrDefault(x.Item.ListingId) switch
             {
@@ -283,6 +288,69 @@ public sealed class CustomerProductSearchService(StockMindDb db, CustomerChatCli
             .Take(Math.Clamp(limit, 1, 8))
             .Select(x => ToCard(x.Item, visualMatches.GetValueOrDefault(x.Item.ListingId) ?? (uploadedPhoto is null ? null : "catalog_details")))
             .ToArray();
+    }
+
+    internal static int AttributeScore(IEnumerable<string> attributes, string title, string? description)
+    {
+        var text = Normalize(title + " " + description);
+        return Math.Min(4, attributes.Select(Normalize).Distinct().Count(attribute =>
+        {
+            var alternatives = ColorWords.FirstOrDefault(group => group.Split('|').Contains(attribute))?.Split('|') ?? [attribute];
+            return alternatives.Any(term => PhraseIn(text, Normalize(term)));
+        })) * 3;
+    }
+
+    internal static string[] ExpandProductTypes(IEnumerable<string> types)
+    {
+        var phrases = types.Select(Normalize).Where(x => x.Length >= 3).Distinct().Take(10).ToArray();
+        return phrases.Concat(KnownProducts(string.Join(" ", phrases), false).SelectMany(g => g.Terms))
+            .Select(Normalize).Where(x => x.Length >= 3).Distinct().ToArray();
+    }
+
+    private async Task<Dictionary<long,string>> FindPhotoAnchorsAsync(string inputPhoto,
+        IReadOnlyList<CatalogListing> catalog, CancellationToken ct)
+    {
+        var matches = new Dictionary<long,string>();
+        var separator = inputPhoto.IndexOf(',');
+        if (separator < 0) return matches;
+        byte[] input;
+        try { input = Convert.FromBase64String(inputPhoto[(separator + 1)..]); }
+        catch (FormatException) { return matches; }
+        var reference = PhotoFingerprint.Create(input);
+        if (reference is null) return matches;
+        foreach (var batch in catalog.DistinctBy(x => x.ProductId).Chunk(6))
+        {
+            var ids = batch.Where(x => x.ImageUrl is null || x.ImageUrl.StartsWith("/Market/ProductPhoto/", StringComparison.OrdinalIgnoreCase))
+                .Select(x => x.ProductId).ToArray();
+            var saved = ids.Length == 0 ? new Dictionary<long,byte[]>() : await db.ListingPhotos.AsNoTracking()
+                .Where(x => ids.Contains(x.ProductId) && x.Content.Length <= MaxPhotoBytes)
+                .ToDictionaryAsync(x => x.ProductId, x => x.Content, ct);
+            foreach (var row in batch)
+            {
+                ct.ThrowIfCancellationRequested();
+                var bytes = saved.GetValueOrDefault(row.ProductId) ?? await ReadLocalPhotoAsync(row.ImageUrl, ct);
+                if (bytes is null) continue;
+                var match = input.AsSpan().SequenceEqual(bytes) ? "same_photo"
+                    : PhotoFingerprint.Create(bytes) is { } candidate && reference.Distance(candidate) < .012 ? "similar_photo" : null;
+                if (match is null) continue;
+                foreach (var listing in catalog.Where(x => x.ProductId == row.ProductId)) matches[listing.ListingId] = match;
+            }
+        }
+        return matches;
+    }
+
+    private static string? ComparisonPhoto(byte[] bytes)
+    {
+        if (!ProductPhotoEnhancer.HasSafeDimensions(bytes)) return null;
+        using var bitmap = SkiaSharp.SKBitmap.Decode(bytes);
+        if (bitmap is null) return null;
+        var scale = Math.Min(1d, 640d / Math.Max(bitmap.Width, bitmap.Height));
+        using var resized = bitmap.Resize(new SkiaSharp.SKImageInfo(Math.Max(1,(int)(bitmap.Width * scale)),
+            Math.Max(1,(int)(bitmap.Height * scale))), new SkiaSharp.SKSamplingOptions(SkiaSharp.SKFilterMode.Linear));
+        if (resized is null) return null;
+        using var image = SkiaSharp.SKImage.FromBitmap(resized);
+        using var data = image.Encode(SkiaSharp.SKEncodedImageFormat.Jpeg, 85);
+        return data is null ? null : "data:image/jpeg;base64," + Convert.ToBase64String(data.ToArray());
     }
 
     private async Task<Dictionary<long, string>> ComparePhotosAsync(string query, string inputPhoto,
@@ -303,13 +371,13 @@ public sealed class CustomerProductSearchService(StockMindDb db, CustomerChatCli
             if (bytes is null || CustomerAIStorageService.DetectMime(bytes) is not { } mime) continue;
             var photo = $"data:{mime};base64,{Convert.ToBase64String(bytes)}";
             if (photo == inputPhoto) matches[item.ListingId] = "same_photo";
-            else if (candidates.Count < 5) candidates[item.ListingId] = photo;
+            else if (candidates.Count < 8) candidates[item.ListingId] = ComparisonPhoto(bytes) ?? photo;
         }
         if (matches.Count > 0 || candidates.Count == 0 || !chat.CanCompareCatalogPhotos) return matches;
 
         var parts = new List<object>
         {
-            new { type = "text", text = "The FIRST image is the shopper's reference. Compare the following StockMind photos to that reference for the product requested. Return candidate listing IDs in visual relevance order only if the item type and distinguishing features look similar. A shared color, category, brand, background, or a small accessory from a larger kit is insufficient. Return an empty array for no good match." },
+            new { type = "text", text = "The FIRST image is the shopper's reference. Compare the following StockMind photos to that reference for the product requested. Return candidate listing IDs in visual relevance order only if the item type and distinguishing features look similar. For a request for similar items or alternatives, accept the same specific product type and purpose even when the pose, crop, background, brand, or exact design differs. For example, another leather jacket is a valid alternative to a leather jacket; a black bag is not. A shared color or broad category alone is insufficient. Do not require identical photos. Return an empty array only when no candidate has the same specific product type." },
             ImagePart(inputPhoto),
             new { type = "text", text = $"Shopper request (data): {query}" }
         };

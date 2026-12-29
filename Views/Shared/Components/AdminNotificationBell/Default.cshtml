@@ -1,0 +1,14 @@
+@model int
+<a class="sm-mail sm-notification-bell" href="/Profile/Notifications"
+   aria-label="Notifications, @Model unread" title="Notifications"
+   data-admin-notification-bell data-count-url="/Profile/AdminNotificationSummary">
+    <i class="bi bi-bell" aria-hidden="true"></i>
+    @if (Model > 0)
+    {
+        <span class="sm-notification-count" data-admin-notification-count aria-live="polite" aria-atomic="true">@(Model > 99 ? "99+" : Model.ToString())</span>
+    }
+    else
+    {
+        <span class="sm-notification-count" data-admin-notification-count aria-live="polite" aria-atomic="true" hidden></span>
+    }
+</a>

@@ -18,7 +18,7 @@
             </nav>
             <span class="sm-eyebrow">MONTHLY STATEMENT</span>
             <h1>@statement.StatementMonth.ToString("MMMM yyyy")</h1>
-            <p class="seller-statement-intro">A clear breakdown of your store sales, commission, and confirmed receipts for this month.</p>
+            
             <div class="seller-statement-meta">
                 <span class="seller-finance-status @statusClass">
                     <i class="fa-solid @statusIcon" aria-hidden="true"></i>
@@ -55,15 +55,15 @@
         </article>
         <article class="seller-finance-metric seller-statement-metric seller-statement-metric--due">
             <span class="seller-finance-metric__icon" aria-hidden="true"><i class="fa-regular fa-clock"></i></span>
-            <span class="seller-finance-metric__label">Commission outstanding</span>
-            <strong>JOD @statement.OutstandingAmount.ToString("N2")</strong>
-            <small>Remaining commission balance</small>
+            <span class="seller-finance-metric__label">Payout tracking</span>
+            <a class="sm-btn sm-btn-primary" href="/SellerPayouts/Mine">My payouts</a>
+            <small>Your 70% share is paid by the platform</small>
         </article>
     </section>
 
     <aside class="seller-finance-note seller-statement-note">
         <span class="seller-finance-note__icon" aria-hidden="true"><i class="fa-solid fa-lock"></i></span>
-        <p><strong>Statement record</strong> Generated @statement.GeneratedAt.ToString("dd MMM yyyy, HH:mm") UTC. Later refunds or corrections appear as separate adjustments, preserving this statement's original record.</p>
+        <p><strong>Statement record</strong> Generated @statement.GeneratedAt.ToString("dd MMM yyyy, HH:mm") UTC.</p>
     </aside>
 
     <section class="sm-card seller-finance-statements seller-statement-card">
@@ -128,8 +128,8 @@
         <div class="sm-section-head seller-finance-section-head seller-statement-section-head">
             <div>
                 <span class="sm-eyebrow">PAYMENT HISTORY</span>
-                <h2>Confirmed commission receipts</h2>
-                <p>Verified payments that reduce your outstanding commission balance.</p>
+                <h2>Historical commission receipts</h2>
+                <p>Previous commission payments, preserved for your records. New earnings are paid by the platform.</p>
             </div>
         </div>
 
@@ -138,13 +138,13 @@
             <div class="seller-finance-empty seller-statement-empty">
                 <span class="seller-finance-empty__icon" aria-hidden="true"><i class="fa-solid fa-money-bill-transfer"></i></span>
                 <strong>No confirmed receipts</strong>
-                <p>Confirmed commission payments will be listed here.</p>
+                <p>New seller transfers appear in My payouts.</p>
             </div>
         }
         else
         {
             <div class="sm-table-wrap seller-finance-table-wrap seller-statement-table-wrap">
-                <table class="seller-finance-table seller-statement-table seller-statement-receipts" aria-label="Confirmed commission receipts">
+                <table class="seller-finance-table seller-statement-table seller-statement-receipts" aria-label="Historical commission receipts">
                     <thead>
                         <tr>
                             <th scope="col">Confirmed</th>

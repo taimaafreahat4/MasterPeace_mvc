@@ -3,7 +3,7 @@
   <h1>StockMind</h1>
   <p><strong>Smarter inventory. Stronger business.</strong></p>
   <p>A marketplace connecting buyers and sellers, with decision support for purchasing and inventory planning.</p>
-  <p><a href="#product-tour">Product tour</a> · <a href="#features">Features</a> · <a href="#run-locally">Run locally</a> · <a href="#documentation">Documentation</a></p>
+  <p><a href="#product-tour">Product tour</a> · <a href="#features">Features</a> · <a href="#run-locally">Run locally</a> · <a href="#project-files">Project files</a></p>
 </div>
 
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)
@@ -11,9 +11,13 @@
 ![SQL Server](https://img.shields.io/badge/SQL_Server-EF_Core_10-CC2927)
 ![Languages](https://img.shields.io/badge/Interface-Arabic_%26_English-7C3AED)
 
-[![Watch the StockMind website walkthrough](docs/media/readme-home.png)](docs/media/stockmind-home-tour.mp4)
+https://github.com/user-attachments/assets/d609063d-aee0-47a4-9415-214166c880ae
 
-[▶ Watch the website walkthrough](docs/media/stockmind-home-tour.mp4)
+## Project files
+
+| Documentation | Presentation |
+| --- | --- |
+| [Open project documentation](https://docs.google.com/document/d/1QURynp1mTAXXwsxLn7p62yvVb3XyfeLI/edit) | [Open project presentation](https://docs.google.com/presentation/d/1-i0OIrpGsLRtA-W8-7e1Ne00lsnxmnKx/edit) |
 
 ## Overview
 
@@ -177,10 +181,7 @@ Tests/             .NET and JavaScript regression checks
 docs/              Project documentation and screenshots
 ```
 
-## Documentation
-
-- [Updated project documentation — Google Drive](https://docs.google.com/document/d/1QURynp1mTAXXwsxLn7p62yvVb3XyfeLI/edit)
-- [Project presentation — Google Slides](https://docs.google.com/presentation/d/1-i0OIrpGsLRtA-W8-7e1Ne00lsnxmnKx/edit)
+## Setup guides
 - [Customer AI configuration](CUSTOMER_AI_SETUP.md)
 - [Seller payouts and reconciliation](docs/seller-payouts.md)
 
